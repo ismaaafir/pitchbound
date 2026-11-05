@@ -2,6 +2,8 @@ package online.vibeskill.pitchbound.ads
 
 import android.app.Activity
 import android.content.Context
+import android.os.Bundle
+import com.google.ads.mediation.admob.AdMobAdapter
 import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.ads.AdError
@@ -19,6 +21,7 @@ import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
 import online.vibeskill.pitchbound.analytics.Analytics
+import online.vibeskill.pitchbound.data.AgePrefs
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -46,8 +49,13 @@ class AdMobGateway(
     private var interstitialRetryAt = 0L
     private var interstitialLoadedAt = 0L
 
-    override fun start(activity: Activity, childDirected: Boolean) {
-        // Families policy (mixed audience): child-directed + G for under-13s, set before any request.
+    private var nonPersonalized = true
+
+    override fun start(activity: Activity, ageGroup: AgePrefs.Group) {
+        // Families policy (mixed audience), set before any request:
+        // under 13 = child-directed + G; 13-17 = non-personalized + T; 18+ = personalized only with consent.
+        val childDirected = ageGroup == AgePrefs.Group.CHILD
+        nonPersonalized = ageGroup != AgePrefs.Group.ADULT
         val conf = MobileAds.getRequestConfiguration().toBuilder()
         if (childDirected) {
             conf.setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
@@ -87,7 +95,11 @@ class AdMobGateway(
         }
     }
 
-    private fun request() = AdRequest.Builder().build()
+    private fun request(): AdRequest {
+        val b = AdRequest.Builder()
+        if (nonPersonalized) b.addNetworkExtrasBundle(AdMobAdapter::class.java, Bundle().apply { putString("npa", "1") })
+        return b.build()
+    }
 
     private fun loadRewarded() {
         if (!sdkReady || rewarded != null || rewardedLoading || SystemClock.elapsedRealtime() < rewardedRetryAt) return

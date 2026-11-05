@@ -4,21 +4,25 @@ import android.content.Context
 import java.util.Calendar
 
 /**
- * Neutral age screen result (Google Play Families policy for a mixed audience).
- * Under-13 players get child-directed, G-rated ads; nobody is blocked from playing.
+ * Neutral age screen result (Google Play Families policy, mixed audience). Only the age GROUP is
+ * stored, never the birth year. Ads: under 13 = child-directed + G; 13–17 = non-personalized;
+ * 18+ = personalized only with consent (UMP). Nobody is blocked from playing.
  */
 class AgePrefs(context: Context) {
+    enum class Group { CHILD, TEEN, ADULT }
+
     private val prefs = context.getSharedPreferences("pitchbound_age", Context.MODE_PRIVATE)
 
-    val birthYear: Int? get() = prefs.getInt(KEY, 0).takeIf { it > 0 }
+    val group: Group? get() = prefs.getString(KEY, null)?.let { runCatching { Group.valueOf(it) }.getOrNull() }
 
-    fun set(year: Int) { prefs.edit().putInt(KEY, year).apply() }
-
-    /** Treat as a child when under 13 this year, or when the age isn't known yet. */
-    val isChild: Boolean get() = birthYear?.let { currentYear() - it < 13 } ?: true
+    fun setFromBirthYear(year: Int) {
+        val age = currentYear() - year
+        val g = when { age < 13 -> Group.CHILD; age < 18 -> Group.TEEN; else -> Group.ADULT }
+        prefs.edit().putString(KEY, g.name).apply()
+    }
 
     companion object {
-        private const val KEY = "birth_year"
+        private const val KEY = "age_group"
         fun currentYear() = Calendar.getInstance().get(Calendar.YEAR)
     }
 }

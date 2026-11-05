@@ -5,6 +5,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Real AdMob ids (Vibeskill account, app "Pitchbound: Football Career", created 5 Nov 2026). Public ids, not secrets.
+val admobAppId = "ca-app-pub-5310224633216220~4889793113"
+val admobRewarded = "ca-app-pub-5310224633216220/3277328544"
+val admobInterstitial = "ca-app-pub-5310224633216220/7324384767"
 // Test ids are Google's public AdMob test ids (https://developers.google.com/admob/android/test-ads).
 val testAppId = "ca-app-pub-3940256099942544~3347511713"
 val testRewarded = "ca-app-pub-3940256099942544/5224354917"
@@ -57,11 +61,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val appId = prop("PITCHBOUND_ADMOB_APP_ID")
-            manifestPlaceholders["admobAppId"] = appId ?: testAppId
-            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("PITCHBOUND_ADMOB_REWARDED_ID") ?: testRewarded}\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${prop("PITCHBOUND_ADMOB_INTERSTITIAL_ID") ?: testInterstitial}\"")
-            buildConfigField("boolean", "ADS_TEST_MODE", if (appId == null) "true" else "false")
+            // Release = real ads. Debug builds (and the emulator tests) never request real ads.
+            manifestPlaceholders["admobAppId"] = prop("PITCHBOUND_ADMOB_APP_ID") ?: admobAppId
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("PITCHBOUND_ADMOB_REWARDED_ID") ?: admobRewarded}\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${prop("PITCHBOUND_ADMOB_INTERSTITIAL_ID") ?: admobInterstitial}\"")
+            buildConfigField("boolean", "ADS_TEST_MODE", "false")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }

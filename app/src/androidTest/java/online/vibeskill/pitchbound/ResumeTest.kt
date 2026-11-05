@@ -32,6 +32,7 @@ class ResumeTest {
         assertEquals(weeks.toInt(), g.totalWeeks)
         assertEquals(coins.toLong(), g.player.coins)
         assertEquals(season.toInt(), g.season.number)
-        rule.waitUntil(10_000) { rule.onAllNodesWithTag("rest").fetchSemanticsNodes().isNotEmpty() }
+        // the restored career is playable: the week screen is showing
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("tab_WEEK").fetchSemanticsNodes().isNotEmpty() }
     }
 }

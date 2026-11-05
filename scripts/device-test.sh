@@ -7,7 +7,7 @@ R=$OUT/REPORT.md
 FAIL=0
 pass() { echo "- PASS: $1" >> $R; }
 fail() { echo "- **FAIL**: $1" >> $R; FAIL=1; }
-inst() { adb shell am instrument -w -r "$@" $RUNNER | tee -a $OUT/instrument.log | grep -q "OK (" ; }
+inst() { local o; o=$(adb shell am instrument -w -r "$@" $RUNNER 2>&1); echo "$o" >> $OUT/instrument.log; echo "$o" | grep -q "OK (" ; }
 
 echo "# Pitchbound device test" > $R
 echo "" >> $R

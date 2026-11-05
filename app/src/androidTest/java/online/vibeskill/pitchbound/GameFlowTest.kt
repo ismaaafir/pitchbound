@@ -46,7 +46,8 @@ class GameFlowTest {
         rule.waitUntil(5_000) { exists(tag) }
         val node = rule.onNodeWithTag(tag)
         try { node.performScrollTo() } catch (_: AssertionError) { /* not inside a scroll container */ }
-        node.performClick()
+        // Trigger the element's own click action: a simulated touch can land on the nav bar on short screens.
+        node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
     }
 
@@ -64,8 +65,10 @@ class GameFlowTest {
 
     private fun shot(name: String) {
         val set = shotSet ?: return
+        // let step animations finish and any snackbar disappear before capturing
+        rule.mainClock.advanceTimeBy(6_000)
         rule.waitForIdle()
-        Thread.sleep(500)
+        Thread.sleep(900)
         val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val dir = File(rule.activity.filesDir, "shots/$set").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
