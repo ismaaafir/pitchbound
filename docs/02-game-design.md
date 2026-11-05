@@ -1,6 +1,6 @@
 # Pitchbound — game design (MVP)
 
-**Name:** Pitchbound: Football Career · **Package:** `online.vibeskill.pitchbound` · **Status:** first playable slice, PROPOSED design validated by simulation only (no player tests yet).
+**Name:** Pitchbound: Football Career · **Package:** `online.vibeskill.footballcareer` · **Status:** first playable slice, PROPOSED design validated by simulation only (no player tests yet).
 
 ## Positioning against the field
 

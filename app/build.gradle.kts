@@ -26,7 +26,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "online.vibeskill.pitchbound"
+        applicationId = "online.vibeskill.footballcareer"
         minSdk = 24
         targetSdk = 36
         versionCode = prop("PITCHBOUND_VERSION_CODE")?.toInt() ?: 1

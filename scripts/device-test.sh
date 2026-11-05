@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the emulator job. Every step appends to device-out/REPORT.md; any failure fails the job.
 set -uo pipefail
-APP=online.vibeskill.pitchbound.debug
-RUNNER=online.vibeskill.pitchbound.test/androidx.test.runner.AndroidJUnitRunner
+APP=online.vibeskill.footballcareer.debug
 OUT=device-out; mkdir -p $OUT
 R=$OUT/REPORT.md
 FAIL=0
@@ -17,6 +16,10 @@ echo "Commit: ${GITHUB_SHA:-local}" >> $R; echo "" >> $R
 
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# find the instrumentation runner for our app instead of guessing its package
+RUNNER=$(adb shell pm list instrumentation | tr -d '\r' | grep "target=$APP" | head -1 | sed 's/^instrumentation://; s/ (target=.*//')
+echo "Runner: $RUNNER"
+[ -n "$RUNNER" ] || { echo "No instrumentation runner for $APP"; adb shell pm list instrumentation; exit 1; }
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 demo enter; demo clock -e hhmm 0930; demo network -e mobile show -e level 4 -e datatype none; demo battery -e level 100 -e plugged false; demo notifications -e visible false
