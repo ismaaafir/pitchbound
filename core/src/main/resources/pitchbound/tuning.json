@@ -65,9 +65,11 @@
   "events": {"chancePerWeek": 0.6},
   "ads": {
     "interstitialEveryWeeks": 3,
-    "interstitialMinSeconds": 150,
-    "interstitialGraceWeeks": 4,
-    "interstitialMaxPerSession": 6,
+    "interstitialMinSeconds": 90,
+    "interstitialGraceWeeks": 2,
+    "interstitialFirstSessionGraceSeconds": 120,
+    "interstitialAfterRewardedSeconds": 30,
+    "interstitialMaxPerSession": 8,
     "rewardedMaxBonus": 6000
   }
 }

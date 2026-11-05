@@ -104,12 +104,12 @@
       ]
     },
     {
-      "id": "nightclub", "weight": 5, "cooldown": 12, "maxPerCareer": 2,
+      "id": "team_party", "weight": 5, "cooldown": 12, "maxPerCareer": 2,
       "when": {"minAge": 19, "minRep": 10},
       "speaker": "Teammate",
-      "text": "Big night out after the game. Everyone's going. You coming?",
+      "text": "The squad is having a late party after the game. Everyone's going. You coming?",
       "choices": [
-        {"id": "go", "label": "Go out", "effects": {"morale": 8, "fitness": -14, "reputation": -2}, "result": "Great night. Rough morning. A photo ends up online."},
+        {"id": "go", "label": "Go to the party", "effects": {"morale": 8, "fitness": -14, "reputation": -2}, "result": "Great night. Very tired morning. A silly photo ends up online."},
         {"id": "home", "label": "Head home", "effects": {"fitness": 4}, "result": "Quiet night. You're fresh for training."}
       ]
     },

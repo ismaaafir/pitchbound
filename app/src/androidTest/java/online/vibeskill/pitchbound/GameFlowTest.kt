@@ -50,6 +50,16 @@ class GameFlowTest {
         rule.waitForIdle()
     }
 
+    /** Answers the neutral age screen (adult year) if it is showing. */
+    private fun passAgeGate() {
+        rule.waitUntil(10_000) { exists("year_list") || exists("name") || vm().ui.value.game != null }
+        if (exists("year_list")) {
+            if (shotSet != null) shot("09-age-screen")
+            click("year_2000"); click("age_continue")
+            rule.waitUntil(5_000) { !exists("year_list") }
+        }
+    }
+
     private fun waitPhase(vararg ps: Phase) = rule.waitUntil(10_000) { phase() in ps }
 
     private fun shot(name: String) {
@@ -93,8 +103,10 @@ class GameFlowTest {
         // fresh start expected (the workflow clears app data before this test)
         rule.waitUntil(15_000) { !vm().ui.value.loading }
         if (vm().ui.value.game != null) fail("Expected a fresh install, found an existing career. Clear app data first.")
+        passAgeGate()
+        if (shotSet != null) shot("10-welcome")
 
-        rule.onNodeWithTag("name").performTextInput("Sam Okafor")
+        rule.onNodeWithTag("name").performScrollTo().performTextInput("Sam Okafor")
         click("pos_STRIKER")
         click("to_clubs")
         click("sign")
@@ -150,8 +162,9 @@ class GameFlowTest {
     fun storeScreenshotsMidCareer() {
         if (shotSet == null) return
         rule.waitUntil(15_000) { !vm().ui.value.loading }
+        passAgeGate()
         if (vm().ui.value.game == null || vm().ui.value.creating) {
-            rule.onNodeWithTag("name").performTextInput("Sam Okafor")
+            rule.onNodeWithTag("name").performScrollTo().performTextInput("Sam Okafor")
             click("pos_STRIKER"); click("to_clubs"); click("sign"); waitPhase(Phase.TRAINING)
         }
         // advance with a sensible player strategy until age 23 (about 6 seasons)

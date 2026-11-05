@@ -13,8 +13,11 @@ interface AdGateway {
     val rewardedReady: StateFlow<Boolean>
     val privacyOptionsRequired: StateFlow<Boolean>
 
-    /** Runs consent first (UMP), then initialises the SDK and preloads. Never blocks the game. */
-    fun start(activity: Activity)
+    /**
+     * Runs consent first (UMP), then initialises the SDK and preloads. Never blocks the game.
+     * [childDirected] comes from the neutral age screen and must be known before any ad request.
+     */
+    fun start(activity: Activity, childDirected: Boolean)
 
     /**
      * Shows a rewarded ad. [onEarned] may be called at most once per show; [onFinished] is always
@@ -32,7 +35,7 @@ interface AdGateway {
 class NoAdsGateway : AdGateway {
     override val rewardedReady = MutableStateFlow(false)
     override val privacyOptionsRequired = MutableStateFlow(false)
-    override fun start(activity: Activity) {}
+    override fun start(activity: Activity, childDirected: Boolean) {}
     override fun showRewarded(activity: Activity, onEarned: () -> Unit, onFinished: (Boolean) -> Unit) = onFinished(false)
     override fun showInterstitial(activity: Activity, onFinished: (Boolean) -> Unit) = onFinished(false)
     override fun showPrivacyOptions(activity: Activity) {}

@@ -331,6 +331,92 @@ class CareerEngine(val data: GameData) {
         return RewardResult.Granted(amount)
     }
 
+    // ---- more opt-in rewarded moments (each token grants exactly once) -------------------
+
+    /** Token to retake a missed attacking key moment, available on the post-match screen. */
+    fun retakeAvailable(s: GameState): String? {
+        val r = s.lastReport ?: return null
+        val res = r.keyMomentResult ?: return null
+        val sc = data.keyMoments.scenarios.firstOrNull { it.id == r.keyMoment?.scenarioId } ?: return null
+        val tok = "rt:${s.careerId}:${s.season.number}:${s.week}"
+        return if (s.phase == Phase.POST_MATCH && !res.scored && !sc.defensive && tok !in s.rewardClaims) tok else null
+    }
+
+    /** Re-rolls the missed chance at the same odds. A goal updates score, stats, rating and bonus. */
+    fun claimRetake(s: GameState, token: String): RewardResult {
+        if (token in s.rewardClaims) return RewardResult.AlreadyClaimed
+        if (retakeAvailable(s) != token) return RewardResult.NotAvailable
+        s.rewardClaims += token
+        val r = s.lastReport!!
+        val res = r.keyMomentResult!!
+        val sc = data.keyMoments.scenarios.first { it.id == r.keyMoment!!.scenarioId }
+        val success = withRng(s) { it.nextDouble() < res.odds }
+        s.season.stats.keyMomentsTried++
+        if (!success) {
+            r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, false, "Retake: " + fill(s, sc.missText, r.opponentId))
+            return RewardResult.Granted(0)
+        }
+        s.season.stats.keyMomentsWon++
+        val st = s.season.stats
+        val oldRating = r.rating
+        r.goalsFor++; r.goals++; st.goals++
+        r.rating = (((r.rating + 1.0).coerceIn(3.5, 10.0)) * 10).roundToInt() / 10.0
+        st.ratingSum += r.rating - oldRating
+        val fx = currentFixture(s)!!
+        if (r.home) fx.homeGoals = r.goalsFor else fx.awayGoals = r.goalsFor
+        r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, true, "Retake: " + fill(s, sc.goalText, r.opponentId))
+        val newBonus = rules.matchBonus(playerTier(s), r.rating, r.goals, r.assists)
+        val extra = newBonus - r.bonus
+        if (extra > 0) credit(s, TxKind.REWARDED_BONUS, extra.toLong(), "Retake goal bonus")
+        r.bonus = maxOf(r.bonus, newBonus)
+        if (r.bonus > 0 && r.rewardToken == null) r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
+        r.headline = "${s.player.name} scores on the retake against ${rules.clubName(r.opponentId)}!"
+        s.peakOverall = maxOf(s.peakOverall, rules.overall(s.player))
+        return RewardResult.Granted(maxOf(extra, 0))
+    }
+
+    /** Token for a full fitness recovery on a tired training week. */
+    fun fitnessBoostAvailable(s: GameState): String? {
+        val tok = "fit:${s.careerId}:${s.totalWeeks}"
+        return if (s.phase == Phase.TRAINING && s.player.fitness < 70 && tok !in s.rewardClaims) tok else null
+    }
+
+    fun claimFitnessBoost(s: GameState, token: String): RewardResult {
+        if (token in s.rewardClaims) return RewardResult.AlreadyClaimed
+        if (fitnessBoostAvailable(s) != token) return RewardResult.NotAvailable
+        s.rewardClaims += token
+        val gained = 100 - s.player.fitness
+        s.player.fitness = 100
+        return RewardResult.Granted(gained)
+    }
+
+    /** Token for one extra transfer offer during the summer window (only when a club would really offer). */
+    fun extraOfferAvailable(s: GameState): String? {
+        val tok = "xo:${s.careerId}:${s.season.number}"
+        return if (s.phase == Phase.SEASON_END && tok !in s.rewardClaims && extraOfferClub(s) != null) tok else null
+    }
+
+    /** The best club that would consider you and hasn't offered yet (a slightly wider search than usual). */
+    private fun extraOfferClub(s: GameState): String? {
+        val p = s.player
+        val ovr = rules.overall(p)
+        val offered = s.offers.map { it.clubId }.toSet() + p.clubId
+        return data.clubs.map { it.id }.filter { id ->
+            val str = s.clubStrength.getValue(id); val tr = s.clubTier.getValue(id)
+            id !in offered && str >= ovr - t.strengthWindowBelow - 4 && str <= ovr + t.strengthWindowAbove + 3 &&
+                p.reputation + p.interest / 5 + 6 >= t.minRepFor(tr)
+        }.maxByOrNull { s.clubStrength.getValue(it) }
+    }
+
+    fun claimExtraOffer(s: GameState, token: String): RewardResult {
+        if (token in s.rewardClaims) return RewardResult.AlreadyClaimed
+        if (extraOfferAvailable(s) != token) return RewardResult.NotAvailable
+        val pick = extraOfferClub(s)!!
+        s.rewardClaims += token
+        s.offers = s.offers + offerFrom(s, pick, rules.overall(s.player), Facility.AGENT in s.player.facilities)
+        return RewardResult.Granted(1)
+    }
+
     fun rewardAvailable(s: GameState): String? {
         val r = s.lastReport ?: return null
         val tok = r.rewardToken ?: return null

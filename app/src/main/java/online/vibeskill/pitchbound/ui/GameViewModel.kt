@@ -53,16 +53,19 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 when (result) {
                     SaveRepository.LoadResult.Empty -> {
                         Analytics.log(Analytics.FIRST_LAUNCH)
+                        policy.onSessionStart(SystemClock.elapsedRealtime(), firstEverSession = true)
                         _ui.value = UiState(loading = false, creating = true)
                     }
                     is SaveRepository.LoadResult.Loaded -> {
                         game = result.state
+                        policy.onSessionStart(SystemClock.elapsedRealtime(), firstEverSession = false)
                         if (result.recoveredFromBackup) { Analytics.log(Analytics.SAVE_RECOVERED); messages.tryEmit("Your last move couldn't be read, so we restored the save before it.") }
                         Analytics.log(Analytics.SESSION_START, "season" to result.state.season.number, "week" to result.state.week)
                         _ui.value = UiState(loading = false, game = game, creating = false)
                     }
                     is SaveRepository.LoadResult.Damaged -> {
                         Analytics.log(Analytics.SAVE_DAMAGED)
+                        policy.onSessionStart(SystemClock.elapsedRealtime(), firstEverSession = true)
                         _ui.value = UiState(loading = false, creating = true, damagedSave = result.reason)
                     }
                 }
@@ -127,13 +130,33 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (g.phase == Phase.RETIRED && phaseBefore != Phase.RETIRED) Analytics.log(Analytics.RETIRED, "seasons" to g.history.size, "peak" to g.peakOverall)
     }
 
-    /** Called from the rewarded-ad earned callback. Safe to call twice: the engine grants once. */
+    /**
+     * Called from the rewarded-ad earned callback. Safe to call twice: the engine grants each token once.
+     * Token prefixes: rw = double bonus, rt = retake the missed shot, fit = full fitness, xo = extra transfer offer.
+     */
     fun grantReward(token: String) {
         val g = game ?: return
-        when (val r = engine.claimRewardedBonus(g, token)) {
-            is RewardResult.Granted -> { Analytics.log(Analytics.REWARDED_EARNED, "coins" to r.coins); messages.tryEmit("Bonus doubled: +${r.coins} coins"); publish() }
+        val kind = token.substringBefore(':')
+        val r = when (kind) {
+            "rw" -> engine.claimRewardedBonus(g, token)
+            "rt" -> engine.claimRetake(g, token)
+            "fit" -> engine.claimFitnessBoost(g, token)
+            "xo" -> engine.claimExtraOffer(g, token)
+            else -> RewardResult.NotAvailable
+        }
+        when (r) {
+            is RewardResult.Granted -> {
+                Analytics.log(Analytics.REWARDED_EARNED, "kind" to kind, "value" to r.coins)
+                messages.tryEmit(when (kind) {
+                    "rw" -> "Bonus doubled: +${r.coins} coins"
+                    "rt" -> g.lastReport?.keyMomentResult?.text ?: "Retake taken"
+                    "fit" -> "Fully fit: +${r.coins} fitness"
+                    else -> "A new club has made an offer!"
+                })
+                publish()
+            }
             RewardResult.AlreadyClaimed -> {}
-            RewardResult.NotAvailable -> messages.tryEmit("That bonus has expired.")
+            RewardResult.NotAvailable -> messages.tryEmit("That reward is no longer available.")
         }
     }
 

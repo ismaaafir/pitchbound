@@ -41,4 +41,6 @@ object Analytics {
     const val AD_REVENUE = "ad_revenue"
     const val SAVE_RECOVERED = "save_recovered"
     const val SAVE_DAMAGED = "save_damaged"
+    const val CONNECTION_GATE = "connection_gate_shown"
+    const val AGE_SCREEN = "age_screen_answered"
 }

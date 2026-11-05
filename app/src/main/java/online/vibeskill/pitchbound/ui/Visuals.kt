@@ -1,0 +1,189 @@
+package online.vibeskill.pitchbound.ui
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import online.vibeskill.pitchbound.R
+import online.vibeskill.pitchbound.core.data.ClubDef
+import online.vibeskill.pitchbound.core.engine.CareerEngine
+import online.vibeskill.pitchbound.core.model.*
+import online.vibeskill.pitchbound.ui.theme.Numbers
+import online.vibeskill.pitchbound.ui.theme.Pb
+import kotlin.math.roundToInt
+
+fun clubColor(def: ClubDef?): Color = runCatching { Color(android.graphics.Color.parseColor(def?.color ?: "#2B5C43")) }.getOrDefault(Pb.Line)
+
+/** Original shield crest drawn in the club's colours with its three-letter code. */
+@Composable
+fun ClubCrest(engine: CareerEngine, clubId: String, size: Dp = 40.dp) {
+    val def = engine.data.clubById[clubId]
+    val c = clubColor(def)
+    val dark = lerp(c, Color.Black, 0.45f)
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = this.size.width; val h = this.size.height
+            val shield = Path().apply {
+                moveTo(w * 0.5f, 0f); lineTo(w, h * 0.12f); lineTo(w * 0.94f, h * 0.62f)
+                quadraticTo(w * 0.82f, h * 0.88f, w * 0.5f, h); quadraticTo(w * 0.18f, h * 0.88f, w * 0.06f, h * 0.62f)
+                lineTo(0f, h * 0.12f); close()
+            }
+            drawPath(shield, Brush.verticalGradient(listOf(lerp(c, Color.White, 0.12f), dark)))
+            // diagonal sash for a bit of character
+            clipPath(shield) { drawRect(Color.White.copy(alpha = 0.10f), topLeft = Offset(w * 0.55f, 0f), size = Size(w * 0.18f, h)) }
+            drawPath(shield, Color.White.copy(alpha = 0.85f), style = Stroke(width = w * 0.05f))
+        }
+        Text(def?.short ?: "?", color = Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black,
+            fontSize = (size.value * 0.27f).sp, modifier = Modifier.offset(y = (-size.value * 0.04f).dp))
+    }
+}
+
+/** Hero artwork with a fade into the page background. */
+@Composable
+fun HeroArt(modifier: Modifier = Modifier, height: Dp = 300.dp) {
+    Box(modifier.fillMaxWidth().height(height)) {
+        Image(painterResource(R.drawable.hero_art), contentDescription = null, contentScale = ContentScale.Crop,
+            alignment = BiasAlignment(0f, -0.35f), modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Pb.Night)))
+    }
+}
+
+/** A number that counts to its new value. */
+@Composable
+fun CountingNumber(value: Long, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier = Modifier, prefix: String = "") {
+    val anim by animateIntAsState(value.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), tween(700, easing = FastOutSlowInEasing), label = "count")
+    Text(prefix + "%,d".format(anim), style = style, color = color, modifier = modifier)
+}
+
+/** Original "player card": big overall, position, club crest and six attributes. */
+@Composable
+fun PlayerCard(engine: CareerEngine, s: GameState, modifier: Modifier = Modifier) {
+    val p = s.player
+    val ovr = engine.rules.overall(p)
+    val w = engine.data.tuning.overallWeights.getValue(p.position)
+    val tierColor = when { ovr >= 80 -> Pb.Amber; ovr >= 65 -> Color(0xFFCFD8DC); else -> Color(0xFFD7A26C) }
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape)
+            .background(Brush.linearGradient(listOf(lerp(tierColor, Pb.Turf, 0.55f), Pb.Turf, Pb.Night)))
+            .border(2.dp, tierColor.copy(alpha = 0.9f), shape).padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$ovr", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 56.sp, lineHeight = 56.sp, color = tierColor)
+                Text(p.position.short, style = MaterialTheme.typography.titleMedium, color = Pb.Chalk)
+            }
+            ClubCrest(engine, p.clubId, 56.dp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(p.name.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Pb.Chalk)
+        Text("Age ${p.age} · ${engine.rules.clubName(p.clubId)}", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+        Spacer(Modifier.height(12.dp))
+        val attrs = Attr.entries.sortedByDescending { w[it] ?: 0.0 }
+        for (row in attrs.chunked(2)) {
+            Row(Modifier.fillMaxWidth()) {
+                for (a in row) Row(Modifier.weight(1f).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${p[a]}", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp, color = if ((w[a] ?: 0.0) >= 0.15) Pb.Amber else Pb.Chalk, modifier = Modifier.width(40.dp))
+                    Text(a.label.uppercase(), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The key-moment pitch: half a pitch from behind the play, the goal at the top, the ball, and
+ * one arrow per option. Defensive moments flip so you're protecting your own goal.
+ */
+@Composable
+fun KeyMomentPitch(scenarioId: String, options: List<KeyMomentOption>, modifier: Modifier = Modifier) {
+    val pulse = rememberInfiniteTransition(label = "pulse").animateFloat(0.55f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a")
+    Canvas(modifier.fillMaxWidth().aspectRatio(1.35f).clip(RoundedCornerShape(20.dp))) {
+        val w = size.width; val h = size.height
+        val stripes = 8
+        for (i in 0 until stripes) drawRect(if (i % 2 == 0) Pb.GrassA else Pb.GrassB, Offset(0f, h * i / stripes), Size(w, h / stripes))
+        // vignette
+        drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)), center = Offset(w / 2, h * 0.45f), radius = w * 0.8f))
+        val line = Color.White.copy(alpha = 0.75f)
+        val sw = w * 0.006f
+        // penalty area, six-yard box, goal
+        drawRect(line, Offset(w * 0.18f, h * 0.04f), Size(w * 0.64f, h * 0.42f), style = Stroke(sw))
+        drawRect(line, Offset(w * 0.36f, h * 0.04f), Size(w * 0.28f, h * 0.15f), style = Stroke(sw))
+        drawArc(line, 20f, 140f, false, Offset(w * 0.39f, h * 0.30f), Size(w * 0.22f, h * 0.26f), style = Stroke(sw))
+        drawLine(line, Offset(0f, h * 0.04f), Offset(w, h * 0.04f), sw)
+        drawRect(Color.White, Offset(w * 0.43f, 0f), Size(w * 0.14f, h * 0.04f), style = Stroke(sw * 1.6f))
+        drawCircle(line, w * 0.008f, Offset(w * 0.5f, h * 0.30f))
+        val ball = when (scenarioId) {
+            "one_on_one" -> Offset(w * 0.5f, h * 0.55f)
+            "edge_of_box" -> Offset(w * 0.46f, h * 0.52f)
+            "free_kick" -> Offset(w * 0.5f, h * 0.72f)
+            "corner_header" -> Offset(w * 0.68f, h * 0.20f)
+            else -> Offset(w * 0.5f, h * 0.62f)
+        }
+        // defenders / keeper as simple dots
+        val opp = Color(0xFFFF6B5B)
+        drawCircle(opp, w * 0.022f, Offset(w * 0.5f, h * (if (scenarioId == "one_on_one") 0.38f else 0.10f)))
+        if (scenarioId == "free_kick") for (i in 0..3) drawCircle(opp, w * 0.02f, Offset(w * (0.41f + i * 0.06f), h * 0.52f))
+        if (scenarioId == "edge_of_box") { drawCircle(opp, w * 0.02f, Offset(w * 0.38f, h * 0.44f)); drawCircle(opp, w * 0.02f, Offset(w * 0.56f, h * 0.46f)) }
+        if (scenarioId == "last_ditch") drawCircle(opp, w * 0.022f, Offset(w * 0.5f, h * 0.46f))
+        // option arrows: left, centre, right targets in the goal mouth
+        val targets = listOf(Offset(w * 0.45f, h * 0.06f), Offset(w * 0.5f, h * 0.06f), Offset(w * 0.55f, h * 0.06f))
+        val curves = listOf(-0.22f, 0f, 0.22f)
+        options.take(3).forEachIndexed { i, o ->
+            val t = targets[i]
+            val ctrl = Offset((ball.x + t.x) / 2 + w * curves[i], (ball.y + t.y) / 2)
+            val path = Path().apply { moveTo(ball.x, ball.y); quadraticTo(ctrl.x, ctrl.y, t.x, t.y) }
+            val col = when { o.odds >= 0.5 -> Pb.Win; o.odds >= 0.3 -> Pb.Amber; else -> Pb.Loss }
+            drawPath(path, col.copy(alpha = pulse.value), style = Stroke(w * 0.012f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.03f, w * 0.02f))))
+        }
+        // ball
+        drawCircle(Color.Black.copy(alpha = 0.35f), w * 0.026f, ball + Offset(w * 0.006f, w * 0.01f))
+        drawCircle(Color.White, w * 0.026f, ball)
+        drawCircle(Color.Black, w * 0.009f, ball)
+    }
+}
+
+/** Scoreboard with both crests. */
+@Composable
+fun Scoreboard(engine: CareerEngine, homeId: String, awayId: String, homeGoals: Int?, awayGoals: Int?, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            ClubCrest(engine, homeId, 64.dp)
+            Text(engine.rules.clubName(homeId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, maxLines = 2)
+        }
+        Text(
+            if (homeGoals == null) "VS" else "$homeGoals – $awayGoals",
+            fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = if (homeGoals == null) 30.sp else 52.sp, color = Pb.Chalk,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            ClubCrest(engine, awayId, 64.dp)
+            Text(engine.rules.clubName(awayId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, maxLines = 2)
+        }
+    }
+}
+
+fun oddsColor(o: Double) = when { o >= 0.5 -> Pb.Win; o >= 0.3 -> Pb.Amber; else -> Pb.Loss }
+fun pct(o: Double) = "${(o * 100).roundToInt()}%"

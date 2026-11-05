@@ -116,6 +116,8 @@ class Tuning(val raw: Map<String, Any?>) {
     val interstitialMinSeconds = ads.int("interstitialMinSeconds")
     val interstitialGraceWeeks = ads.int("interstitialGraceWeeks")
     val interstitialMaxPerSession = ads.int("interstitialMaxPerSession")
+    val interstitialFirstSessionGraceSeconds = ads.intOr("interstitialFirstSessionGraceSeconds", 120)
+    val interstitialAfterRewardedSeconds = ads.intOr("interstitialAfterRewardedSeconds", 30)
     val rewardedMaxBonus = ads.int("rewardedMaxBonus")
 
     private fun posMap(m: Map<String, Any?>): Map<Position, Double> =

@@ -35,7 +35,74 @@ object CoreTests {
         "200 simulated careers: no dead ends, no impossible progression" to ::simulatedCareers,
         "choices matter: a focused player out-performs an idle one" to ::choicesMatter,
         "balance: the climb takes years, not weeks" to ::balanceCurve,
+        "rewarded retake / fitness / extra offer are exactly-once and consistent" to ::extraRewards,
+        "no interstitial in the first 2 minutes of the first session" to ::firstSessionGrace,
     )
+
+    fun extraRewards() {
+        // retake: find a missed attacking key moment
+        var seed = 300L
+        var s: GameState
+        var guard = 0
+        while (true) {
+            s = engine.newCareer("X", Position.STRIKER, "stonebay", seed++)
+            engine.train(s, TrainingChoice.REST); engine.playMatch(s)
+            if (s.phase == Phase.KEY_MOMENT) {
+                val worst = s.lastReport!!.keyMoment!!.options.minByOrNull { it.odds }!!
+                engine.resolveKeyMoment(s, worst.id)
+                if (engine.retakeAvailable(s) != null) break
+            }
+            assertTrue(guard++ < 500, "no missed key moment found")
+        }
+        val tok = engine.retakeAvailable(s)!!
+        val goals0 = s.lastReport!!.goalsFor; val stats0 = s.season.stats.goals; val coins0 = s.player.coins
+        assertTrue(engine.claimRetake(s, tok) is RewardResult.Granted)
+        assertEquals(RewardResult.AlreadyClaimed, engine.claimRetake(s, tok))
+        assertNull(engine.retakeAvailable(s))
+        val r = s.lastReport!!
+        val fx = engine.currentFixture(s)!!
+        val fxFor = if (r.home) fx.homeGoals else fx.awayGoals
+        assertEquals(r.goalsFor, fxFor, "fixture matches report after retake")
+        if (r.keyMomentResult!!.scored) { assertEquals(goals0 + 1, r.goalsFor); assertEquals(stats0 + 1, s.season.stats.goals); assertTrue(s.player.coins >= coins0) }
+        else { assertEquals(goals0, r.goalsFor); assertEquals(coins0, s.player.coins) }
+        assertTrue(engine.continueAfterMatch(s).ok)
+        // fitness boost
+        val f = engine.newCareer("F", Position.WINGER, "zennor", 77)
+        f.player.fitness = 40
+        val ft = engine.fitnessBoostAvailable(f)!!
+        assertEquals(RewardResult.Granted(60), engine.claimFitnessBoost(f, ft))
+        assertEquals(100, f.player.fitness)
+        assertEquals(RewardResult.AlreadyClaimed, engine.claimFitnessBoost(f, ft))
+        assertNull(engine.fitnessBoostAvailable(f))
+        // extra offer: reach a season end
+        val e = engine.newCareer("O", Position.MIDFIELDER, "uptonmills", 88)
+        val bot = FocusedBot(1)
+        var g = 0
+        while (e.phase != Phase.SEASON_END && g++ < 2000) engine.apply(e, bot.pick(engine, e))
+        val n0 = e.offers.size
+        val xt = engine.extraOfferAvailable(e)
+        if (xt != null) {
+            assertEquals(RewardResult.Granted(1), engine.claimExtraOffer(e, xt))
+            assertEquals(n0 + 1, e.offers.size)
+            assertEquals(e.offers.size, e.offers.map { it.clubId }.toSet().size, "no duplicate clubs")
+            assertEquals(RewardResult.AlreadyClaimed, engine.claimExtraOffer(e, xt))
+            assertEquals(n0 + 1, e.offers.size)
+            // survives save/load and the new offer can be accepted
+            val re = SaveCodec.decode(SaveCodec.encode(e))
+            assertEquals(RewardResult.AlreadyClaimed, engine.claimExtraOffer(re, xt))
+            assertTrue(engine.acceptOffer(re, re.offers.last().id).ok)
+        }
+    }
+
+    fun firstSessionGrace() {
+        val p = InterstitialPolicy(everyWeeks = 1, minSeconds = 0, graceWeeks = 0, maxPerSession = 9, firstSessionGraceSeconds = 120, afterRewardedSeconds = 30)
+        p.onSessionStart(0, firstEverSession = true)
+        assertFalse(p.onWeekCompleted(5, 60_000, false))
+        assertTrue(p.onWeekCompleted(6, 121_000, false))
+        val q = InterstitialPolicy(1, 0, 0, 9, 120, 30)
+        q.onSessionStart(0, firstEverSession = false)
+        assertTrue(q.onWeekCompleted(5, 10_000, false), "returning players have no first-session grace")
+    }
 
     /** Prints the career curve and checks the climb is paced: the top division arrives in the early-to-mid twenties. */
     fun balanceCurve() {

@@ -34,7 +34,7 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         SectionLabel("Coins")
-                        Text("${p.coins}", fontFamily = Numbers, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall, color = Pb.Amber)
+                        CountingNumber(p.coins, MaterialTheme.typography.displaySmall, Pb.Amber)
                     }
                     BigStat("${rules.overall(p)}", "Overall")
                 }
@@ -48,7 +48,8 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
             val newOvr = rules.overallIf(p, a, 1)
             val delta = newOvr - rules.overall(p)
             ChoiceRow(
-                title = "${a.label} ${p[a]} → ${p[a] + 1}" + if ((w[a] ?: 0.0) >= 0.15) "  ★" else "",
+                title = "${a.label} ${p[a]} → ${p[a] + 1}",
+                highlight = (w[a] ?: 0.0) >= 0.15 && canShop && !maxed && p.coins >= cost,
                 detail = if (maxed) "Maxed" else (if (delta > 0) "Overall → $newOvr" else "Small effect on overall for a ${p.position.label.lowercase()}") + if (p.coins < cost) " · need ${cost - p.coins} more" else "",
                 badge = if (maxed) "MAX" else "$cost",
                 enabled = canShop && !maxed && p.coins >= cost,
@@ -75,14 +76,11 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
     val rules = engine.rules
     val w = engine.data.tuning.overallWeights.getValue(p.position)
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { PlayerCard(engine, s) }
         item {
             PbCard {
-                Text(p.name, style = MaterialTheme.typography.headlineSmall)
-                Text("${p.position.label} · age ${p.age} · ${rules.clubName(p.clubId)}", color = Pb.ChalkDim)
-                Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    BigStat("${rules.overall(p)}", "Overall", Pb.Amber); BigStat("${s.peakOverall}", "Peak")
-                    BigStat("${p.reputation}", "Reputation"); BigStat("${p.interest}", "Interest")
+                    BigStat("${s.peakOverall}", "Peak"); BigStat("${p.reputation}", "Reputation", Pb.Amber); BigStat("${p.interest}", "Club interest")
                 }
                 Spacer(Modifier.height(10.dp))
                 Attr.entries.sortedByDescending { w[it] ?: 0.0 }.forEach { a ->
@@ -96,6 +94,8 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
         items(s.history.reversed()) { r ->
             PbCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    ClubCrest(engine, r.clubId, 40.dp)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${r.year} · ${r.clubName}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${rules.tierName(r.tier)} · ${ordinal(r.leaguePos)} · ${r.role.label}", color = Pb.ChalkDim)
@@ -148,7 +148,9 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.width(4.dp).height(20.dp).background(edge))
-                Text("${i + 1}", Modifier.width(24.dp).padding(start = 6.dp), fontFamily = Numbers)
+                Text("${i + 1}", Modifier.width(28.dp).padding(start = 6.dp), fontFamily = Numbers)
+                ClubCrest(engine, r.clubId, 28.dp)
+                Spacer(Modifier.width(8.dp))
                 Text(engine.rules.clubName(r.clubId), Modifier.weight(1f), fontWeight = if (me) FontWeight.Bold else FontWeight.Normal, color = if (me) Pb.Amber else Pb.Chalk, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${r.played}", Modifier.width(40.dp), fontFamily = Numbers)
                 Text(signed(r.gd), Modifier.width(40.dp), fontFamily = Numbers)

@@ -17,9 +17,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val ads = (application as PitchboundApp).ads
-        // Consent and ad loading run in the background; the career is playable immediately and offline.
-        ads.start(this)
-        setContent { PitchboundTheme { PitchboundRoot(vm, ads) } }
+        val app = application as PitchboundApp
+        // Ads start from the UI once the neutral age screen has been answered (child-directed settings first).
+        setContent { PitchboundTheme { PitchboundRoot(vm, app.ads, app.connectivity, app.agePrefs) } }
     }
 }

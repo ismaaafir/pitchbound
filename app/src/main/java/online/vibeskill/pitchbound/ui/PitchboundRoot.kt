@@ -1,6 +1,13 @@
 package online.vibeskill.pitchbound.ui
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -11,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,15 +25,17 @@ import online.vibeskill.pitchbound.ads.AdGateway
 import online.vibeskill.pitchbound.analytics.Analytics
 import online.vibeskill.pitchbound.core.model.GameState
 import online.vibeskill.pitchbound.core.model.Phase
+import online.vibeskill.pitchbound.data.AgePrefs
+import online.vibeskill.pitchbound.data.Connectivity
 import online.vibeskill.pitchbound.ui.screens.*
-import online.vibeskill.pitchbound.ui.theme.Numbers
 import online.vibeskill.pitchbound.ui.theme.Pb
 
 private enum class Tab(val label: String, val glyph: String) { WEEK("Week", "⚽"), UPGRADES("Upgrades", "▲"), CAREER("Career", "★"), LEAGUE("League", "≡") }
 
 @Composable
-fun PitchboundRoot(vm: GameViewModel, ads: AdGateway) {
+fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity, agePrefs: AgePrefs) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val online by connectivity.online.collectAsStateWithLifecycle()
     val rewardedReady by ads.rewardedReady.collectAsStateWithLifecycle()
     val privacyRequired by ads.privacyOptionsRequired.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -39,18 +47,28 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway) {
             ads.showInterstitial(activity) { shown -> if (shown) vm.onInterstitialShown() }
         }
     }
+    LaunchedEffect(online) { if (!online) Analytics.log(Analytics.CONNECTION_GATE) }
+    var birthYear by remember { mutableStateOf(agePrefs.birthYear) }
+    // Ads (consent + SDK) start only once the age is known, so under-13 settings apply to the first request.
+    LaunchedEffect(birthYear) { if (birthYear != null) ads.start(activity, agePrefs.isChild) }
 
     Surface(Modifier.fillMaxSize(), color = Pb.Night) {
-        when {
-            ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            ui.creating || ui.game == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 640.dp)) { NewCareerScreen(
-                engine = vm.engine,
-                hasPrevious = ui.game != null,
-                damagedSave = ui.damagedSave,
-                onCreate = vm::createCareer,
-                onCancel = if (ui.game != null && ui.game!!.phase != Phase.RETIRED) vm::cancelNewCareer else null,
-            ) } }
-            else -> Game(vm, ui.game!!, ui.rev, rewardedReady, privacyRequired, ads, activity, snackbar)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                when {
+                    ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    !online -> ConnectionGate { connectivity.refresh() }
+                    birthYear == null -> AgeScreen { y -> agePrefs.set(y); birthYear = y; Analytics.log(Analytics.AGE_SCREEN, "under13" to agePrefs.isChild) }
+                    ui.creating || ui.game == null -> NewCareerScreen(
+                        engine = vm.engine,
+                        hasPrevious = ui.game != null,
+                        damagedSave = ui.damagedSave,
+                        onCreate = vm::createCareer,
+                        onCancel = if (ui.game != null && ui.game!!.phase != Phase.RETIRED) vm::cancelNewCareer else null,
+                    )
+                    else -> Game(vm, ui.game!!, ui.rev, rewardedReady, privacyRequired, ads, activity, snackbar)
+                }
+            }
         }
     }
 }
@@ -61,7 +79,6 @@ private fun Game(
     ads: AdGateway, activity: Activity, snackbar: SnackbarHostState,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
-    // list positions live outside key(rev) so scrolling survives each game update
     val weekList = rememberLazyListState(); val upList = rememberLazyListState()
     val careerList = rememberLazyListState(); val leagueList = rememberLazyListState()
     LaunchedEffect(s.phase, s.week) { weekList.scrollToItem(0) }
@@ -78,59 +95,68 @@ private fun Game(
         },
         newCareer = vm::beginNewCareer,
     )
-    key(rev) {
-        Scaffold(
-            containerColor = Pb.Night,
-            topBar = { StatusBar(vm, s) },
-            bottomBar = {
-                NavigationBar(containerColor = Pb.Turf) {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(
-                            selected = tab == t, onClick = { tab = t }, modifier = Modifier.testTag("tab_${t.name}"),
-                            icon = { Text(t.glyph, style = MaterialTheme.typography.titleLarge) },
-                            label = { Text(t.label) },
-                            colors = NavigationBarItemDefaults.colors(selectedTextColor = Pb.Amber, indicatorColor = Pb.TurfHigh, unselectedTextColor = Pb.ChalkDim),
-                        )
-                    }
+    // Read here (outside key(rev)) so the counters animate between game updates.
+    val coins = s.player.coins
+    val overall = vm.engine.rules.overall(s.player)
+
+    Scaffold(
+        containerColor = Pb.Night,
+        topBar = { StatusBar(vm, s, rev, coins, overall) },
+        bottomBar = {
+            NavigationBar(containerColor = Pb.Turf) {
+                Tab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = tab == t, onClick = { tab = t }, modifier = Modifier.testTag("tab_${t.name}"),
+                        icon = { Text(t.glyph, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(t.label) },
+                        colors = NavigationBarItemDefaults.colors(selectedTextColor = Pb.Amber, selectedIconColor = Pb.Amber, indicatorColor = Pb.TurfHigh, unselectedTextColor = Pb.ChalkDim),
+                    )
                 }
-            },
-            snackbarHost = { SnackbarHost(snackbar) },
-        ) { cp ->
-            // phones use the full width; tablets get a centred readable column
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            when (tab) {
-                Tab.WEEK -> WeekScreen(vm.engine, s, cb, cp, weekList)
-                Tab.UPGRADES -> UpgradesScreen(vm.engine, s, vm::act, cp, upList)
-                Tab.CAREER -> CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList)
-                Tab.LEAGUE -> LeagueScreen(vm.engine, s, cp, leagueList)
             }
-            } }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { cp ->
+        // The engine mutates one GameState object, so each screen is re-created per update with key(rev);
+        // the step-to-step animation sits outside that key.
+        when (tab) {
+            Tab.WEEK -> AnimatedContent(
+                targetState = s.phase to s.week,
+                transitionSpec = { (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 12 }) togetherWith fadeOut(tween(160)) },
+                label = "week",
+            ) { _ -> key(rev) { WeekScreen(vm.engine, s, cb, cp, weekList) } }
+            Tab.UPGRADES -> key(rev) { UpgradesScreen(vm.engine, s, vm::act, cp, upList) }
+            Tab.CAREER -> key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList) }
+            Tab.LEAGUE -> key(rev) { LeagueScreen(vm.engine, s, cp, leagueList) }
         }
     }
 }
 
 @Composable
-private fun StatusBar(vm: GameViewModel, s: GameState) {
+private fun StatusBar(vm: GameViewModel, s: GameState, rev: Int, coins: Long, overall: Int) {
     val e = vm.engine
     val p = s.player
     Column(Modifier.fillMaxWidth().background(Pb.Night).statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(e.rules.clubName(p.clubId), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${e.rules.tierName(e.playerTier(s))} · ${s.season.year} · age ${p.age}", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+            key(rev) {
+                ClubCrest(e, p.clubId, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(e.rules.clubName(p.clubId), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${e.rules.tierName(e.playerTier(s))} · ${s.season.year} · age ${p.age}", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("${e.rules.overall(p)}", fontFamily = Numbers, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall, color = Pb.Amber)
+                CountingNumber(overall.toLong(), MaterialTheme.typography.headlineSmall, Pb.Amber)
                 Text("OVERALL", style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Meter("Fitness", p.fitness, Modifier.weight(1f))
             Meter("Morale", p.morale, Modifier.weight(1f))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text("COINS", style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
-                Text("${p.coins}", fontFamily = Numbers, fontWeight = FontWeight.Bold, color = Pb.Amber)
+                CountingNumber(coins, MaterialTheme.typography.titleMedium, Pb.Amber)
             }
         }
     }
@@ -138,11 +164,12 @@ private fun StatusBar(vm: GameViewModel, s: GameState) {
 
 @Composable
 private fun Meter(label: String, v: Int, modifier: Modifier) {
+    val anim by animateFloatAsState(v / 100f, label = "meter")
     Column(modifier) {
-        Row { Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim, modifier = Modifier.weight(1f)); Text("$v", fontFamily = Numbers, style = MaterialTheme.typography.labelSmall) }
-        Spacer(Modifier.height(3.dp))
+        Row { Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim, modifier = Modifier.weight(1f)); Text("$v", style = MaterialTheme.typography.labelSmall) }
+        Spacer(Modifier.height(4.dp))
         LinearProgressIndicator(
-            progress = { v / 100f }, modifier = Modifier.fillMaxWidth().height(5.dp),
+            progress = { anim }, modifier = Modifier.fillMaxWidth().height(6.dp),
             color = if (v < 40) Pb.Loss else if (v < 60) Pb.Amber else Pb.Win, trackColor = Pb.Turf,
         )
     }
