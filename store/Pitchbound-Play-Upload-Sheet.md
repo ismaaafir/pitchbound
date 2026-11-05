@@ -26,14 +26,14 @@ Copy each block into Play Console in the order of the left menu. Character count
 |---|---|---|
 | App icon | 1-graphics/icon-512.png (teen striker mid-kick under floodlights; art made in Leonardo.ai) | 512×512, 32-bit PNG |
 | Feature graphic | 1-graphics/feature-graphic-1024x500.png (one per language in `7-translations/<lang>/`) | 1024×500 |
-| Phone screenshots | 2-screenshots-phone/01 … 07 (upload in this order) | 1080×1920 (9:16) |
-| 7-inch tablet screenshots | 3-screenshots-tablet-7in/01 … 07 | 1080×1920 (9:16) |
-| 10-inch tablet screenshots | 4-screenshots-tablet-10in/01 … 07 | 1440×2560 (9:16) |
+| Phone screenshots | 2-screenshots-phone/01 … 08 (upload in this order) | 1080×1920 (9:16) |
+| 7-inch tablet screenshots | 3-screenshots-tablet-7in/01 … 08 | 1080×1920 (9:16) |
+| 10-inch tablet screenshots | 4-screenshots-tablet-10in/01 … 08 | 1440×2560 (9:16) |
 | Video | none yet (optional) | — |
 
-Screenshots are real captures from the release candidate, played by the automated emulator test, with a headline band added on top. Order tells the story: 1 Your choices. Your career. · 2 Take the decisive shot · 3 Win the big games · 4 Earn your dream transfer · 5 Build your legacy · 6 Climb four divisions · 7 Train. Upgrade. Rise.
+Studio-style set, 8 per size and language. Slide 01 is key art (logo, teen striker, three selling points); slides 02–08 are real captures from the release candidate, played by the automated emulator test, in a phone frame over a floodlit stadium with a big two-line headline and an amber callout. The ad-reward button shows its normal "watch a video" look (tests run without an ad SDK, so it was repainted to match the app's own ready state). Order tells the story: 1 Your choices. Your career. · 2 See the price before you choose · 3 Take the decisive shot · 4 Win the big games · 5 Earn your dream transfer · 6 Build a legend · 7 Climb four divisions · 8 Train. Upgrade. Rise. Translated slides (pt-BR, es-419, tr-TR) are in `7-translations/<lang>/phone`, `tablet-7in`, `tablet-10in`.
 
-**After launch, store listing experiments:** 1) icon: current vs a closer crop of the face; 2) first screenshot: career choice (current) vs key-moment pitch, 50/50.
+**After launch, store listing experiments:** 1) icon: current vs a closer crop of the face; 2) first screenshot: key art (current) vs key-moment pitch, 50/50.
 
 ---------------------------------------------------------------------
 ## 3. Store settings
@@ -166,15 +166,16 @@ If you enjoy soccer career games, football life simulators or playing as one foo
 All clubs and players are fictional. Pitchbound is free to play and supported by ads. An internet connection is required to play.
 ```
 
-**Screenshot headlines** (≤4 words, in upload order)
+**Screenshot headlines** (baked into the images, in upload order)
 
-- 01 Career event with previewed effects: **Your choices. Your career.**
-- 02 Key moment pitch with odds: **Take the decisive shot**
-- 03 Match result scoreboard: **Win the big games**
-- 04 Season end + transfer offers: **Earn your dream transfer**
-- 05 Player card / career history: **Build your legacy**
-- 06 League table: **Climb four divisions**
-- 07 Upgrades: **Train. Upgrade. Rise.**
+- 01 Key art: **YOUR CHOICES. YOUR CAREER.**
+- 02 Career event with previewed effects: **SEE THE PRICE BEFORE YOU CHOOSE**
+- 03 Key moment pitch with odds: **TAKE THE DECISIVE SHOT**
+- 04 Match result scoreboard: **WIN THE BIG GAMES**
+- 05 Season end + transfer offers: **EARN YOUR DREAM TRANSFER**
+- 06 Player card / career history: **BUILD A LEGEND**
+- 07 League table: **CLIMB FOUR DIVISIONS**
+- 08 Upgrades: **TRAIN. UPGRADE. RISE.**
 
 
 ---
@@ -225,15 +226,16 @@ Cartão do jogador, histórico completo, tabelas e títulos: campeão da liga, c
 Todos os clubes e jogadores são fictícios. Pitchbound é grátis e tem anúncios. É necessária conexão com a internet para jogar.
 ```
 
-**Screenshot headlines** (≤4 words, in upload order)
+**Screenshot headlines** (baked into the images, in upload order)
 
-- 01 Career event with previewed effects: **Suas escolhas, sua carreira**
-- 02 Key moment pitch with odds: **Decida o lance**
-- 03 Match result scoreboard: **Vença os jogos grandes**
-- 04 Season end + transfer offers: **Conquiste a transferência**
-- 05 Player card / career history: **Construa seu legado**
-- 06 League table: **Suba quatro divisões**
-- 07 Upgrades: **Treine. Evolua. Brilhe.**
+- 01 Key art: **SUAS ESCOLHAS. SUA CARREIRA.**
+- 02 Career event with previewed effects: **VEJA O PREÇO ANTES DE ESCOLHER**
+- 03 Key moment pitch with odds: **DECIDA O LANCE**
+- 04 Match result scoreboard: **VENÇA OS JOGOS GRANDES**
+- 05 Season end + transfer offers: **CONQUISTE A GRANDE TRANSFERÊNCIA**
+- 06 Player card / career history: **VIRE UMA LENDA**
+- 07 League table: **SUBA QUATRO DIVISÕES**
+- 08 Upgrades: **TREINE. EVOLUA. BRILHE.**
 
 
 ---
@@ -284,15 +286,16 @@ Carta de jugador, historial completo, tablas y títulos: campeón de liga, jugad
 Todos los clubes y jugadores son ficticios. Pitchbound es gratis y tiene anuncios. Se necesita conexión a internet para jugar.
 ```
 
-**Screenshot headlines** (≤4 words, in upload order)
+**Screenshot headlines** (baked into the images, in upload order)
 
-- 01 Career event with previewed effects: **Tus decisiones, tu carrera**
-- 02 Key moment pitch with odds: **Define la jugada**
-- 03 Match result scoreboard: **Gana los partidos grandes**
-- 04 Season end + transfer offers: **Consigue tu gran fichaje**
-- 05 Player card / career history: **Construye tu legado**
-- 06 League table: **Sube cuatro divisiones**
-- 07 Upgrades: **Entrena. Mejora. Brilla.**
+- 01 Key art: **TUS DECISIONES. TU CARRERA.**
+- 02 Career event with previewed effects: **MIRA EL PRECIO ANTES DE ELEGIR**
+- 03 Key moment pitch with odds: **DEFINE LA JUGADA**
+- 04 Match result scoreboard: **GANA LOS PARTIDOS GRANDES**
+- 05 Season end + transfer offers: **LOGRA TU GRAN FICHAJE**
+- 06 Player card / career history: **CONVIÉRTETE EN LEYENDA**
+- 07 League table: **SUBE CUATRO DIVISIONES**
+- 08 Upgrades: **ENTRENA. MEJORA. BRILLA.**
 
 
 ---
@@ -343,15 +346,16 @@ Oyuncu kartı, tam kariyer geçmişi, puan tabloları ve ödüller: lig şampiyo
 Tüm kulüpler ve oyuncular kurgusaldır. Pitchbound ücretsizdir ve reklam içerir. Oynamak için internet bağlantısı gerekir.
 ```
 
-**Screenshot headlines** (≤4 words, in upload order)
+**Screenshot headlines** (baked into the images, in upload order)
 
-- 01 Career event with previewed effects: **Senin seçimin, senin kariyerin**
-- 02 Key moment pitch with odds: **Kritik şutu sen çek**
-- 03 Match result scoreboard: **Büyük maçları kazan**
-- 04 Season end + transfer offers: **Hayalindeki transfer**
-- 05 Player card / career history: **Efsaneni yaz**
-- 06 League table: **Dört ligi tırman**
-- 07 Upgrades: **Çalış. Geliş. Parla.**
+- 01 Key art: **SENİN SEÇİMİN. SENİN KARİYERİN.**
+- 02 Career event with previewed effects: **BEDELİNİ GÖR SEÇMEDEN ÖNCE**
+- 03 Key moment pitch with odds: **KARARI SEN VER**
+- 04 Match result scoreboard: **BÜYÜK MAÇLARI KAZAN**
+- 05 Season end + transfer offers: **HAYALİNDEKİ TRANSFER**
+- 06 Player card / career history: **KENDİ EFSANENİ YAZ**
+- 07 League table: **DÖRT LİGİ TIRMAN**
+- 08 Upgrades: **ANTRENMAN. GELİŞİM. ZAFER.**
 
 
 ---
