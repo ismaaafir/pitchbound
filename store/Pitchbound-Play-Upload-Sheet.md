@@ -98,7 +98,7 @@ Government app: No · Financial features: None · Health: No · News app: No · 
 - Units: Rewarded `ca-app-pub-5310224633216220/3277328544` ("Pitchbound - Rewarded (bonus, retake, fitness, offer)", reward 1 × Reward; the game decides the actual reward) · Interstitial `ca-app-pub-5310224633216220/7324384767` ("Pitchbound - Interstitial (between weeks)").
 - Debug builds and the emulator tests use Google's test ads only.
 - Audience 13+: requests are not child-directed, max rating T. Leave the app-level AdMob "child-directed" setting **off**.
-- Still to do in AdMob: **Privacy & messaging** → create the GDPR (EEA/UK/CH) and US states messages for Pitchbound with the privacy URL above, and publish them (the UMP form is wired in). After the app is live: AdMob → Apps → Pitchbound → **link to the Play listing**, then app-ads.txt → "Check for updates". Blocking controls: block Dating, Gambling, Alcohol, Politics, Religion if not already blocked account-wide.
+- Privacy & messaging: **"Pitchbound - EU Consent"** (Do not consent on) and **"Pitchbound - US Privacy"** are published with the privacy URL above. Still to do after the app is live: AdMob → Apps → Pitchbound → **link to the Play listing**, then app-ads.txt → "Check for updates". Blocking controls: block Dating, Gambling, Alcohol, Politics, Religion if not already blocked account-wide.
 
 ---------------------------------------------------------------------
 ## 6. Release
