@@ -43,16 +43,11 @@ adb shell cmd connectivity airplane-mode disable; sleep 8; adb shell svc wifi en
 if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateClearsWhenOnline; then pass "Back online: gate clears and the career continues"; else fail "Connection gate did not clear when online"; fi
 if inst -e class online.vibeskill.pitchbound.ResumeTest; then pass "Career intact after the offline/online cycle"; else fail "Career changed after the offline/online cycle"; fi
 
-# 4. Monkey: 4000 random events, looking for crashes / ANRs
-adb shell pm clear $APP > /dev/null
-adb logcat -c
-if adb shell monkey -p $APP --throttle 40 --pct-syskeys 0 --ignore-security-exceptions -v 4000 > $OUT/monkey.log 2>&1 && ! grep -q "CRASH\|ANR in" $OUT/monkey.log; then pass "Monkey: 4,000 random events, no crash or ANR"; else fail "Monkey found a crash or ANR (see monkey.log)"; fi
-adb logcat -d -s AndroidRuntime:E PitchboundEvent:I > $OUT/logcat-monkey.txt
-
 # 5. Store screenshots at three sizes (portrait 9:16)
 wait_online() { for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q "VALIDATED" && return 0; sleep 2; done; echo "network not validated"; }
 shots() { # set size density
   wait_online
+  adb shell cmd statusbar collapse
   adb shell wm size $2; adb shell wm density $3; sleep 2
   adb shell pm clear $APP > /dev/null
   inst -e class online.vibeskill.pitchbound.GameFlowTest#fullFirstSeasonThroughTheUi -e shots $1 || true
@@ -68,6 +63,13 @@ shots phone 1080x1920 420
 shots tab7 1080x1920 240
 shots tab10 1440x2560 280
 adb shell wm size reset; adb shell wm density reset
+
+# 4. Monkey: 4000 random events, looking for crashes / ANRs
+adb shell pm clear $APP > /dev/null
+adb logcat -c
+if adb shell monkey -p $APP --throttle 40 --pct-syskeys 0 --ignore-security-exceptions -v 4000 > $OUT/monkey.log 2>&1 && ! grep -q "CRASH\|ANR in" $OUT/monkey.log; then pass "Monkey: 4,000 random events, no crash or ANR"; else fail "Monkey found a crash or ANR (see monkey.log)"; fi
+adb logcat -d -s AndroidRuntime:E PitchboundEvent:I > $OUT/logcat-monkey.txt
+
 
 echo "" >> $R
 adb logcat -d -s AndroidRuntime:E > $OUT/crashes.txt
