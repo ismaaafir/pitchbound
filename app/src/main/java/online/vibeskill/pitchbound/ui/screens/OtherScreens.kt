@@ -50,7 +50,11 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
             ChoiceRow(
                 title = "${a.label} ${p[a]} → ${p[a] + 1}",
                 highlight = (w[a] ?: 0.0) >= 0.15 && canShop && !maxed && p.coins >= cost,
-                detail = if (maxed) "Maxed" else (if (delta > 0) "Overall → $newOvr" else "Small effect on overall for a ${p.position.label.lowercase()}") + if (p.coins < cost) " · need ${cost - p.coins} more" else "",
+                detail = if (maxed) "Maxed" else (when {
+                    delta > 0 -> "Overall → $newOvr"
+                    (w[a] ?: 0.0) >= 0.15 -> "Key skill for a ${p.position.label.lowercase()}: better odds and ratings"
+                    else -> "Minor skill for a ${p.position.label.lowercase()}"
+                }) + if (p.coins < cost) " · need ${cost - p.coins} more" else "",
                 badge = if (maxed) "MAX" else "$cost",
                 enabled = canShop && !maxed && p.coins >= cost,
                 tag = "buy_${a.name}",

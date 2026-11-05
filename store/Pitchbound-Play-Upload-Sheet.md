@@ -1,8 +1,8 @@
 # Pitchbound: Football Career — Google Play upload sheet (everything in one place)
 
-> Folder: `D:\MyProjects\games\pitchbound\PLAY-UPLOAD\` · Prepared Nov 5, 2026 · Version 0.1.0 (versionCode 1)
+> Folder: `D:\MyProjects\games\pitchbound\PLAY-UPLOAD\` · Prepared Nov 5, 2026 · Version 0.1.1 (versionCode 2)
 > Package `online.vibeskill.footballcareer` (set by the owner) · launcher name on the phone: Pitchbound
-> Signed bundle: `5-release-aab/pitchbound-0.1.0-1.aab` · phone test copy: `5-release-aab/pitchbound-0.1.0-1-TEST-phone-install.apk` (real ads; sideload, play, uninstall before installing from Play)
+> Signed bundle: `5-release-aab/pitchbound-0.1.1-2.aab` · phone test copy: `5-release-aab/pitchbound-0.1.1-2-TEST-phone-install.apk` (real ads; sideload, play, uninstall before installing from Play)
 > Builds come from GitHub Actions (`ismaaafir/pitchbound` → Actions → "Build Android release" → Run workflow, set version code/name) and land in GitHub Releases.
 
 Copy each block into Play Console in the order of the left menu. Character counts are checked.
@@ -109,8 +109,8 @@ Government app: No · Financial features: None · Health: No · News app: No · 
 ---------------------------------------------------------------------
 ## 6. Release
 - Play App Signing: **Use Google-generated key** (recommended). The AAB is signed with the new Pitchbound upload key (`D:\MyProjects\games\pitchbound-signing`, back that folder up).
-- App bundle: `5-release-aab/pitchbound-0.1.0-1.aab`
-- Release name: `0.1.0 (1)`
+- App bundle: `5-release-aab/pitchbound-0.1.1-2.aab`
+- Release name: `0.1.1 (2)`
 - Release notes:
 ```
 <en-US>
