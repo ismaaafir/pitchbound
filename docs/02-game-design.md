@@ -11,8 +11,8 @@ The research (see `01-evidence-log.md`) shows that the strongest titles share a 
 | Every choice shows its price | Event choices, training rows, key-moment options and transfer offers all show the exact effect or odds *before* you commit | Targets weakness #1 and the brief's "clear consequence" rule |
 | Transfers you can plan | Season-end screen states the reputation and squad level the next division needs; at least one offer is always present | 5 of 15 sampled reviews asked for better transfers/contracts |
 | No stall | Simulations show a focused player reaches the top division at a median age of 24 and keeps improving to ~84 overall; an idle player stays in the lower divisions | 4 of 15 reviews complained of stalled progression |
-| Ads never gate progress | One optional rewarded "double bonus"; one capped interstitial only after a completed week | 3 of 15 reviews complained about ads/paywalls |
-| Small and offline | Native Kotlin/Compose, no account, no network needed to play | Boot Room's 7 MB offline promise; high search interest from low-end-device markets |
+| Ads never gate progress | Four opt-in reward videos, one capped interstitial only after a completed week | 3 of 15 reviews complained about ads/paywalls |
+| Small and fast | Native Kotlin/Compose, no account; 4.5 MB APK. Internet required (owner decision: every session can show ads) | High search interest from low-end-device markets |
 
 ## Screen / state map
 
@@ -81,14 +81,17 @@ Simulation (200 careers): maximum single-season income 32,720 coins against a gu
 
 **Progression curve (60 simulated "focused" careers):** overall 48 → 61 (age 21) → 72 (25) → 80 (29) → 84 (33); division 4 → 1 by about age 25 (median first top-division season at 24). Random play reaches the top division in 34/60 careers, median age 31.
 
-## Ad placement map
+## Ad placement map (owner's `ad-placement-ux` skill + AdMob policy)
 
-| Placement | Type | Trigger | Never shown |
+| Placement | Type | Trigger | Cap / rule |
 |---|---|---|---|
-| Post-match "double your bonus" | Rewarded (optional) | Button on the post-match screen when a bonus was earned | Without a tap; when no bonus; when already claimed |
-| Week break | Interstitial | After a fully completed week (Continue/Next week), at most every 3 weeks, ≥150 s apart, not within 60 s of a rewarded ad, not in the first 4 weeks, max 6 per session | During training choice, match, key moment, event decision, transfer choice |
+| Post-match "double your bonus" | Rewarded (opt-in) | Button after a match with a bonus | Once per match (token `rw:`) |
+| Post-match "retake the missed shot" | Rewarded (opt-in) | Button after a missed attacking key moment | Once per match (token `rt:`); re-roll at the shown odds; a goal updates score, stats, rating, bonus |
+| Training "full fitness" | Rewarded (opt-in) | Button on a training week when fitness < 70 | Once per week (token `fit:`) |
+| Summer window "one more offer" | Rewarded (opt-in) | Button at season end, only when a club would really offer | Once per season (token `xo:`) |
+| Week break | Interstitial | After a fully completed week | ≥ 3 weeks apart, ≥ 90 s apart, none in the first 2 min of the first session, none within 30 s of a rewarded ad, max 8 per session |
 
-If an ad is unavailable or dismissed, the game simply continues (tested: `rewarded bonus is exactly-once and never blocks progress`, `interstitial policy` tests). There are no banners.
+Never: on launch or exit, during training choice, a match, a key moment, an event decision or the transfer choice; no banners; no app-open ads. If an ad is not loaded the button shows "Video not available right now" and the game continues. Every token is stored in the save, so a duplicate callback, a reload or process death can never grant twice. Audience: neutral age screen; under 13 child-directed + G, 13–17 non-personalised, 18+ personalised only with consent. The game needs an internet connection; without one it shows a "No connection" screen and keeps the career saved.
 
 ## Prioritized backlog
 
@@ -97,7 +100,7 @@ If an ad is unavailable or dismissed, the game simply continues (tested: `reward
 2. Six attributes, weekly training/rest/sponsor, match model, key moment with visible odds.
 3. 18 data-driven events with previewed effects.
 4. Upgrades (attributes + 3 staff), transfers/renewals, promotion/relegation across 4 divisions.
-5. Versioned offline save (atomic write + backup), migration v1→v2, corruption handling.
+5. Versioned local save on the phone (atomic write + backup), migration v1→v2, corruption handling.
 6. Onboarding coach tips for the first week.
 7. AdMob through an adapter, UMP consent, test ads, rewarded + capped interstitial.
 8. Analytics events (no personal data).

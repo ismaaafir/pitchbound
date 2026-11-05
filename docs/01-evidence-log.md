@@ -40,7 +40,7 @@ Raw capture: `research/keywords_2026-11-05.txt`. Both Trends and Keyword Planner
 | K6 | Top regions for "football career": Uganda, Nigeria, Ghana, Serbia. English-speaking Africa matters for English metadata; these are typically low-eCPM markets. | INFERRED | M |
 | K7 | Rising breakout terms: "copero football career" (a competing title name), "new star soccer" (+40%). Brand searches for competitors are rising — the niche is active. | OBSERVED | L |
 
-**PROPOSED keyword plan:** title "Pitchbound: Football Career"; short description leads with "football career simulator" and "offline"; long description uses "football career simulator", "soccer career", "career mode", "offline football game" naturally (not stuffed). Unvalidated for Play search volume.
+**PROPOSED keyword plan (superseded):** see `04-store-listing.md`. "Offline" was dropped when the owner made the game online-only (5 Nov 2026).
 
 ## 4. Gameplay claims from listings (not hands-on)
 

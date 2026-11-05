@@ -1,6 +1,6 @@
 # Pitchbound: Football Career
 
-Offline football career simulator for Android. Package `online.vibeskill.footballcareer` (Vibeskill LLC).
+Football career simulator for Android (internet required to play). Package `online.vibeskill.footballcareer` (Vibeskill LLC).
 
 - `core/`: all game rules in plain Kotlin (no Android), with data files in `core/src/main/resources/pitchbound/`. Balance changes go in `tuning.json` and `events.json`.
 - `app/`: Jetpack Compose UI, save system, AdMob + consent adapter, analytics adapter.
