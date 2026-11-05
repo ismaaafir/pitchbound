@@ -83,11 +83,11 @@ class GameFlowTest {
         waitPhase(Phase.PRE_MATCH); click("kickoff")
         waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
         if (phase() == Phase.KEY_MOMENT) {
-            if (takeShots) shot("02-key-moment")
+            if (takeShots) shot("x02-key-moment-season1")
             click("km_" + game().lastReport!!.keyMoment!!.options.first().id)
         }
         waitPhase(Phase.POST_MATCH)
-        if (takeShots) shot("03-match-result")
+        if (takeShots) shot("x03-match-result-season1")
         click("continue")
         waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.RETIRED)
         if (phase() == Phase.EVENT) {
@@ -170,35 +170,37 @@ class GameFlowTest {
             rule.onNodeWithTag("name").performScrollTo().performTextInput("Sam Okafor")
             click("pos_STRIKER"); click("to_clubs"); click("sign"); waitPhase(Phase.TRAINING)
         }
-        // advance with a sensible player strategy until age 23 (about 6 seasons)
+        // advance with a sensible player strategy until age 23 (about 6 seasons): real game actions, applied
+        // straight to the engine so no snackbars pile up, then published once
         rule.runOnUiThread {
-            val v = vm(); val e = v.engine
-            var g = 0
-            while (game().player.age < 23 && g++ < 4000) {
-                val s = game(); val p = s.player
-                val w = e.data.tuning.overallWeights.getValue(p.position)
-                val buy = e.availableActions(s).filterIsInstance<Action.BuyFacility>().firstOrNull()
-                    ?: e.availableActions(s).filterIsInstance<Action.BuyAttr>().filter { (w[it.attr] ?: 0.0) >= 0.15 }.minByOrNull { e.rules.attrCost(p[it.attr]) }
-                val a: Action = buy ?: when (s.phase) {
-                    Phase.TRAINING -> if (p.fitness < 55) Action.Train(TrainingChoice.REST) else Action.Train(TrainingChoice.train(w.maxByOrNull { it.value * (100 - p[it.key]) }!!.key))
-                    Phase.PRE_MATCH -> Action.PlayMatch
-                    Phase.KEY_MOMENT -> Action.KeyMomentChoice(s.lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
-                    Phase.POST_MATCH -> Action.ContinueAfterMatch
-                    Phase.EVENT -> Action.EventChoice(s.activeEvent!!.choices.first().id)
-                    Phase.EVENT_OUTCOME -> Action.ContinueAfterEvent
-                    Phase.SEASON_END -> Action.AcceptOffer(s.offers.minWith(compareBy<TransferOffer>({ it.tier }, { -it.wage })).id)
-                    Phase.RETIRED -> break
+            vm().applySilentlyForTest { e, s ->
+                var g = 0
+                while (s.player.age < 23 && g++ < 6000 && s.phase != Phase.RETIRED) {
+                    val p = s.player
+                    val w = e.data.tuning.overallWeights.getValue(p.position)
+                    val buy = e.availableActions(s).filterIsInstance<Action.BuyFacility>().firstOrNull()
+                        ?: e.availableActions(s).filterIsInstance<Action.BuyAttr>().filter { (w[it.attr] ?: 0.0) >= 0.15 }.minByOrNull { e.rules.attrCost(p[it.attr]) }
+                    val a: Action = buy ?: when (s.phase) {
+                        Phase.TRAINING -> if (p.fitness < 55) Action.Train(TrainingChoice.REST) else Action.Train(TrainingChoice.train(w.maxByOrNull { it.value * (100 - p[it.key]) }!!.key))
+                        Phase.PRE_MATCH -> Action.PlayMatch
+                        Phase.KEY_MOMENT -> Action.KeyMomentChoice(s.lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+                        Phase.POST_MATCH -> Action.ContinueAfterMatch
+                        Phase.EVENT -> Action.EventChoice(s.activeEvent!!.choices.first().id)
+                        Phase.EVENT_OUTCOME -> Action.ContinueAfterEvent
+                        Phase.SEASON_END -> Action.AcceptOffer(s.offers.minWith(compareBy<TransferOffer>({ it.tier }, { -it.wage })).id)
+                        Phase.RETIRED -> break
+                    }
+                    e.apply(s, a)
                 }
-                v.act(a)
             }
         }
         rule.waitForIdle()
-        // play forward through the UI to a fresh training week
+        // get to a fresh training week through the UI
         var g = 0
         while (phase() != Phase.TRAINING && g++ < 10) {
             when (phase()) {
                 Phase.PRE_MATCH -> click("kickoff")
-                Phase.KEY_MOMENT -> click("km_" + game().lastReport!!.keyMoment!!.options.first().id)
+                Phase.KEY_MOMENT -> click("km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
                 Phase.POST_MATCH -> click("continue")
                 Phase.EVENT -> click("event_0")
                 Phase.EVENT_OUTCOME -> click("next_week")
@@ -206,7 +208,26 @@ class GameFlowTest {
                 else -> break
             }
         }
-        rule.waitForIdle()
+        // play weeks through the UI until we have captured a key moment and a win (mid-career, as a starter)
+        var gotKm = false; var gotWin = false; var weeks = 0
+        while ((!gotKm || !gotWin) && weeks++ < 12 && phase() == Phase.TRAINING) {
+            val p = game().player
+            click(if (p.fitness < 50) "rest" else "train_SHOOTING")
+            waitPhase(Phase.PRE_MATCH); click("kickoff")
+            waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
+            if (phase() == Phase.KEY_MOMENT) {
+                if (!gotKm) { shot("02-key-moment"); gotKm = true }
+                click("km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+            }
+            waitPhase(Phase.POST_MATCH)
+            val r = game().lastReport!!
+            if (!gotWin && r.played && r.goalsFor > r.goalsAgainst && r.goals > 0) { shot("03-match-result"); gotWin = true }
+            click("continue")
+            waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END)
+            if (phase() == Phase.EVENT) { click("event_0"); waitPhase(Phase.EVENT_OUTCOME); click("next_week") }
+            if (phase() == Phase.SEASON_END) click("offer_0")
+            waitPhase(Phase.TRAINING)
+        }
         shot("05-training-week")
         click("tab_CAREER"); shot("06-career-history")
         click("tab_LEAGUE"); shot("07-league-table")

@@ -160,6 +160,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Tests only: apply engine actions directly (no snackbars), then publish once. */
+    internal fun applySilentlyForTest(block: (CareerEngine, GameState) -> Unit) {
+        val g = game ?: return
+        block(engine, g)
+        publish()
+    }
+
     fun onRewardedShown() = policy.onRewardedShown(SystemClock.elapsedRealtime())
     fun onInterstitialShown() { policy.onInterstitialShown(SystemClock.elapsedRealtime()); Analytics.log(Analytics.INTERSTITIAL_SHOWN) }
 }

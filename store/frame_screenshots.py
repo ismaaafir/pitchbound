@@ -62,7 +62,10 @@ for lang, heads in HEAD.items():
         n = 0
         for i, name in enumerate(ORDER):
             p = os.path.join(src_dir, name + '.png')
-            if not os.path.exists(p): continue
+            if not os.path.exists(p):  # same 9:16 UI at another size (e.g. a key moment that only happened in one run)
+                alts = [os.path.join(SRC, o, name + '.png') for o in SIZES if os.path.exists(os.path.join(SRC, o, name + '.png'))]
+                if not alts: continue
+                p = alts[0]
             n += 1
             frame(Image.open(p).convert('RGB'), heads[i], size, lang).save(os.path.join(out_dir, f'{n:02d}.png'), optimize=True)
             made += 1
