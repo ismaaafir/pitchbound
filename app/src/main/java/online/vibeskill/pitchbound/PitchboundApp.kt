@@ -14,7 +14,7 @@ class PitchboundApp : Application() {
 
     /** One ad adapter for the whole process, so preloaded ads survive activity recreation. */
     val ads: AdGateway by lazy {
-        if (BuildConfig.DEBUG && underInstrumentation()) NoAdsGateway() // UI tests: no ads, and proves the game runs with ads unavailable
+        if (BuildConfig.DEBUG && underInstrumentation()) NoAdsGateway(showOffers = true) // UI tests: no ads are ever shown; offers keep their normal look for store screenshots
         else AdMobGateway(this, BuildConfig.ADMOB_REWARDED_ID, BuildConfig.ADMOB_INTERSTITIAL_ID)
     }
 

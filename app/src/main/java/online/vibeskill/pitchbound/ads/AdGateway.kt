@@ -33,8 +33,10 @@ interface AdGateway {
 }
 
 /** For tests and screenshot builds: no ads, nothing ever blocks. */
-class NoAdsGateway : AdGateway {
-    override val rewardedReady = MutableStateFlow(false)
+/** No ads at all. [showOffers] = true keeps the reward buttons in their normal "watch a video" look (UI tests and
+ *  store screenshots); pressing one still delivers nothing, so the game is proven to run without ads. */
+class NoAdsGateway(showOffers: Boolean = false) : AdGateway {
+    override val rewardedReady = MutableStateFlow(showOffers)
     override val privacyOptionsRequired = MutableStateFlow(false)
     override fun start(activity: Activity, ageGroup: AgePrefs.Group) {}
     override fun showRewarded(activity: Activity, onEarned: () -> Unit, onFinished: (Boolean) -> Unit) = onFinished(false)

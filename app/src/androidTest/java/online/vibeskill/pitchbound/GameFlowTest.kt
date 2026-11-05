@@ -211,8 +211,10 @@ class GameFlowTest {
             waitPhase(Phase.PRE_MATCH); click("kickoff")
             waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
             if (phase() == Phase.KEY_MOMENT) {
+                val best = "km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id
+                rule.waitUntil(10_000) { exists(best) } // the key-moment screen is really on screen, not the old frame
                 if (!gotKm) { shot("02-key-moment"); gotKm = true }
-                click("km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+                click(best)
             }
             waitPhase(Phase.POST_MATCH)
             val r = game().lastReport!!
