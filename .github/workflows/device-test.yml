@@ -1,0 +1,55 @@
+name: Device test (emulator) + store screenshots
+
+# Plays the real app on an Android emulator: full first season through the UI, process-death
+# resume, airplane mode, a monkey crash run, and store screenshots at phone / 7" / 10" sizes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: device-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug app + test APK
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on emulator (API 35, Pixel profile)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/device-test.sh
+
+      - name: Publish report and screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -R device-out || true
+          (cd device-out && zip -qr ../device-test-${{ github.run_id }}.zip .) || true
+          gh release create "device-test-${{ github.run_id }}" device-test-${{ github.run_id }}.zip \
+            --title "Device test ${{ github.run_id }}" --notes-file device-out/REPORT.md --prerelease || true

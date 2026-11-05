@@ -1,0 +1,19 @@
+AppStoreSpy classic search, Google Play, captured 2026-11-05 ~20:50 UTC, order by installs/day. Estimates, not audited.
+Query "football career" (44 results). title | developer | total installs est | per day | age | rating | iap/ads
+Starkick: Football Career | Bam Vortex Games | 42K | 7K | 23d | - | iap ads
+Phenom Soccer: Football Career | mrsponkie | 57K | 7K | 22d | 4.8 | iap ads
+Football Career: Striker Saga | MAGIC BYTE | 162K | 5K | 8m | 4.4 | iap ads | $20K revenue est
+Football Career - Boot Room | Jaarlo | 22K | 3K | 1m | - | iap ads | v2.5, released 2026-10-04, 7MB
+Football Career - Soccer games | Babuyo Games | 2M | 2K | 2y | 4.3 | iap ads | $8K rev est
+My Legacy: Football Career | Mezzala Games | 138K | 1K | 4m | 4.6 | iap
+FOOTBALL CAREER 2026 | B.P.S dev | 235K | 1K | 9m | 3.2 | iap
+Wonderkid: Football Career Sim | BBI PIXEL | 240K | 750 | 9m | 3.8 | ads
+My Football Career Sim | Zpower | 226K | 715 | 10m | 3.7
+Football Career: My Journey | UZY GAMES | 7K | 713 | 27d | ads
+Football Career Sim: Be a Pro | YT Lab | 6K | 447 | 2m | 4.3
+Rise of a Pro: Football Career | The JT Lab | 88K | 430 | 8m | 4.4
+Football Career Mode | TechnologiesCV | 5K | 271 | 1m
+FPX Pro: Football Career | Football Path X | 151K | 225 | 2y
+Titan Soccer: Football Career | Ti App Studio | 2K | 204 | 13d
+... 29 more listings each <=200/day, many single/double digits.
+Query "soccer career" (14 results): Phenom 7K/day; Babuyo 2K; Baller: Soccer Career Life Sim (MSK-Software) 10K total 600/day 1m; Pro Soccer Career: Player Sim (Benja Tech) 4K 355/day 27d; Titan 204; OFFSIDE 79; rest <70/day.

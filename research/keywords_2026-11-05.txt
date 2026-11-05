@@ -1,0 +1,24 @@
+GOOGLE TRENDS (web search, worldwide, past 12 months, captured 2026-11-05). Relative index.
+Set A averages: football career 45 | soccer career 11 | football career game 3 | football career simulator 1 | soccer career game 1
+ - football career peaks: Feb 1 2026 (100), Jul 2026 (~85, World Cup period), now Nov 1 2026 = 18 (low season).
+ - Rising related: "copero football career"/"copero game" (breakout) - a competing title name; "new star soccer" +40% for soccer career game.
+ - Top regions for football career: Uganda, Nigeria, Ghana, Serbia.
+Set B averages: football life 56 (ambiguous, PES mod) | football career 36 | footballer career 7 | offline football game 2 | new star soccer 2
+NOTE: Trends measures Google web search, not Play Store search.
+
+GOOGLE ADS KEYWORD PLANNER (English, all locations, Google search, Oct 2025-Sep 2026). Seeds: football career game, soccer career game, football career simulator, offline football game. 474 ideas.
+keyword | avg monthly | 3mo chg | YoY | competition
+football career simulator | 10K-100K | 0% | +900% | Low
+football career game | 1K-10K | 0% | 0% | Low
+career mode football | 1K-10K | 0% | +900% | Low
+my football career | 1K-10K | 0% | 0% | Low
+football player career simulator | 1K-10K | 0% | 0% | Low
+offline football game | 1K-10K | -90% | 0% | Low
+best football game offline / best offline soccer game / best offline football game for android | 1K-10K each | Low
+game soccer offline | 1K-10K | -90%
+soccer career mode games | 100-1K
+soccer player career game | 100-1K | YoY +900%
+offline soccer manager games | 100-1K
+android football career game | 10-100
+(soccer career game seed returned no notable volume)
+NOTE: Keyword Planner reports Google web search, not Play search; ranges are bucketed.

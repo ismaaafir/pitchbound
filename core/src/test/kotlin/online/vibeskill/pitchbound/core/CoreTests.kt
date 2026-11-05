@@ -1,0 +1,436 @@
+package online.vibeskill.pitchbound.core
+
+import online.vibeskill.pitchbound.core.ads.InterstitialPolicy
+import online.vibeskill.pitchbound.core.data.GameData
+import online.vibeskill.pitchbound.core.engine.*
+import online.vibeskill.pitchbound.core.json.Json
+import online.vibeskill.pitchbound.core.model.*
+import online.vibeskill.pitchbound.core.save.SaveCodec
+import online.vibeskill.pitchbound.core.save.SaveException
+import kotlin.test.*
+
+/**
+ * All core tests as plain functions, so they run under JUnit (Gradle) and under a bare
+ * JVM runner ([main]) when no test framework can be downloaded.
+ */
+object CoreTests {
+    val data: GameData by lazy { GameData.loadDefault() }
+    val engine by lazy { CareerEngine(data) }
+
+    val all: List<Pair<String, () -> Unit>> = listOf(
+        "json round trip and escapes" to ::jsonRoundTrip,
+        "rng is deterministic and saveable" to ::rngDeterministic,
+        "fixtures: each club once per week, each pairing home and away" to ::fixturesValid,
+        "bundled data is consistent" to ::dataConsistent,
+        "new career is valid and reproducible" to ::newCareerReproducible,
+        "training applies once; repeated call rejected" to ::trainingOnce,
+        "event choice applies effects exactly once" to ::eventOnce,
+        "rewarded bonus is exactly-once and never blocks progress" to ::rewardIdempotent,
+        "save round trip is lossless at every step of a career" to ::saveRoundTripWholeCareer,
+        "resume after process death continues identically" to ::processDeathResume,
+        "v1 save migrates to v2" to ::migrationV1,
+        "corrupt and future saves are refused" to ::badSavesRefused,
+        "season rollover keeps fixtures and divisions consistent" to ::seasonRollover,
+        "interstitial policy respects natural breaks and caps" to ::interstitialPolicy,
+        "200 simulated careers: no dead ends, no impossible progression" to ::simulatedCareers,
+        "choices matter: a focused player out-performs an idle one" to ::choicesMatter,
+        "balance: the climb takes years, not weeks" to ::balanceCurve,
+    )
+
+    /** Prints the career curve and checks the climb is paced: the top division arrives in the early-to-mid twenties. */
+    fun balanceCurve() {
+        for ((label, mk) in listOf<Pair<String, (Long) -> Bot>>("focused" to { FocusedBot(it) }, "random" to { RandomBot(it) })) {
+            val ageTop = mutableListOf<Int>(); val ovrAt = HashMap<Int, MutableList<Int>>(); val tierAt = HashMap<Int, MutableList<Int>>()
+            val n = 60
+            for (i in 0 until n) {
+                val s = engine.newCareer("B", Position.entries[i % 4], engine.startingClubs(i.toLong())[0], 9000L + i)
+                val bot = mk(i.toLong())
+                var g = 0
+                while (s.phase != Phase.RETIRED && g++ < 20_000) {
+                    if (s.phase == Phase.SEASON_END || s.phase == Phase.RETIRED) ovrAt.getOrPut(s.player.age) { mutableListOf() } += engine.rules.overall(s.player)
+                    engine.apply(s, bot.pick(engine, s))
+                }
+                s.history.forEach { tierAt.getOrPut(it.age) { mutableListOf() } += it.tier }
+                s.history.firstOrNull { it.tier == 1 }?.let { ageTop += it.age }
+            }
+            val ages = listOf(17, 19, 21, 23, 25, 27, 29, 31, 33)
+            println("    $label: reached top tier ${ageTop.size}/$n, median age ${ageTop.sorted().getOrNull(ageTop.size / 2)}")
+            println("      age  " + ages.joinToString("  ") { "%3d".format(it) })
+            println("      ovr  " + ages.joinToString("  ") { a -> "%3d".format(ovrAt[a]?.average()?.toInt() ?: 0) })
+            println("      tier " + ages.joinToString("  ") { a -> "%3.1f".format(tierAt[a]?.average() ?: 0.0) })
+            if (label == "focused") {
+                val median = ageTop.sorted()[ageTop.size / 2]
+                assertTrue(median in 21..26, "focused median age at top tier $median")
+                val peak = ovrAt.values.flatten().max()
+                assertTrue(peak <= 95, "peak overall $peak")
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------
+
+    fun jsonRoundTrip() {
+        val src = linkedMapOf("a" to 1L, "b" to "quote \" slash \\ newline \n tab \t é ⚽", "c" to listOf(1.5, true, null), "d" to linkedMapOf("x" to -3L))
+        val text = Json.write(src)
+        assertEquals(src, Json.parse(text))
+        assertEquals(text, Json.write(Json.parse(text)))
+        assertFails { Json.parse("{\"a\":1,}") }
+        assertFails { Json.parse("[1 2]") }
+    }
+
+    fun rngDeterministic() {
+        val a = Rng(42); val b = Rng(42)
+        repeat(1000) { assertEquals(a.nextLong(), b.nextLong()) }
+        val c = Rng(a.state)
+        assertEquals(a.nextDouble(), c.nextDouble())
+        val r = Rng(7)
+        repeat(10_000) { val d = r.nextDouble(); assertTrue(d >= 0.0 && d < 1.0); val i = r.nextInt(6); assertTrue(i in 0..5) }
+    }
+
+    fun fixturesValid() {
+        val ids = (1..6).map { "c$it" }
+        val fx = League.fixtures(ids, Rng(3))
+        val weeks = fx.map { it.week }.distinct().sorted()
+        assertEquals((0 until 10).toList(), weeks)
+        for (w in weeks) {
+            val inWeek = fx.filter { it.week == w }.flatMap { listOf(it.homeId, it.awayId) }
+            assertEquals(ids.sorted(), inWeek.sorted(), "week $w")
+        }
+        for (a in ids) for (b in ids) if (a != b) assertEquals(1, fx.count { it.homeId == a && it.awayId == b }, "$a v $b")
+    }
+
+    fun dataConsistent() {
+        assertEquals(10, engine.weeksPerSeason)
+        for (pos in Position.entries) assertTrue(data.keyMoments.scenarios.any { pos in it.positions }, "key moment for $pos")
+        for (pos in Position.entries) assertEquals(1.0, data.tuning.overallWeights.getValue(pos).values.sum(), 1e-9, "weights $pos")
+        assertTrue(data.events.size >= 15)
+        assertEquals(1, data.events.count { it.weight >= 1000 })
+        assertTrue(data.clubs.all { it.name.isNotBlank() && it.strength in 30..95 })
+    }
+
+    fun newCareerReproducible() {
+        val a = runBot(seed = 99, steps = 300, bot = RandomBot(1))
+        val b = runBot(seed = 99, steps = 300, bot = RandomBot(1))
+        assertEquals(SaveCodec.encode(a), SaveCodec.encode(b))
+        val s = engine.newCareer("Test", Position.STRIKER, engine.startingClubs(1).first(), 1)
+        assertEquals(Phase.TRAINING, s.phase)
+        assertEquals(data.tuning.startAge, s.player.age)
+        assertTrue(engine.currentFixture(s) != null)
+        assertEquals(3, engine.startingClubs(1).toSet().size)
+        assertTrue(engine.startingClubs(1).all { data.clubById.getValue(it).tier == data.bottomTier })
+    }
+
+    fun trainingOnce() {
+        val s = engine.newCareer("T", Position.WINGER, "stonebay", 5)
+        val before = s.player.trainingProgress[Attr.PACE.ordinal] + s.player[Attr.PACE]
+        assertTrue(engine.train(s, TrainingChoice.train(Attr.PACE)).ok)
+        val after = s.player.trainingProgress[Attr.PACE.ordinal] + s.player[Attr.PACE]
+        assertEquals(engine.rules.trainingGain(engine.newCareer("T", Position.WINGER, "stonebay", 5).player), after - before, 1e-9)
+        assertFalse(engine.train(s, TrainingChoice.train(Attr.PACE)).ok)
+        assertEquals(after, s.player.trainingProgress[Attr.PACE.ordinal] + s.player[Attr.PACE], 1e-12)
+        assertEquals(Phase.PRE_MATCH, s.phase)
+    }
+
+    fun eventOnce() {
+        // first match always triggers the forced onboarding event
+        val s = engine.newCareer("E", Position.MIDFIELDER, "thornwick", 11)
+        engine.train(s, TrainingChoice.REST)
+        engine.playMatch(s)
+        if (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
+        engine.continueAfterMatch(s)
+        assertEquals(Phase.EVENT, s.phase)
+        assertEquals("first_day", s.activeEvent!!.eventId)
+        val m0 = s.player.morale
+        assertTrue(engine.chooseEventOption(s, "mix").ok)
+        assertEquals((m0 + 8).coerceAtMost(100), s.player.morale)
+        assertFalse(engine.chooseEventOption(s, "mix").ok)
+        assertEquals((m0 + 8).coerceAtMost(100), s.player.morale)
+        assertTrue(engine.continueAfterEvent(s).ok)
+        assertEquals(Phase.TRAINING, s.phase)
+        assertEquals(1, s.week)
+        assertFalse(engine.continueAfterEvent(s).ok)
+    }
+
+    fun rewardIdempotent() {
+        var seed = 100L
+        var s: GameState
+        // find a match where a bonus was earned
+        while (true) {
+            s = engine.newCareer("R", Position.STRIKER, "stonebay", seed++)
+            s.player[Attr.SHOOTING] = 70 // make a bonus likely
+            engine.train(s, TrainingChoice.REST); engine.playMatch(s)
+            if (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
+            if (engine.rewardAvailable(s) != null) break
+        }
+        val token = engine.rewardAvailable(s)!!
+        val bonus = s.lastReport!!.bonus
+        val coins0 = s.player.coins
+        assertEquals(RewardResult.NotAvailable, engine.claimRewardedBonus(s, token + "x"))
+        assertEquals(RewardResult.Granted(bonus), engine.claimRewardedBonus(s, token))
+        assertEquals(coins0 + bonus, s.player.coins)
+        assertEquals(RewardResult.AlreadyClaimed, engine.claimRewardedBonus(s, token))   // duplicate callback
+        assertEquals(coins0 + bonus, s.player.coins)
+        assertNull(engine.rewardAvailable(s))
+        // survives a save/load: still claimed
+        val reloaded = SaveCodec.decode(SaveCodec.encode(s))
+        assertEquals(RewardResult.AlreadyClaimed, engine.claimRewardedBonus(reloaded, token))
+        // a dismissed ad simply means no claim; progress continues and the token expires
+        val s2 = SaveCodec.decode(SaveCodec.encode(s))
+        assertTrue(engine.continueAfterMatch(s2).ok)
+        val stale = "rw:${s2.careerId}:${s2.season.number}:0x"
+        assertEquals(RewardResult.NotAvailable, engine.claimRewardedBonus(s2, stale))
+    }
+
+    fun saveRoundTripWholeCareer() {
+        val s = engine.newCareer("S", Position.DEFENDER, "zennor", 2024)
+        val bot = RandomBot(9)
+        var steps = 0
+        while (s.phase != Phase.RETIRED && steps < 5000) {
+            val enc = SaveCodec.encode(s)
+            assertEquals(enc, SaveCodec.encode(SaveCodec.decode(enc)), "round trip at step $steps phase ${s.phase}")
+            assertTrue(engine.apply(s, bot.pick(engine, s)).ok)
+            steps++
+        }
+        assertEquals(Phase.RETIRED, s.phase)
+        val enc = SaveCodec.encode(s)
+        assertEquals(enc, SaveCodec.encode(SaveCodec.decode(enc)))
+        assertTrue(enc.length < 200_000, "save size ${enc.length}")
+    }
+
+    fun processDeathResume() {
+        // play until a key moment, "kill" the process by serialising, then continue both copies
+        val s = engine.newCareer("P", Position.STRIKER, "westmarsh", 77)
+        val bot = RandomBot(3)
+        var guard = 0
+        while (s.phase != Phase.KEY_MOMENT && guard++ < 2000) engine.apply(s, bot.pick(engine, s))
+        assertEquals(Phase.KEY_MOMENT, s.phase)
+        val restored = SaveCodec.decode(SaveCodec.encode(s))
+        val opt = s.lastReport!!.keyMoment!!.options[1].id
+        engine.resolveKeyMoment(s, opt); engine.resolveKeyMoment(restored, opt)
+        val b1 = RandomBot(4); val b2 = RandomBot(4)
+        repeat(150) {
+            if (s.phase != Phase.RETIRED) { engine.apply(s, b1.pick(engine, s)); engine.apply(restored, b2.pick(engine, restored)) }
+        }
+        assertEquals(SaveCodec.encode(s), SaveCodec.encode(restored))
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun migrationV1() {
+        val s = runBot(seed = 5, steps = 120, bot = RandomBot(5))
+        s.player.facilities.clear()
+        val v2 = Json.parseObject(SaveCodec.encode(s)).toMutableMap()
+        // build what a v1 save looked like
+        val p = (v2["player"] as Map<String, Any?>).toMutableMap()
+        p["money"] = p.remove("coins"); p.remove("facilities"); p.remove("interest")
+        v2["player"] = p; v2.remove("rewardClaims"); v2.remove("hall"); v2["version"] = 1L
+        val migrated = SaveCodec.decode(Json.write(v2))
+        assertEquals(s.player.coins, migrated.player.coins)
+        assertEquals(10, migrated.player.interest)
+        assertTrue(migrated.player.facilities.isEmpty())
+        assertEquals(s.history.size, migrated.history.size)
+        assertEquals(s.phase, migrated.phase)
+        // the migrated career keeps playing
+        val bot = RandomBot(6)
+        repeat(50) { if (migrated.phase != Phase.RETIRED) assertTrue(engine.apply(migrated, bot.pick(engine, migrated)).ok) }
+    }
+
+    fun badSavesRefused() {
+        assertFailsWith<SaveException> { SaveCodec.decode("{\"version\": 99}") }
+        val s = engine.newCareer("B", Position.WINGER, "yarrowby", 1)
+        val m = Json.parseObject(SaveCodec.encode(s)).toMutableMap()
+        m.remove("season")
+        assertFailsWith<SaveException> { SaveCodec.decode(Json.write(m)) }
+        assertFails { SaveCodec.decode("not json") }
+    }
+
+    fun seasonRollover() {
+        val s = engine.newCareer("O", Position.MIDFIELDER, "uptonmills", 404)
+        val bot = RandomBot(8)
+        var seasonsSeen = 0
+        var guard = 0
+        while (seasonsSeen < 4 && guard++ < 3000) {
+            if (s.phase == Phase.SEASON_END) {
+                val histBefore = s.history.size
+                assertTrue(s.offers.isNotEmpty(), "at least one offer")
+                assertTrue(engine.apply(s, bot.pick(engine, s)).ok)
+                if (s.phase != Phase.TRAINING) continue
+                seasonsSeen++
+                assertEquals(histBefore, s.history.size)
+                assertEquals(0, s.week)
+                val tier = engine.playerTier(s)
+                assertTrue(s.player.clubId in s.season.divisions.getValue(tier))
+                for ((tr, ids) in s.season.divisions) {
+                    assertEquals(6, ids.size, "division $tr")
+                    assertTrue(ids.all { s.clubTier[it] == tr })
+                    assertTrue(s.season.fixtures.getValue(tr).none { it.played })
+                    assertEquals(30, s.season.fixtures.getValue(tr).size)
+                }
+                assertEquals(data.clubs.size, s.season.divisions.values.sumOf { it.size })
+            } else engine.apply(s, bot.pick(engine, s))
+        }
+        assertEquals(4, seasonsSeen)
+    }
+
+    fun interstitialPolicy() {
+        val p = InterstitialPolicy(everyWeeks = 3, minSeconds = 150, graceWeeks = 4, maxPerSession = 2)
+        var now = 0L
+        // grace period
+        assertFalse(p.onWeekCompleted(1, now, false)); assertFalse(p.onWeekCompleted(2, now, false)); assertFalse(p.onWeekCompleted(3, now, false))
+        now += 200_000
+        assertTrue(p.onWeekCompleted(4, now, false))
+        p.onInterstitialShown(now)
+        assertFalse(p.onWeekCompleted(5, now + 1000, false))
+        assertFalse(p.onWeekCompleted(6, now + 2000, false))
+        assertFalse(p.onWeekCompleted(7, now + 3000, false), "too soon in seconds")
+        now += 400_000
+        p.onRewardedShown(now)
+        assertFalse(p.onWeekCompleted(8, now + 10_000, false), "just watched a rewarded ad")
+        assertTrue(p.onWeekCompleted(9, now + 90_000, false))
+        p.onInterstitialShown(now + 90_000)
+        now += 1_000_000
+        repeat(5) { assertFalse(p.onWeekCompleted(20 + it, now + it * 1_000_000L, false), "session cap") }
+        assertFalse(InterstitialPolicy(1, 0, 0, 9).onWeekCompleted(10, 0, adsRemoved = true))
+    }
+
+    fun simulatedCareers() {
+        val report = StringBuilder()
+        val bestTiers = IntArray(5)
+        var maxSeasonIncome = 0L
+        val t = data.tuning
+        for (i in 0 until 200) {
+            val bot: Bot = if (i % 2 == 0) RandomBot(i.toLong()) else FocusedBot(i.toLong())
+            val pos = Position.entries[i % 4]
+            val club = engine.startingClubs(i.toLong())[i % 3]
+            val s = engine.newCareer("Sim$i", pos, club, 1000L + i)
+            var steps = 0
+            var lastSeason = 1
+            var seasonIncome = 0L
+            var txSeen = 0L
+            while (s.phase != Phase.RETIRED) {
+                val actions = engine.availableActions(s)
+                assertTrue(actions.isNotEmpty(), "dead end in phase ${s.phase} career $i")
+                val r = engine.apply(s, bot.pick(engine, s))
+                assertTrue(r.ok, "rejected ${r.message} in ${s.phase}")
+                // invariants
+                val p = s.player
+                assertTrue(p.coins >= 0)
+                assertTrue(Attr.entries.all { p[it] in 1..t.attrMax })
+                assertTrue(p.morale in 0..100 && p.fitness in 0..100 && p.reputation in 0..100 && p.interest in 0..100)
+                assertTrue(s.week in 0 until engine.weeksPerSeason || (s.phase in setOf(Phase.SEASON_END, Phase.RETIRED) && s.week == engine.weeksPerSeason), "week ${s.week} in ${s.phase}")
+                s.transactions.filter { it.seq > txSeen }.forEach { if (it.amount > 0) seasonIncome += it.amount }
+                txSeen = s.txSeq
+                if (s.season.number != lastSeason) {
+                    maxSeasonIncome = maxOf(maxSeasonIncome, seasonIncome); seasonIncome = 0; lastSeason = s.season.number
+                }
+                if (s.phase in setOf(Phase.TRAINING, Phase.PRE_MATCH)) {
+                    val fx = engine.currentFixture(s)
+                    assertNotNull(fx, "no fixture for player's club")
+                    assertFalse(fx.played)
+                }
+                steps++
+                assertTrue(steps < 20_000, "career $i did not finish")
+            }
+            val seasons = t.retireAge - t.startAge + 1
+            assertEquals(seasons, s.history.size, "career $i seasons")
+            assertEquals(seasons * engine.weeksPerSeason, s.totalWeeks)
+            val best = s.history.minOf { it.tier }
+            bestTiers[best]++
+            assertEquals(1, s.hall.size)
+            // all played fixtures of the final season have results
+            s.season.fixtures.values.flatten().forEach { assertTrue(it.played) }
+        }
+        report.append("best tier reached: ").append((1..4).joinToString { "T$it=${bestTiers[it]}" })
+        report.append("; max season income ").append(maxSeasonIncome)
+        println("    " + report)
+        // runaway income guard: a top-tier star should not earn more than ~4 seasons of top wages in one season
+        assertTrue(maxSeasonIncome < data.tuning.wageForTier(1) * engine.weeksPerSeason * 4L, "runaway income $maxSeasonIncome")
+        // the top division must be reachable but not automatic
+        assertTrue(bestTiers[1] in 5..195, "top tier reached by ${bestTiers[1]} of 200")
+    }
+
+    fun choicesMatter() {
+        var focusedTier = 0.0; var idleTier = 0.0; var focusedOvr = 0.0; var idleOvr = 0.0
+        val n = 40
+        for (i in 0 until n) {
+            val a = engine.newCareer("F", Position.STRIKER, "stonebay", 5000L + i)
+            val b = engine.newCareer("I", Position.STRIKER, "stonebay", 5000L + i)
+            play(a, FocusedBot(i.toLong())); play(b, IdleBot)
+            focusedTier += a.history.minOf { it.tier }; idleTier += b.history.minOf { it.tier }
+            focusedOvr += a.peakOverall; idleOvr += b.peakOverall
+        }
+        println("    focused: best tier ${"%.2f".format(focusedTier / n)}, peak ovr ${"%.1f".format(focusedOvr / n)} | idle: best tier ${"%.2f".format(idleTier / n)}, peak ovr ${"%.1f".format(idleOvr / n)}")
+        assertTrue(focusedOvr / n > idleOvr / n + 15, "training and upgrades should clearly matter")
+        assertTrue(focusedTier / n < idleTier / n, "focused players should reach higher divisions")
+    }
+
+    // ---- helpers -----------------------------------------------------------------------
+
+    private fun play(s: GameState, bot: Bot) { var g = 0; while (s.phase != Phase.RETIRED && g++ < 20_000) assertTrue(engine.apply(s, bot.pick(engine, s)).ok) }
+
+    fun runBot(seed: Long, steps: Int, bot: Bot): GameState {
+        val s = engine.newCareer("Bot", Position.STRIKER, engine.startingClubs(seed).first(), seed)
+        repeat(steps) { if (s.phase != Phase.RETIRED) engine.apply(s, bot.pick(engine, s)) }
+        return s
+    }
+}
+
+interface Bot { fun pick(e: CareerEngine, s: GameState): Action }
+
+/** Picks any valid action; occasionally shops. */
+class RandomBot(seed: Long) : Bot {
+    private val r = Rng(seed)
+    override fun pick(e: CareerEngine, s: GameState): Action {
+        val all = e.availableActions(s)
+        val core = all.filter { it !is Action.BuyAttr && it !is Action.BuyFacility }
+        val shop = all - core.toSet()
+        return if (shop.isNotEmpty() && r.chance(0.3)) r.pick(shop) else r.pick(core)
+    }
+}
+
+/** A sensible player: trains key attributes, rests when tired, buys upgrades, takes the best odds and the best offer. */
+class FocusedBot(seed: Long) : Bot {
+    private val r = Rng(seed)
+    override fun pick(e: CareerEngine, s: GameState): Action {
+        val all = e.availableActions(s)
+        val p = s.player
+        val w = e.data.tuning.overallWeights.getValue(p.position)
+        val facility = all.filterIsInstance<Action.BuyFacility>().firstOrNull()
+        if (facility != null) return facility
+        val buy = all.filterIsInstance<Action.BuyAttr>().maxByOrNull { (w[it.attr] ?: 0.0) / e.rules.attrCost(p[it.attr]) }
+        if (buy != null && (w[buy.attr] ?: 0.0) > 0.09) return buy
+        return when (s.phase) {
+            Phase.TRAINING -> if (p.fitness < 55) Action.Train(TrainingChoice.REST)
+                else Action.Train(TrainingChoice.train(w.entries.maxByOrNull { it.value * (100 - p[it.key]) }!!.key))
+            Phase.KEY_MOMENT -> Action.KeyMomentChoice(s.lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+            Phase.SEASON_END -> Action.AcceptOffer(s.offers.minWithOrNull(compareBy<TransferOffer>({ it.tier }, { -it.wage }))!!.id)
+            else -> all.filter { it !is Action.BuyAttr && it !is Action.BuyFacility }.let { r.pick(it) }
+        }
+    }
+}
+
+/** Never trains or upgrades: the control group. */
+object IdleBot : Bot {
+    override fun pick(e: CareerEngine, s: GameState): Action = when (s.phase) {
+        Phase.TRAINING -> Action.Train(TrainingChoice.REST)
+        Phase.SEASON_END -> Action.AcceptOffer(s.offers.first().id)
+        else -> e.availableActions(s).first { it !is Action.BuyAttr && it !is Action.BuyFacility }
+    }
+}
+
+fun main() {
+    var failed = 0
+    val start = System.currentTimeMillis()
+    for ((name, test) in CoreTests.all) {
+        val t0 = System.currentTimeMillis()
+        try {
+            test()
+            println("PASS  $name (${System.currentTimeMillis() - t0} ms)")
+        } catch (e: Throwable) {
+            failed++
+            println("FAIL  $name: ${e::class.simpleName}: ${e.message}")
+            e.stackTrace.take(6).forEach { println("        at $it") }
+        }
+    }
+    println("\n${CoreTests.all.size - failed}/${CoreTests.all.size} passed in ${System.currentTimeMillis() - start} ms")
+    if (failed > 0) kotlin.system.exitProcess(1)
+}

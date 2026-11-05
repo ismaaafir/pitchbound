@@ -1,0 +1,73 @@
+{
+  "startYear": 2026,
+  "startAge": 17,
+  "retireAge": 34,
+  "declineAge": 30,
+  "tierNames": {"1": "Premier Division", "2": "Championship", "3": "League One", "4": "League Two"},
+
+  "startAttrs": {
+    "STRIKER":    {"PACE": 46, "SHOOTING": 50, "PASSING": 38, "DRIBBLING": 44, "DEFENDING": 22, "PHYSICAL": 44},
+    "WINGER":     {"PACE": 52, "SHOOTING": 42, "PASSING": 42, "DRIBBLING": 50, "DEFENDING": 24, "PHYSICAL": 38},
+    "MIDFIELDER": {"PACE": 42, "SHOOTING": 40, "PASSING": 50, "DRIBBLING": 46, "DEFENDING": 38, "PHYSICAL": 42},
+    "DEFENDER":   {"PACE": 44, "SHOOTING": 26, "PASSING": 40, "DRIBBLING": 34, "DEFENDING": 50, "PHYSICAL": 48}
+  },
+  "overallWeights": {
+    "STRIKER":    {"PACE": 0.15, "SHOOTING": 0.35, "PASSING": 0.10, "DRIBBLING": 0.20, "DEFENDING": 0.00, "PHYSICAL": 0.20},
+    "WINGER":     {"PACE": 0.30, "SHOOTING": 0.15, "PASSING": 0.15, "DRIBBLING": 0.30, "DEFENDING": 0.00, "PHYSICAL": 0.10},
+    "MIDFIELDER": {"PACE": 0.10, "SHOOTING": 0.10, "PASSING": 0.35, "DRIBBLING": 0.20, "DEFENDING": 0.10, "PHYSICAL": 0.15},
+    "DEFENDER":   {"PACE": 0.15, "SHOOTING": 0.00, "PASSING": 0.10, "DRIBBLING": 0.05, "DEFENDING": 0.45, "PHYSICAL": 0.25}
+  },
+  "goalShare":   {"STRIKER": 0.42, "WINGER": 0.26, "MIDFIELDER": 0.14, "DEFENDER": 0.05},
+  "assistShare": {"STRIKER": 0.14, "WINGER": 0.26, "MIDFIELDER": 0.30, "DEFENDER": 0.06},
+  "keyMomentChance": {"STRIKER": 0.75, "WINGER": 0.6, "MIDFIELDER": 0.5, "DEFENDER": 0.35},
+
+  "role": {"starterMargin": 2, "rotationMargin": -7, "rotationPlayChance": 0.6, "benchPlayChance": 0.25},
+
+  "training": {
+    "baseProgress": 0.6,
+    "trainerBonus": 0.3,
+    "fitnessCost": 14,
+    "matchProgress": 0.12,
+    "ageFactor": [{"maxAge": 21, "factor": 1.15}, {"maxAge": 25, "factor": 1.0}, {"maxAge": 28, "factor": 0.65}, {"maxAge": 99, "factor": 0.3}],
+    "restFitness": 28,
+    "restMorale": 4,
+    "sponsorFitnessCost": 5,
+    "sponsorBase": 40,
+    "sponsorPerReputation": 6
+  },
+  "fitness": {"weeklyRecovery": 9, "physioBonus": 6, "matchCost": 16, "lowFitnessPenalty": 60},
+
+  "economy": {
+    "wageByTier": {"1": 1500, "2": 650, "3": 280, "4": 120},
+    "roleWage": {"STARTER": 1.0, "ROTATION": 0.8, "BENCH": 0.6},
+    "bonusTierMult": {"1": 4.0, "2": 2.6, "3": 1.6, "4": 1.0},
+    "bonusPerRatingPoint": 60,
+    "bonusRatingFloor": 5.5,
+    "bonusPerGoal": 50,
+    "bonusPerAssist": 25,
+    "attrCostBase": 300,
+    "attrCostGrowth": 1.08,
+    "attrCostPivot": 40,
+    "attrMax": 99,
+    "facilityCost": {"PERSONAL_TRAINER": 2200, "PHYSIO": 1600, "AGENT": 3200},
+    "agentWageBonus": 0.10,
+    "signingBonusWeeks": 3
+  },
+
+  "reputation": {"perRatingPointAboveSix": 7, "perGoal": 0.5, "perAssist": 0.3, "titleBonus": 6, "promotionBonus": 3, "tierBonus": {"1": 4, "2": 2, "3": 1, "4": 0}},
+  "transfers": {
+    "minRepForTier": {"1": 55, "2": 32, "3": 14, "4": 0},
+    "strengthWindowBelow": 12,
+    "strengthWindowAbove": 4,
+    "baseOffers": 2,
+    "releaseMargin": -14
+  },
+  "events": {"chancePerWeek": 0.6},
+  "ads": {
+    "interstitialEveryWeeks": 3,
+    "interstitialMinSeconds": 150,
+    "interstitialGraceWeeks": 4,
+    "interstitialMaxPerSession": 6,
+    "rewardedMaxBonus": 6000
+  }
+}

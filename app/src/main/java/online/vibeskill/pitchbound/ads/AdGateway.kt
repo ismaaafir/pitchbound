@@ -1,0 +1,39 @@
+package online.vibeskill.pitchbound.ads
+
+import android.app.Activity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Everything the game knows about ads. The career rules never call an ad SDK; the UI asks this
+ * adapter and the engine grants rewards through an idempotent token. Swap implementations for
+ * tests, an ad-free build, or a different network.
+ */
+interface AdGateway {
+    val rewardedReady: StateFlow<Boolean>
+    val privacyOptionsRequired: StateFlow<Boolean>
+
+    /** Runs consent first (UMP), then initialises the SDK and preloads. Never blocks the game. */
+    fun start(activity: Activity)
+
+    /**
+     * Shows a rewarded ad. [onEarned] may be called at most once per show; [onFinished] is always
+     * called exactly once (shown and closed, failed to show, or not loaded).
+     */
+    fun showRewarded(activity: Activity, onEarned: () -> Unit, onFinished: (shown: Boolean) -> Unit)
+
+    /** Shows an interstitial if one is loaded; otherwise calls [onFinished] (false) straight away. */
+    fun showInterstitial(activity: Activity, onFinished: (shown: Boolean) -> Unit)
+
+    fun showPrivacyOptions(activity: Activity)
+}
+
+/** For tests and screenshot builds: no ads, nothing ever blocks. */
+class NoAdsGateway : AdGateway {
+    override val rewardedReady = MutableStateFlow(false)
+    override val privacyOptionsRequired = MutableStateFlow(false)
+    override fun start(activity: Activity) {}
+    override fun showRewarded(activity: Activity, onEarned: () -> Unit, onFinished: (Boolean) -> Unit) = onFinished(false)
+    override fun showInterstitial(activity: Activity, onFinished: (Boolean) -> Unit) = onFinished(false)
+    override fun showPrivacyOptions(activity: Activity) {}
+}

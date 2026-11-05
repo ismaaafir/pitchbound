@@ -1,0 +1,142 @@
+package online.vibeskill.pitchbound.ui
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import online.vibeskill.pitchbound.analytics.Analytics
+import online.vibeskill.pitchbound.core.ads.InterstitialPolicy
+import online.vibeskill.pitchbound.core.data.GameData
+import online.vibeskill.pitchbound.core.engine.Action
+import online.vibeskill.pitchbound.core.engine.CareerEngine
+import online.vibeskill.pitchbound.core.engine.RewardResult
+import online.vibeskill.pitchbound.core.model.*
+import online.vibeskill.pitchbound.core.save.SaveCodec
+import online.vibeskill.pitchbound.data.SaveRepository
+
+data class UiState(
+    val rev: Int = 0,
+    val loading: Boolean = true,
+    val game: GameState? = null,
+    /** true while the player is creating a new career (first launch, or after retiring) */
+    val creating: Boolean = false,
+    val damagedSave: String? = null,
+)
+
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+    val engine = CareerEngine(GameData.loadDefault())
+    private val repo = SaveRepository(app)
+    private val policy = InterstitialPolicy(engine.data.tuning)
+    private val saveChannel = Channel<String>(Channel.CONFLATED)
+
+    private val _ui = MutableStateFlow(UiState())
+    val ui: StateFlow<UiState> = _ui
+
+    /** One-shot messages for the snackbar. */
+    val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** Emitted at a natural break when the policy allows an interstitial. */
+    val interstitialRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private var game: GameState? = null
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) { for (enc in saveChannel) runCatching { repo.write(enc) } }
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = repo.load()
+            launch(Dispatchers.Main) {
+                when (result) {
+                    SaveRepository.LoadResult.Empty -> {
+                        Analytics.log(Analytics.FIRST_LAUNCH)
+                        _ui.value = UiState(loading = false, creating = true)
+                    }
+                    is SaveRepository.LoadResult.Loaded -> {
+                        game = result.state
+                        if (result.recoveredFromBackup) { Analytics.log(Analytics.SAVE_RECOVERED); messages.tryEmit("Your last move couldn't be read, so we restored the save before it.") }
+                        Analytics.log(Analytics.SESSION_START, "season" to result.state.season.number, "week" to result.state.week)
+                        _ui.value = UiState(loading = false, game = game, creating = false)
+                    }
+                    is SaveRepository.LoadResult.Damaged -> {
+                        Analytics.log(Analytics.SAVE_DAMAGED)
+                        _ui.value = UiState(loading = false, creating = true, damagedSave = result.reason)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun publish() {
+        val g = game ?: return
+        saveChannel.trySend(SaveCodec.encode(g))
+        _ui.value = _ui.value.copy(rev = _ui.value.rev + 1, game = g, creating = false, loading = false)
+    }
+
+    fun startingClubs(seed: Long) = engine.startingClubs(seed)
+
+    fun beginNewCareer() { _ui.value = _ui.value.copy(creating = true) }
+
+    fun cancelNewCareer() { if (game != null) _ui.value = _ui.value.copy(creating = false) }
+
+    fun createCareer(name: String, position: Position, clubId: String, seed: Long) {
+        val old = game
+        game = if (old != null) engine.newCareerAfterRetirement(old, name, position, clubId, seed)
+        else engine.newCareer(name, position, clubId, seed)
+        Analytics.log(Analytics.CAREER_START, "position" to position.name, "club" to clubId, "previous_careers" to (old?.hall?.size ?: 0))
+        _ui.value = _ui.value.copy(damagedSave = null)
+        publish()
+    }
+
+    fun act(action: Action) {
+        val g = game ?: return
+        val weeksBefore = g.totalWeeks
+        val tutorialBefore = g.tutorialStep
+        val phaseBefore = g.phase
+        val res = engine.apply(g, action)
+        if (!res.ok) { messages.tryEmit(res.message); return }
+        logAction(g, action, phaseBefore)
+        if (res.message.isNotBlank() && (action is Action.BuyAttr || action is Action.BuyFacility || action is Action.AcceptOffer)) messages.tryEmit(res.message)
+        if (tutorialBefore < 3 && g.tutorialStep >= 3) Analytics.log(Analytics.TUTORIAL_COMPLETE)
+        publish()
+        if (g.totalWeeks > weeksBefore) {
+            Analytics.log(Analytics.WEEK_COMPLETE, "total_weeks" to g.totalWeeks)
+            if (policy.onWeekCompleted(g.totalWeeks, SystemClock.elapsedRealtime(), adsRemoved = false)) interstitialRequests.tryEmit(Unit)
+        }
+    }
+
+    private fun logAction(g: GameState, a: Action, phaseBefore: Phase) {
+        when (a) {
+            is Action.Train -> Analytics.log(Analytics.TRAINING, "kind" to a.choice.kind.name, "attr" to (a.choice.attr?.name ?: "-"))
+            Action.PlayMatch, is Action.KeyMomentChoice -> if (g.phase == Phase.POST_MATCH) g.lastReport?.let { r ->
+                Analytics.log(Analytics.MATCH_PLAYED, "played" to r.played, "rating" to r.rating, "goals" to r.goals, "tier" to engine.playerTier(g))
+                r.keyMomentResult?.let { Analytics.log(Analytics.KEY_MOMENT, "option" to it.optionId, "odds" to it.odds, "scored" to it.scored) }
+            }
+            is Action.EventChoice -> Analytics.log(Analytics.EVENT_CHOICE, "event" to (g.activeEvent?.eventId ?: "?"), "choice" to a.choiceId)
+            is Action.BuyAttr -> Analytics.log(Analytics.UPGRADE, "type" to "attr", "id" to a.attr.name)
+            is Action.BuyFacility -> Analytics.log(Analytics.UPGRADE, "type" to "facility", "id" to a.facility.name)
+            is Action.AcceptOffer -> Analytics.log(Analytics.TRANSFER, "renewal" to (a.offerId == "renew"), "tier" to engine.playerTier(g), "season" to g.season.number)
+            else -> {}
+        }
+        if (phaseBefore != Phase.SEASON_END && g.phase == Phase.SEASON_END) g.seasonEnd?.record?.let {
+            Analytics.log(Analytics.SEASON_END, "season" to it.number, "tier" to it.tier, "pos" to it.leaguePos, "apps" to it.apps, "goals" to it.goals)
+        }
+        if (g.phase == Phase.RETIRED && phaseBefore != Phase.RETIRED) Analytics.log(Analytics.RETIRED, "seasons" to g.history.size, "peak" to g.peakOverall)
+    }
+
+    /** Called from the rewarded-ad earned callback. Safe to call twice: the engine grants once. */
+    fun grantReward(token: String) {
+        val g = game ?: return
+        when (val r = engine.claimRewardedBonus(g, token)) {
+            is RewardResult.Granted -> { Analytics.log(Analytics.REWARDED_EARNED, "coins" to r.coins); messages.tryEmit("Bonus doubled: +${r.coins} coins"); publish() }
+            RewardResult.AlreadyClaimed -> {}
+            RewardResult.NotAvailable -> messages.tryEmit("That bonus has expired.")
+        }
+    }
+
+    fun onRewardedShown() = policy.onRewardedShown(SystemClock.elapsedRealtime())
+    fun onInterstitialShown() { policy.onInterstitialShown(SystemClock.elapsedRealtime()); Analytics.log(Analytics.INTERSTITIAL_SHOWN) }
+}

@@ -1,0 +1,198 @@
+package online.vibeskill.pitchbound.core.model
+
+enum class Attr(val label: String) {
+    PACE("Pace"), SHOOTING("Shooting"), PASSING("Passing"),
+    DRIBBLING("Dribbling"), DEFENDING("Defending"), PHYSICAL("Physical")
+}
+
+enum class Position(val label: String, val short: String) {
+    STRIKER("Striker", "ST"), WINGER("Winger", "W"), MIDFIELDER("Midfielder", "MID"), DEFENDER("Defender", "DEF")
+}
+
+enum class SquadRole(val label: String) { STARTER("Starter"), ROTATION("Rotation"), BENCH("Bench") }
+
+enum class Facility(val label: String, val blurb: String) {
+    PERSONAL_TRAINER("Personal trainer", "Training sessions give 30% more progress."),
+    PHYSIO("Physio", "Recover 6 extra fitness every week."),
+    AGENT("Agent", "One extra transfer offer each summer and 10% better wages.")
+}
+
+enum class Phase { TRAINING, PRE_MATCH, KEY_MOMENT, POST_MATCH, EVENT, EVENT_OUTCOME, SEASON_END, RETIRED }
+
+enum class TrainingKind { TRAIN, REST, SPONSOR }
+
+data class TrainingChoice(val kind: TrainingKind, val attr: Attr? = null) {
+    companion object {
+        fun train(a: Attr) = TrainingChoice(TrainingKind.TRAIN, a)
+        val REST = TrainingChoice(TrainingKind.REST)
+        val SPONSOR = TrainingChoice(TrainingKind.SPONSOR)
+    }
+}
+
+class Player(
+    var name: String,
+    var position: Position,
+    var age: Int,
+    val attrs: IntArray = IntArray(Attr.entries.size),
+    val trainingProgress: DoubleArray = DoubleArray(Attr.entries.size),
+    var morale: Int = 60,
+    var fitness: Int = 100,
+    var reputation: Int = 5,
+    var interest: Int = 10,
+    var coins: Long = 0,
+    var clubId: String = "",
+    var wage: Int = 0,
+    val facilities: MutableSet<Facility> = mutableSetOf(),
+) {
+    operator fun get(a: Attr) = attrs[a.ordinal]
+    operator fun set(a: Attr, v: Int) { attrs[a.ordinal] = v }
+}
+
+class Fixture(
+    val week: Int,
+    val homeId: String,
+    val awayId: String,
+    var homeGoals: Int? = null,
+    var awayGoals: Int? = null,
+) {
+    val played get() = homeGoals != null
+    fun involves(id: String) = homeId == id || awayId == id
+}
+
+class TableRow(val clubId: String) {
+    var played = 0; var won = 0; var drawn = 0; var lost = 0; var gf = 0; var ga = 0
+    val points get() = won * 3 + drawn
+    val gd get() = gf - ga
+}
+
+class SeasonStats {
+    var apps = 0; var goals = 0; var assists = 0; var ratingSum = 0.0; var keyMomentsWon = 0; var keyMomentsTried = 0
+    val avgRating get() = if (apps == 0) 0.0 else ratingSum / apps
+}
+
+class Season(
+    val number: Int,          // 1-based season of this career
+    val year: Int,
+    /** tier -> club ids in that division this season */
+    val divisions: Map<Int, List<String>>,
+    /** tier -> fixtures */
+    val fixtures: Map<Int, List<Fixture>>,
+    val stats: SeasonStats = SeasonStats(),
+)
+
+class SeasonRecord(
+    val number: Int,
+    val year: Int,
+    val age: Int,
+    val clubId: String,
+    val clubName: String,
+    val tier: Int,
+    val role: SquadRole,
+    val apps: Int,
+    val goals: Int,
+    val assists: Int,
+    val avgRating: Double,
+    val leaguePos: Int,
+    val honours: List<String>,
+)
+
+class CareerSummary(
+    val careerId: String,
+    val name: String,
+    val position: Position,
+    val seasons: Int,
+    val apps: Int,
+    val goals: Int,
+    val assists: Int,
+    val peakOverall: Int,
+    val bestTier: Int,
+    val honours: List<String>,
+    val clubs: List<String>,
+)
+
+enum class TxKind { WAGE, MATCH_BONUS, REWARDED_BONUS, SPONSOR, EVENT, SIGNING_BONUS, UPGRADE, FACILITY }
+
+class EconomyTransaction(val seq: Long, val season: Int, val week: Int, val kind: TxKind, val amount: Long, val note: String)
+
+class KeyMomentOption(val id: String, val label: String, val attrs: List<Attr>, val odds: Double)
+
+class KeyMoment(val scenarioId: String, val text: String, val options: List<KeyMomentOption>)
+
+class KeyMomentResult(val optionId: String, val optionLabel: String, val odds: Double, val scored: Boolean, val text: String)
+
+/** Match state held between "kick off" and the key moment, and the final report afterwards. */
+class MatchReport(
+    val season: Int,
+    val week: Int,
+    val opponentId: String,
+    val home: Boolean,
+    var goalsFor: Int,
+    var goalsAgainst: Int,
+    val played: Boolean,
+    val minutes: Int,
+    var rating: Double,
+    var goals: Int,
+    var assists: Int,
+    var keyMoment: KeyMoment? = null,
+    var keyMomentResult: KeyMomentResult? = null,
+    var wage: Int = 0,
+    var bonus: Int = 0,
+    var rewardToken: String? = null,
+    var rewardClaimed: Boolean = false,
+    var headline: String = "",
+)
+
+class EventChoiceView(val id: String, val label: String, val preview: String)
+
+class ActiveEvent(
+    val eventId: String,
+    val speaker: String,
+    val text: String,
+    val choices: List<EventChoiceView>,
+    var chosenId: String? = null,
+    var outcome: String? = null,
+)
+
+class TransferOffer(
+    val id: String,
+    val clubId: String,
+    val tier: Int,
+    val wage: Int,
+    val signingBonus: Int,
+    val role: SquadRole,
+    val isRenewal: Boolean,
+    val note: String,
+)
+
+class SeasonEndSummary(val record: SeasonRecord, val tables: Map<Int, List<String>>, val promoted: List<String>, val relegated: List<String>, val reputationChange: Int)
+
+class GameState(
+    val version: Int,
+    val careerId: String,
+    val seed: Long,
+    var rngState: Long,
+    val player: Player,
+    var season: Season,
+    var phase: Phase,
+    var week: Int,                  // 0-based week within the season
+    var totalWeeks: Int = 0,
+    /** club id -> current tier */
+    val clubTier: MutableMap<String, Int>,
+    /** club id -> current strength */
+    val clubStrength: MutableMap<String, Int>,
+    val history: MutableList<SeasonRecord> = mutableListOf(),
+    val hall: MutableList<CareerSummary> = mutableListOf(),
+    val transactions: MutableList<EconomyTransaction> = mutableListOf(),
+    var txSeq: Long = 0,
+    val rewardClaims: MutableSet<String> = mutableSetOf(),
+    var pendingTraining: TrainingChoice? = null,
+    var lastTrainingNote: String = "",
+    var lastReport: MatchReport? = null,
+    var activeEvent: ActiveEvent? = null,
+    val eventLastWeek: MutableMap<String, Int> = mutableMapOf(),
+    val eventCount: MutableMap<String, Int> = mutableMapOf(),
+    var offers: List<TransferOffer> = emptyList(),
+    var seasonEnd: SeasonEndSummary? = null,
+    var peakOverall: Int = 0,
+    var tutorialStep: Int = 0,
+)

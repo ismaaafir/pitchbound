@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- chalk path rising to a star: the career climb -->
+    <path android:strokeColor="#F2F0E6" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M30,76 L44,64 L54,68 L70,46" />
+    <path android:fillColor="#F5B841" android:pathData="M74,30 l3.5,7.2 7.9,1.1 -5.7,5.6 1.4,7.9 -7.1,-3.7 -7.1,3.7 1.4,-7.9 -5.7,-5.6 7.9,-1.1z" />
+    <path android:fillColor="#F2F0E6" android:pathData="M30,76 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+</vector>

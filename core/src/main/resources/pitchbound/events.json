@@ -1,0 +1,187 @@
+{
+  "note": "Career events. 'when' conditions are all optional. Effects keys: morale, reputation, interest, fitness, coins, attr (map). Tokens: {club} {name} {opponent}.",
+  "events": [
+    {
+      "id": "first_day", "weight": 1000, "cooldown": 999, "maxPerCareer": 1,
+      "when": {"maxTotalWeeks": 0},
+      "speaker": "Head coach",
+      "text": "Welcome to {club}, {name}. Nobody here knows your name yet. What do you want them to see this week?",
+      "choices": [
+        {"id": "work", "label": "Stay late after every session", "effects": {"morale": -2, "attr": {"PHYSICAL": 1}, "reputation": 1}, "result": "The coach notices. You are tired, but you got stronger."},
+        {"id": "mix", "label": "Get to know the squad", "effects": {"morale": 8}, "result": "The dressing room likes you. Football is easier with friends."},
+        {"id": "ask", "label": "Ask what it takes to start", "effects": {"reputation": 2, "morale": 2}, "result": "\"Score, or stop goals. Simple.\" You know what to aim for."}
+      ]
+    },
+    {
+      "id": "agent_bench", "weight": 12, "cooldown": 6, "maxPerCareer": 3,
+      "when": {"roles": ["BENCH", "ROTATION"], "minTotalWeeks": 3},
+      "speaker": "A local agent",
+      "text": "I've watched you sit on that bench at {club}. I can make some calls. Clubs pay attention when someone pushes.",
+      "choices": [
+        {"id": "push", "label": "Make the calls", "effects": {"interest": 10, "morale": -4}, "result": "Word spreads that you want minutes. Other clubs are curious; your coach is not pleased."},
+        {"id": "patient", "label": "I'll earn my place here", "effects": {"morale": 4, "reputation": 1}, "result": "You decide to fight for the shirt. The coach hears about it."}
+      ]
+    },
+    {
+      "id": "reporter_good", "weight": 12, "cooldown": 4, "maxPerCareer": 5,
+      "when": {"lastRatingAbove": 7.4, "playedLastMatch": true},
+      "speaker": "Local reporter",
+      "text": "Huge game against {opponent}! Readers want to know: are you the future of {club}?",
+      "choices": [
+        {"id": "humble", "label": "\"It was a team performance.\"", "effects": {"morale": 3, "reputation": 2}, "result": "The headline is kind. Teammates like the quote."},
+        {"id": "bold", "label": "\"I'm only getting started.\"", "effects": {"reputation": 5, "interest": 4, "morale": -3}, "result": "The quote travels. Scouts read it. So does your captain."}
+      ]
+    },
+    {
+      "id": "reporter_bad", "weight": 10, "cooldown": 5, "maxPerCareer": 4,
+      "when": {"lastRatingBelow": 5.8, "playedLastMatch": true},
+      "speaker": "Local reporter",
+      "text": "Tough afternoon against {opponent}. Fans are asking questions. Anything to say?",
+      "choices": [
+        {"id": "own", "label": "Own it: \"I'll be better.\"", "effects": {"morale": -2, "reputation": 2}, "result": "Fans respect the honesty."},
+        {"id": "deflect", "label": "Blame the pitch", "effects": {"reputation": -3, "morale": 2}, "result": "You feel better. The comments section does not."},
+        {"id": "silent", "label": "Walk past", "effects": {}, "result": "Nothing printed. Nothing gained."}
+      ]
+    },
+    {
+      "id": "captain_extra", "weight": 9, "cooldown": 6, "maxPerCareer": 3,
+      "when": {"minTotalWeeks": 2},
+      "speaker": "Club captain",
+      "text": "A few of us do extra sessions on the day off. You're welcome to join, but it's hard work.",
+      "choices": [
+        {"id": "join", "label": "Join the extra session", "effects": {"fitness": -10, "attr": {"PASSING": 1}, "morale": 2}, "result": "Brutal, but your passing is sharper."},
+        {"id": "rest", "label": "Rest instead", "effects": {"fitness": 8}, "result": "Your legs thank you."}
+      ]
+    },
+    {
+      "id": "sponsor_boots", "weight": 8, "cooldown": 10, "maxPerCareer": 2,
+      "when": {"minRep": 20},
+      "speaker": "Boot brand rep",
+      "text": "We'd like you in our boots. Small deal for now, but it could grow.",
+      "choices": [
+        {"id": "sign", "label": "Sign the deal", "effects": {"coins": 400, "reputation": 2}, "result": "New boots, a little money, a little fame."},
+        {"id": "wait", "label": "Hold out for a better brand", "effects": {"interest": 2}, "result": "You turn it down. Your agent says that shows ambition."}
+      ]
+    },
+    {
+      "id": "manager_position", "weight": 7, "cooldown": 12, "maxPerCareer": 2,
+      "when": {"roles": ["BENCH", "ROTATION"], "minTotalWeeks": 6},
+      "speaker": "Manager",
+      "text": "We're short in another area. I could use you out of position for a few weeks. More minutes, less glory.",
+      "choices": [
+        {"id": "yes", "label": "Play wherever you need me", "effects": {"morale": -2, "reputation": 2, "attr": {"DEFENDING": 1}}, "result": "\"That's the attitude.\" You learn the other side of the game."},
+        {"id": "no", "label": "I'm best in my position", "effects": {"morale": 2, "reputation": -1}, "result": "The manager shrugs. You stay where you are."}
+      ]
+    },
+    {
+      "id": "family_call", "weight": 7, "cooldown": 10, "maxPerCareer": 3,
+      "when": {"maxMorale": 45},
+      "speaker": "Your family",
+      "text": "You sound down on the phone. Come home for a weekend?",
+      "choices": [
+        {"id": "home", "label": "Go home for the weekend", "effects": {"morale": 14, "fitness": 6}, "result": "Home cooking. You come back smiling."},
+        {"id": "stay", "label": "Stay and train", "effects": {"morale": -3, "attr": {"SHOOTING": 1}}, "result": "Lonely, but focused."}
+      ]
+    },
+    {
+      "id": "fans_chant", "weight": 6, "cooldown": 8, "maxPerCareer": 3,
+      "when": {"minRep": 30, "playedLastMatch": true, "lastRatingAbove": 6.8},
+      "speaker": "Supporters' club",
+      "text": "The fans have made up a chant about you. They want a photo at the clubhouse tonight.",
+      "choices": [
+        {"id": "go", "label": "Go and meet them", "effects": {"morale": 6, "reputation": 3, "fitness": -4}, "result": "A late night, a lot of selfies, a lot of love."},
+        {"id": "skip", "label": "Early night", "effects": {"fitness": 6}, "result": "Sensible. Some fans grumble."}
+      ]
+    },
+    {
+      "id": "scout_watching", "weight": 8, "cooldown": 8, "maxPerCareer": 4,
+      "when": {"minRep": 15, "minTotalWeeks": 5},
+      "speaker": "Your teammate",
+      "text": "Heard there's a scout in the stands next week. Bigger club. Thought you should know.",
+      "choices": [
+        {"id": "show", "label": "Play to impress", "effects": {"interest": 8, "morale": 2}, "result": "You play with extra edge. Someone writes your name down."},
+        {"id": "team", "label": "Play for the team as usual", "effects": {"reputation": 1}, "result": "You stay calm. Steady is good too."}
+      ]
+    },
+    {
+      "id": "nightclub", "weight": 5, "cooldown": 12, "maxPerCareer": 2,
+      "when": {"minAge": 19, "minRep": 10},
+      "speaker": "Teammate",
+      "text": "Big night out after the game. Everyone's going. You coming?",
+      "choices": [
+        {"id": "go", "label": "Go out", "effects": {"morale": 8, "fitness": -14, "reputation": -2}, "result": "Great night. Rough morning. A photo ends up online."},
+        {"id": "home", "label": "Head home", "effects": {"fitness": 4}, "result": "Quiet night. You're fresh for training."}
+      ]
+    },
+    {
+      "id": "injury_scare", "weight": 6, "cooldown": 10, "maxPerCareer": 3,
+      "when": {"maxFitness": 45},
+      "speaker": "Club doctor",
+      "text": "Your hamstring is tight. I'd sit out training this week. Your call.",
+      "choices": [
+        {"id": "rest", "label": "Take the doctor's advice", "effects": {"fitness": 20, "morale": -2}, "result": "Frustrating, but your legs feel fresh again."},
+        {"id": "push", "label": "Push through", "effects": {"fitness": -6, "attr": {"PACE": -1}, "morale": 2}, "result": "You play on. You're a step slower for a while."}
+      ]
+    },
+    {
+      "id": "youth_mentor", "weight": 5, "cooldown": 15, "maxPerCareer": 2,
+      "when": {"minAge": 27},
+      "speaker": "Academy director",
+      "text": "The kids look up to you. Would you give up a training day each month to mentor them?",
+      "choices": [
+        {"id": "yes", "label": "Mentor the academy", "effects": {"reputation": 4, "morale": 5}, "result": "You see yourself at sixteen in them. It's good for the soul."},
+        {"id": "no", "label": "Focus on my own game", "effects": {"attr": {"PHYSICAL": 1}}, "result": "Your own career comes first, for now."}
+      ]
+    },
+    {
+      "id": "contract_talk", "weight": 7, "cooldown": 12, "maxPerCareer": 3,
+      "when": {"roles": ["STARTER"], "minRep": 25},
+      "speaker": "Club director",
+      "text": "You've become important to {club}. We want you to commit to us. Will you say so publicly?",
+      "choices": [
+        {"id": "commit", "label": "Say you're happy here", "effects": {"morale": 4, "interest": -8, "coins": 300}, "result": "A small loyalty bonus. Other clubs back off a little."},
+        {"id": "open", "label": "Keep your options open", "effects": {"interest": 8, "morale": -2}, "result": "The director frowns. Your agent's phone gets busier."}
+      ]
+    },
+    {
+      "id": "rival_jibe", "weight": 6, "cooldown": 8, "maxPerCareer": 3,
+      "when": {"playedLastMatch": true},
+      "speaker": "{opponent} defender",
+      "text": "After the match, their defender says you won't last a season at this level.",
+      "choices": [
+        {"id": "reply", "label": "Fire back online", "effects": {"reputation": 2, "morale": 2, "interest": 2}, "result": "The clip goes around. You'd better back it up."},
+        {"id": "ignore", "label": "Let your football answer", "effects": {"morale": 3}, "result": "You save the anger for training."}
+      ]
+    },
+    {
+      "id": "charity", "weight": 4, "cooldown": 20, "maxPerCareer": 2,
+      "when": {"minRep": 35},
+      "speaker": "Community officer",
+      "text": "A local school wants a visit from a {club} player. It'll cost you a rest day.",
+      "choices": [
+        {"id": "visit", "label": "Visit the school", "effects": {"reputation": 4, "morale": 4, "fitness": -5}, "result": "Two hundred kids chant your name. Worth it."},
+        {"id": "decline", "label": "Decline politely", "effects": {}, "result": "Someone else goes."}
+      ]
+    },
+    {
+      "id": "veteran_tip", "weight": 6, "cooldown": 10, "maxPerCareer": 2,
+      "when": {"maxAge": 22},
+      "speaker": "Veteran teammate",
+      "text": "Kid, want to know how I've lasted fifteen years? Look after your body first.",
+      "choices": [
+        {"id": "listen", "label": "Ask for his routine", "effects": {"attr": {"PHYSICAL": 1}, "morale": 2}, "result": "Ice baths, sleep, no fizzy drinks. You start today."},
+        {"id": "laugh", "label": "\"I'm young, I'm fine.\"", "effects": {"morale": 1}, "result": "He laughs. \"See you at thirty.\""}
+      ]
+    },
+    {
+      "id": "decline_talk", "weight": 8, "cooldown": 10, "maxPerCareer": 2,
+      "when": {"minAge": 31},
+      "speaker": "Manager",
+      "text": "You're not as quick as you were. I want to use you differently: fewer sprints, more brains.",
+      "choices": [
+        {"id": "adapt", "label": "Adapt your game", "effects": {"attr": {"PASSING": 2}, "morale": 2}, "result": "You start playing the game a pass ahead."},
+        {"id": "fight", "label": "Prove you've still got it", "effects": {"fitness": -8, "morale": 4, "reputation": 1}, "result": "You run yourself into the ground to make the point."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
+}
+
+// Test ids are Google's public AdMob test ids (https://developers.google.com/admob/android/test-ads).
+val testAppId = "ca-app-pub-3940256099942544~3347511713"
+val testRewarded = "ca-app-pub-3940256099942544/5224354917"
+val testInterstitial = "ca-app-pub-3940256099942544/1033173712"
+fun prop(name: String): String? = (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+
+// Signing comes from CI (env vars set by the workflow) or a local, git-ignored signing.properties.
+val signing = Properties().apply {
+    val f = rootProject.file("signing.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+    System.getenv("PITCHBOUND_KEYSTORE")?.let { setProperty("storeFile", it) }
+    System.getenv("ANDROID_KEYSTORE_PASS")?.let { setProperty("storePassword", it) }
+    System.getenv("ANDROID_KEYALIAS_NAME")?.let { setProperty("keyAlias", it) }
+    System.getenv("ANDROID_KEYALIAS_PASS")?.let { setProperty("keyPassword", it) }
+}
+
+android {
+    namespace = "online.vibeskill.pitchbound"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "online.vibeskill.pitchbound"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = prop("PITCHBOUND_VERSION_CODE")?.toInt() ?: 1
+        versionName = prop("PITCHBOUND_VERSION_NAME") ?: "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (signing.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["admobAppId"] = testAppId
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"$testRewarded\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$testInterstitial\"")
+            buildConfigField("boolean", "ADS_TEST_MODE", "true")
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val appId = prop("PITCHBOUND_ADMOB_APP_ID")
+            manifestPlaceholders["admobAppId"] = appId ?: testAppId
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("PITCHBOUND_ADMOB_REWARDED_ID") ?: testRewarded}\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${prop("PITCHBOUND_ADMOB_INTERSTITIAL_ID") ?: testInterstitial}\"")
+            buildConfigField("boolean", "ADS_TEST_MODE", if (appId == null) "true" else "false")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+dependencies {
+    implementation(project(":core"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.play.services.ads)
+    implementation(libs.ump)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}

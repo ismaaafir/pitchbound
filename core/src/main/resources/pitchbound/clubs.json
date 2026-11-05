@@ -1,0 +1,32 @@
+{
+  "note": "All clubs and towns are fictional and original to Pitchbound.",
+  "clubs": [
+    {"id": "kingsport", "name": "Kingsport Athletic", "short": "KPA", "tier": 1, "strength": 82, "color": "#1E4FD8"},
+    {"id": "valemont", "name": "Valemont United", "short": "VAL", "tier": 1, "strength": 79, "color": "#C62828"},
+    {"id": "northgate", "name": "Northgate City", "short": "NGC", "tier": 1, "strength": 77, "color": "#00897B"},
+    {"id": "redcliff", "name": "Redcliff Rovers", "short": "RCR", "tier": 1, "strength": 76, "color": "#AD1457"},
+    {"id": "saltmere", "name": "Saltmere FC", "short": "SAL", "tier": 1, "strength": 75, "color": "#283593"},
+    {"id": "ironbridge", "name": "Ironbridge Albion", "short": "IRB", "tier": 1, "strength": 74, "color": "#5D4037"},
+
+    {"id": "ashby", "name": "Ashby Wanderers", "short": "ASH", "tier": 2, "strength": 70, "color": "#F9A825"},
+    {"id": "brookhaven", "name": "Brookhaven Town", "short": "BRK", "tier": 2, "strength": 69, "color": "#2E7D32"},
+    {"id": "eastmoor", "name": "Eastmoor County", "short": "EMC", "tier": 2, "strength": 67, "color": "#6A1B9A"},
+    {"id": "fairwind", "name": "Fairwind FC", "short": "FWD", "tier": 2, "strength": 66, "color": "#0277BD"},
+    {"id": "glenrock", "name": "Glenrock United", "short": "GLR", "tier": 2, "strength": 65, "color": "#455A64"},
+    {"id": "harlowvale", "name": "Harlow Vale", "short": "HAV", "tier": 2, "strength": 64, "color": "#EF6C00"},
+
+    {"id": "lowfield", "name": "Lowfield Athletic", "short": "LWF", "tier": 3, "strength": 60, "color": "#8E24AA"},
+    {"id": "marbury", "name": "Marbury Town", "short": "MAR", "tier": 3, "strength": 59, "color": "#00838F"},
+    {"id": "oakhurst", "name": "Oakhurst Rangers", "short": "OAK", "tier": 3, "strength": 57, "color": "#33691E"},
+    {"id": "pinecrest", "name": "Pinecrest FC", "short": "PIN", "tier": 3, "strength": 56, "color": "#1565C0"},
+    {"id": "quarrylane", "name": "Quarry Lane", "short": "QUL", "tier": 3, "strength": 55, "color": "#757575"},
+    {"id": "riverside", "name": "Riverside Borough", "short": "RVB", "tier": 3, "strength": 54, "color": "#D84315"},
+
+    {"id": "stonebay", "name": "Stonebay United", "short": "STB", "tier": 4, "strength": 50, "color": "#0D47A1"},
+    {"id": "thornwick", "name": "Thornwick FC", "short": "THW", "tier": 4, "strength": 49, "color": "#B71C1C"},
+    {"id": "uptonmills", "name": "Upton Mills", "short": "UPM", "tier": 4, "strength": 47, "color": "#F57F17"},
+    {"id": "westmarsh", "name": "Westmarsh Town", "short": "WMT", "tier": 4, "strength": 46, "color": "#1B5E20"},
+    {"id": "yarrowby", "name": "Yarrowby Rovers", "short": "YAR", "tier": 4, "strength": 45, "color": "#4A148C"},
+    {"id": "zennor", "name": "Zennor Athletic", "short": "ZEN", "tier": 4, "strength": 44, "color": "#37474F"}
+  ]
+}

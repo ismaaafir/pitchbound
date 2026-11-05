@@ -1,0 +1,200 @@
+package online.vibeskill.pitchbound
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import online.vibeskill.pitchbound.core.engine.Action
+import online.vibeskill.pitchbound.core.model.*
+import online.vibeskill.pitchbound.ui.GameViewModel
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Plays the real UI on a device/emulator: new career → training → match → (key moment) → event →
+ * a full first season → transfer → upgrade. Writes the reached week to a file so [ResumeTest],
+ * run in a fresh process afterwards, can prove the career was restored after process termination.
+ *
+ * Instrumentation args:
+ *   shots=<set>  also capture store screenshots into files/shots/<set>/ (phone, tab7, tab10)
+ */
+@RunWith(AndroidJUnit4::class)
+class GameFlowTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    private val args = InstrumentationRegistry.getArguments()
+    private val shotSet: String? = args.getString("shots")
+    private val log = StringBuilder()
+
+    private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun vm() = ViewModelProvider(rule.activity)[GameViewModel::class.java]
+    private fun game(): GameState = vm().ui.value.game!!
+    private fun phase(): Phase? = vm().ui.value.game?.phase
+
+    /** Clicks a tagged node, scrolling a lazy list or a scroll column to it first. */
+    private fun click(tag: String) {
+        rule.waitForIdle()
+        if (!exists(tag)) {
+            val lists = rule.onAllNodes(hasScrollToNodeAction())
+            if (lists.fetchSemanticsNodes().isNotEmpty()) lists[0].performScrollToNode(hasTestTag(tag))
+        }
+        rule.waitUntil(5_000) { exists(tag) }
+        val node = rule.onNodeWithTag(tag)
+        try { node.performScrollTo() } catch (_: AssertionError) { /* not inside a scroll container */ }
+        node.performClick()
+        rule.waitForIdle()
+    }
+
+    private fun waitPhase(vararg ps: Phase) = rule.waitUntil(10_000) { phase() in ps }
+
+    private fun shot(name: String) {
+        val set = shotSet ?: return
+        rule.waitForIdle()
+        Thread.sleep(500)
+        val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        val dir = File(rule.activity.filesDir, "shots/$set").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Plays one week through the UI. Returns the phase reached afterwards. */
+    private fun playWeek(takeShots: Boolean): Phase {
+        val week0 = game().totalWeeks
+        waitPhase(Phase.TRAINING)
+        val p = game().player
+        click(if (p.fitness < 50) "rest" else "train_" + (if (p.position == Position.DEFENDER) "DEFENDING" else "SHOOTING"))
+        waitPhase(Phase.PRE_MATCH); click("kickoff")
+        waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
+        if (phase() == Phase.KEY_MOMENT) {
+            if (takeShots) shot("02-key-moment")
+            click("km_" + game().lastReport!!.keyMoment!!.options.first().id)
+        }
+        waitPhase(Phase.POST_MATCH)
+        if (takeShots) shot("03-match-result")
+        click("continue")
+        waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.RETIRED)
+        if (phase() == Phase.EVENT) {
+            if (takeShots) shot("01-career-choice")
+            click("event_0")
+            waitPhase(Phase.EVENT_OUTCOME); click("next_week")
+        }
+        rule.waitUntil(10_000) { game().totalWeeks > week0 }
+        log.append("week ${game().totalWeeks} phase ${game().phase} ovr ${vm().engine.rules.overall(game().player)} coins ${game().player.coins}\n")
+        return game().phase
+    }
+
+    @Test
+    fun fullFirstSeasonThroughTheUi() {
+        val ctx = rule.activity
+        // fresh start expected (the workflow clears app data before this test)
+        rule.waitUntil(15_000) { !vm().ui.value.loading }
+        if (vm().ui.value.game != null) fail("Expected a fresh install, found an existing career. Clear app data first.")
+
+        rule.onNodeWithTag("name").performTextInput("Sam Okafor")
+        click("pos_STRIKER")
+        click("to_clubs")
+        click("sign")
+        waitPhase(Phase.TRAINING)
+        if (shotSet != null) shot("00-training")
+
+        // first week: must reach a match result and the forced onboarding event
+        var phase = playWeek(takeShots = true)
+        assertEquals(1, game().totalWeeks)
+        assertEquals(1, game().eventCount["first_day"])
+
+        // rest of the season
+        var guard = 0
+        while (phase == Phase.TRAINING && guard++ < 20) phase = playWeek(takeShots = false)
+        assertEquals("season should end after ${vm().engine.weeksPerSeason} weeks", Phase.SEASON_END, phase)
+        assertEquals(vm().engine.weeksPerSeason, game().totalWeeks)
+        assertEquals(1, game().history.size)
+        // every fixture of the season has a result
+        assertTrue(game().season.fixtures.values.flatten().all { it.played })
+        shot("04-season-end-offers")
+
+        // transfer / renewal
+        val offers = game().offers.size
+        assertTrue("at least one offer", offers > 0)
+        click("offer_0")
+        waitPhase(Phase.TRAINING)
+        assertEquals(2, game().season.number)
+        assertTrue(game().player.clubId in game().season.divisions.getValue(vm().engine.playerTier(game())))
+
+        // upgrade: buy the cheapest affordable attribute if any
+        click("tab_UPGRADES")
+        val coinsBefore = game().player.coins
+        val affordable = Attr.entries.firstOrNull { game().player.coins >= vm().engine.rules.attrCost(game().player[it]) }
+        if (affordable != null) {
+            val before = game().player[affordable]
+            click("buy_${affordable.name}")
+            assertEquals(before + 1, game().player[affordable])
+            assertTrue(game().player.coins < coinsBefore)
+        }
+        click("tab_WEEK")
+
+        // record where we are for the resume test (run in a new process)
+        File(ctx.filesDir, "expect.txt").writeText("${game().careerId};${game().totalWeeks};${game().player.coins};${game().season.number}")
+        File(ctx.filesDir, "flow-log.txt").writeText(log.toString())
+        Thread.sleep(800) // let the async save finish
+    }
+
+    /**
+     * Store screenshots of a later career moment. The career is advanced with real game actions
+     * (same rules a player uses), so the screens show genuine states.
+     */
+    @Test
+    fun storeScreenshotsMidCareer() {
+        if (shotSet == null) return
+        rule.waitUntil(15_000) { !vm().ui.value.loading }
+        if (vm().ui.value.game == null || vm().ui.value.creating) {
+            rule.onNodeWithTag("name").performTextInput("Sam Okafor")
+            click("pos_STRIKER"); click("to_clubs"); click("sign"); waitPhase(Phase.TRAINING)
+        }
+        // advance with a sensible player strategy until age 23 (about 6 seasons)
+        rule.runOnUiThread {
+            val v = vm(); val e = v.engine
+            var g = 0
+            while (game().player.age < 23 && g++ < 4000) {
+                val s = game(); val p = s.player
+                val w = e.data.tuning.overallWeights.getValue(p.position)
+                val buy = e.availableActions(s).filterIsInstance<Action.BuyFacility>().firstOrNull()
+                    ?: e.availableActions(s).filterIsInstance<Action.BuyAttr>().filter { (w[it.attr] ?: 0.0) >= 0.15 }.minByOrNull { e.rules.attrCost(p[it.attr]) }
+                val a: Action = buy ?: when (s.phase) {
+                    Phase.TRAINING -> if (p.fitness < 55) Action.Train(TrainingChoice.REST) else Action.Train(TrainingChoice.train(w.maxByOrNull { it.value * (100 - p[it.key]) }!!.key))
+                    Phase.PRE_MATCH -> Action.PlayMatch
+                    Phase.KEY_MOMENT -> Action.KeyMomentChoice(s.lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+                    Phase.POST_MATCH -> Action.ContinueAfterMatch
+                    Phase.EVENT -> Action.EventChoice(s.activeEvent!!.choices.first().id)
+                    Phase.EVENT_OUTCOME -> Action.ContinueAfterEvent
+                    Phase.SEASON_END -> Action.AcceptOffer(s.offers.minWith(compareBy<TransferOffer>({ it.tier }, { -it.wage })).id)
+                    Phase.RETIRED -> break
+                }
+                v.act(a)
+            }
+        }
+        rule.waitForIdle()
+        // play forward through the UI to a fresh training week
+        var g = 0
+        while (phase() != Phase.TRAINING && g++ < 10) {
+            when (phase()) {
+                Phase.PRE_MATCH -> click("kickoff")
+                Phase.KEY_MOMENT -> click("km_" + game().lastReport!!.keyMoment!!.options.first().id)
+                Phase.POST_MATCH -> click("continue")
+                Phase.EVENT -> click("event_0")
+                Phase.EVENT_OUTCOME -> click("next_week")
+                Phase.SEASON_END -> click("offer_0")
+                else -> break
+            }
+        }
+        rule.waitForIdle()
+        shot("05-training-week")
+        click("tab_CAREER"); shot("06-career-history")
+        click("tab_LEAGUE"); shot("07-league-table")
+        click("tab_UPGRADES"); shot("08-upgrades")
+        click("tab_WEEK")
+    }
+}

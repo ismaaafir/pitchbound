@@ -1,0 +1,101 @@
+name: Build Android release
+
+# Builds run here only (never on the laptop). Outputs are published as a GitHub Release
+# because Actions artifact storage is full on this account.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Google Play version code (integer, must increase every upload)
+        required: true
+        default: "1"
+        type: string
+      version_name:
+        description: Version name shown to players
+        required: true
+        default: "0.1.0"
+        type: string
+  push:
+    branches: [main]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Core rules + 200-career simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run core tests
+        run: ./gradlew --no-daemon :core:test
+
+  build:
+    name: Signed AAB + APK
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+      ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+      ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+      # AdMob ids are public, but kept as repository variables so the code has no account ids.
+      ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_APP_ID: ${{ vars.PITCHBOUND_ADMOB_APP_ID }}
+      ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_REWARDED_ID: ${{ vars.PITCHBOUND_ADMOB_REWARDED_ID }}
+      ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_INTERSTITIAL_ID: ${{ vars.PITCHBOUND_ADMOB_INTERSTITIAL_ID }}
+      ORG_GRADLE_PROJECT_PITCHBOUND_VERSION_CODE: ${{ inputs.version_code }}
+      ORG_GRADLE_PROJECT_PITCHBOUND_VERSION_NAME: ${{ inputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check signing secrets
+        run: |
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASS ANDROID_KEYALIAS_NAME ANDROID_KEYALIAS_PASS; do
+            test -n "${!v}" || { echo "::error::Missing secret $v"; exit 1; }
+          done
+          if [ -z "$ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_APP_ID" ]; then
+            echo "::warning::AdMob variables not set: this build uses Google TEST ads and earns nothing."
+          fi
+
+      - name: Write keystore (runner only, deleted at the end)
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "PITCHBOUND_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build bundle and APK
+        run: ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease :app:assembleDebug
+
+      - name: Verify outputs
+        run: |
+          ls -la app/build/outputs/bundle/release app/build/outputs/apk/release app/build/outputs/apk/debug
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/release/*.apk | head -5 || true
+          unzip -p app/build/outputs/bundle/release/app-release.aab base/manifest/AndroidManifest.xml > /dev/null
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ inputs.version_name }}-${{ inputs.version_code }}"
+          mkdir out
+          cp app/build/outputs/bundle/release/app-release.aab "out/pitchbound-$V.aab"
+          cp app/build/outputs/apk/release/app-release.apk "out/pitchbound-$V-TEST-phone-install.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/pitchbound-$V-debug-testads.apk"
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          gh release create "v$V" out/* --title "Pitchbound $V" --notes "Built by run ${{ github.run_id }} from ${{ github.sha }}." --prerelease
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

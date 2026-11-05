@@ -1,0 +1,5 @@
+# Copy to signing.properties (git-ignored) to sign release builds.
+storeFile=D:/MyProjects/apps/pitchbound-signing/pitchbound-upload.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME
