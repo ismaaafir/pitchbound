@@ -34,10 +34,12 @@ adb exec-out run-as $APP cat files/flow-log.txt > $OUT/flow-log.txt 2>/dev/null
 adb shell am force-stop $APP
 if inst -e class online.vibeskill.pitchbound.ResumeTest; then pass "Force-stop then relaunch in a new process: career, week, coins and season restored"; else fail "Resume after process termination"; fi
 
+wait_online() { for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q "VALIDATED" && return 0; sleep 2; done; echo "network not validated"; }
+
 # 3. Connection required: airplane mode shows the gate (career kept), reconnecting clears it
 adb shell cmd connectivity airplane-mode enable; sleep 5
 if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateShownWhenOffline; then pass "Airplane mode: 'No connection' screen shown, career kept on the phone"; else fail "Connection gate not shown offline"; fi
-adb shell cmd connectivity airplane-mode disable; sleep 8
+adb shell cmd connectivity airplane-mode disable; sleep 8; adb shell svc wifi enable; adb shell svc data enable; wait_online
 if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateClearsWhenOnline; then pass "Back online: gate clears and the career continues"; else fail "Connection gate did not clear when online"; fi
 if inst -e class online.vibeskill.pitchbound.ResumeTest; then pass "Career intact after the offline/online cycle"; else fail "Career changed after the offline/online cycle"; fi
 
@@ -48,7 +50,9 @@ if adb shell monkey -p $APP --throttle 40 --pct-syskeys 0 --ignore-security-exce
 adb logcat -d -s AndroidRuntime:E PitchboundEvent:I > $OUT/logcat-monkey.txt
 
 # 5. Store screenshots at three sizes (portrait 9:16)
+wait_online() { for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q "VALIDATED" && return 0; sleep 2; done; echo "network not validated"; }
 shots() { # set size density
+  wait_online
   adb shell wm size $2; adb shell wm density $3; sleep 2
   adb shell pm clear $APP > /dev/null
   inst -e class online.vibeskill.pitchbound.GameFlowTest#fullFirstSeasonThroughTheUi -e shots $1 || true

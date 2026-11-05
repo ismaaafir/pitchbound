@@ -51,14 +51,9 @@ class GameFlowTest {
         rule.waitForIdle()
     }
 
-    /** Answers the neutral age screen (adult year) if it is showing. */
+    /** Waits for the start screen (or a loaded career); rides out a short "No connection" gate. */
     private fun passAgeGate() {
-        rule.waitUntil(10_000) { exists("year_list") || exists("name") || vm().ui.value.game != null }
-        if (exists("year_list")) {
-            if (shotSet != null) shot("09-age-screen")
-            click("year_2000"); click("age_continue")
-            rule.waitUntil(5_000) { !exists("year_list") }
-        }
+        rule.waitUntil(60_000) { (exists("name") || vm().ui.value.game != null) && !exists("offline_gate") }
     }
 
     private fun waitPhase(vararg ps: Phase) = rule.waitUntil(10_000) { phase() in ps }
