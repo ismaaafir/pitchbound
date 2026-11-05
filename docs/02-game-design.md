@@ -91,7 +91,7 @@ Simulation (200 careers): maximum single-season income 32,720 coins against a gu
 | Summer window "one more offer" | Rewarded (opt-in) | Button at season end, only when a club would really offer | Once per season (token `xo:`) |
 | Week break | Interstitial | After a fully completed week | ≥ 3 weeks apart, ≥ 90 s apart, none in the first 2 min of the first session, none within 30 s of a rewarded ad, max 8 per session |
 
-Never: on launch or exit, during training choice, a match, a key moment, an event decision or the transfer choice; no banners; no app-open ads. If an ad is not loaded the button shows "Video not available right now" and the game continues. Every token is stored in the save, so a duplicate callback, a reload or process death can never grant twice. Audience: neutral age screen; under 13 child-directed + G, 13–17 non-personalised, 18+ personalised only with consent. The game needs an internet connection; without one it shows a "No connection" screen and keeps the career saved.
+Never: on launch or exit, during training choice, a match, a key moment, an event decision or the transfer choice; no banners; no app-open ads. If an ad is not loaded the button shows "Video not available right now" and the game continues. Every token is stored in the save, so a duplicate callback, a reload or process death can never grant twice. Audience: 13+ only (owner decision): no age screen; ads not child-directed, max rating T, personalised only with consent. The game needs an internet connection; without one it shows a "No connection" screen and keeps the career saved.
 
 ## Prioritized backlog
 

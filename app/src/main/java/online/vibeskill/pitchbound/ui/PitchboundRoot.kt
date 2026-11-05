@@ -48,9 +48,9 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
         }
     }
     LaunchedEffect(online) { if (!online) Analytics.log(Analytics.CONNECTION_GATE) }
-    var ageGroup by remember { mutableStateOf(agePrefs.group) }
-    // Ads (consent + SDK) start only once the age group is known, so its settings apply to the first request.
-    LaunchedEffect(ageGroup) { ageGroup?.let { ads.start(activity, it) } }
+    // Audience is 13+ (owner decision, 5 Nov 2026): no age screen. Ads start at once with teen-safe content
+    // (max rating T, not child-directed); personalised ads only with consent (UMP).
+    LaunchedEffect(Unit) { ads.start(activity, AgePrefs.Group.ADULT) }
 
     Surface(Modifier.fillMaxSize(), color = Pb.Night) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -58,7 +58,6 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
                 when {
                     ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     !online -> ConnectionGate { connectivity.refresh() }
-                    ageGroup == null -> AgeScreen { y -> agePrefs.setFromBirthYear(y); ageGroup = agePrefs.group; Analytics.log(Analytics.AGE_SCREEN, "group" to (agePrefs.group?.name ?: "?")) }
                     ui.creating || ui.game == null -> NewCareerScreen(
                         engine = vm.engine,
                         hasPrevious = ui.game != null,

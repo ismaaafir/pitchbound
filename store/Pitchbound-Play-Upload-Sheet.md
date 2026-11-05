@@ -51,7 +51,7 @@ The **Website** must be exactly `https://vibeskill.online` so AdMob can verify h
 ---------------------------------------------------------------------
 ## 4. App content (Policy → App content)
 ### Privacy policy
-`https://vibeskill.online/apps/pitchbound/privacy` → **publish first**: copy `PLAY-UPLOAD/privacy/index.html` to `apps/pitchbound/privacy/index.html` in the `ismaaafir/vibeskill` website repo and push (same layout as the Steal an Egg page).
+`https://vibeskill.online/apps/pitchbound/privacy` (**live**, published Nov 5, 2026 from the `ismaaafir/vibeskill` repo: `public/apps/pitchbound/privacy.html`)
 
 ### App access
 All functionality is available without special access (no login).
@@ -64,24 +64,18 @@ All functionality is available without special access (no login).
 - Violence (incl. cartoon/fantasy): **No** (football tackles only) · Blood, sexual content, profanity, drugs, alcohol, tobacco, gambling, horror/fear: **No** to all
 - Simulated gambling: **No** (no betting, no paid random items; odds shown are your shot chances)
 - Users can interact or exchange content: **No** · Shares user location: **No** · Digital purchases: **No** · Unrestricted internet/web browser: **No**
-- Expected result: Everyone / PEGI 3 / USK 0
+- Expected result: Everyone / PEGI 3 / USK 0 (the rating is about content; the target audience above is still 13+)
 
 ### Target audience and content
-- Target age groups: **9–12: yes** · **13–15: yes** · **16–17: yes** · **18+: yes** (5 & under, 6–8: no)
-- Because 9–12 is selected, the app is in the **Families program**. Everything it needs is in the build:
-  - Neutral birth-year screen on first launch (no default answer, no hints); only the age group is stored.
-  - Under 13: AdMob child-directed + under-age-of-consent tags, max ad rating **G**, non-personalised ads, no consent form. 13–17: non-personalised ads. 18+: personalised only with consent.
-  - Only Google Mobile Ads (Families self-certified SDK). No links leave the app.
-  - Interstitials never at launch or exit, never during a match or decision, never in the first 2 minutes of the first session, at most one every 3 game weeks and 90 s apart; reward videos are always optional and the game never needs them.
-  - No chat, accounts, purchases or user content; no precise location.
-- "Appeals to children" store-presence question → answer honestly (**Yes**: cartoon art).
-- Families policy declarations: tick that the app complies with the Families Policy and uses only Families-certified ad SDKs. Do **not** apply for "Teacher Approved".
+- Target age groups: **13–15: yes** · **16–17: yes** · **18+: yes** (5 & under, 6–8, 9–12: **no**) → the app is **not** in the Families program (owner decision, Nov 5, 2026: 13+ only).
+- "Could your store listing unintentionally appeal to children?" → **No**: a football career simulator about contracts, transfers and wages, written for teens and adults; no child-oriented characters. (Google may still review this because of the cartoon art; if it asks, answer that the content is aimed at 13+.)
+- What the build does for a 13+ audience: no age screen; ads are not child-directed, max ad content rating **T**, personalised only with consent (UMP form in the EEA/UK/CH); only Google Mobile Ads; no chat, accounts, purchases, user content or precise location; no links leave the app.
+- Interstitials never at launch or exit, never during a match or decision, never in the first 2 minutes of the first session, at most one every 3 game weeks and 90 s apart; reward videos are always optional and the game never needs them.
 
 ### Data safety
 Does your app collect or share any of the required user data types? **Yes**
 Is all collected data encrypted in transit? **Yes**
 Do you provide a way for users to request that their data is deleted? **No** (no accounts; local data is removed on uninstall; ad data is handled by Google)
-Committed to the Families Policy: **Yes**
 
 Data types (all collected by the Google Mobile Ads SDK; the game's own code keeps the career on the device):
 | Data type | Collected | Shared | Processed ephemerally | Required/optional | Purposes |
@@ -93,7 +87,7 @@ Data types (all collected by the Google Mobile Ads SDK; the game's own code keep
 Not collected: personal info, financial info, health, messages, photos/videos, audio, files, calendar, contacts, web browsing, precise location.
 
 ### Advertising ID
-Does your app use advertising ID? **Yes** → purposes: **Advertising or marketing**, **Analytics**, **Fraud prevention, security and compliance**. (For players under 13 the SDK is told the user is child-directed.)
+Does your app use advertising ID? **Yes** → purposes: **Advertising or marketing**, **Analytics**, **Fraud prevention, security and compliance**. 
 
 ### Other declarations
 Government app: No · Financial features: None · Health: No · News app: No · Foreground services: none · Accessibility service: not used · Exact alarms: not used.
@@ -103,7 +97,7 @@ Government app: No · Financial features: None · Health: No · News app: No · 
 - AdMob app **"Pitchbound: Football Career"** (Android), app ID `ca-app-pub-5310224633216220~4889793113`, already in the release build.
 - Units: Rewarded `ca-app-pub-5310224633216220/3277328544` ("Pitchbound - Rewarded (bonus, retake, fitness, offer)", reward 1 × Reward; the game decides the actual reward) · Interstitial `ca-app-pub-5310224633216220/7324384767` ("Pitchbound - Interstitial (between weeks)").
 - Debug builds and the emulator tests use Google's test ads only.
-- Under-13 / teen handling is per request in code. Leave the app-level AdMob "child-directed" setting **off**.
+- Audience 13+: requests are not child-directed, max rating T. Leave the app-level AdMob "child-directed" setting **off**.
 - Still to do in AdMob: **Privacy & messaging** → create the GDPR (EEA/UK/CH) and US states messages for Pitchbound with the privacy URL above, and publish them (the UMP form is wired in). After the app is live: AdMob → Apps → Pitchbound → **link to the Play listing**, then app-ads.txt → "Check for updates". Blocking controls: block Dating, Gambling, Alcohol, Politics, Religion if not already blocked account-wide.
 
 ---------------------------------------------------------------------

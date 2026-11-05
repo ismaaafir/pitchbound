@@ -52,8 +52,8 @@ class AdMobGateway(
     private var nonPersonalized = true
 
     override fun start(activity: Activity, ageGroup: AgePrefs.Group) {
-        // Families policy (mixed audience), set before any request:
-        // under 13 = child-directed + G; 13-17 = non-personalized + T; 18+ = personalized only with consent.
+        // Set before any request. The game targets 13+, so ADULT is used: not child-directed, max rating T,
+        // personalised only with consent. CHILD/TEEN handling is kept for a future mixed-audience build.
         val childDirected = ageGroup == AgePrefs.Group.CHILD
         nonPersonalized = ageGroup != AgePrefs.Group.ADULT
         val conf = MobileAds.getRequestConfiguration().toBuilder()
