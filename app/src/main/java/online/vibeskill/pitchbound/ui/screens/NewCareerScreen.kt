@@ -95,19 +95,6 @@ fun NewCareerScreen(
     }
 }
 
-/** Shown whenever there's no internet. The career is safe on the phone. */
-@Composable
-fun ConnectionGate(onRetry: () -> Unit) {
-    Column(Modifier.fillMaxSize().testTag("offline_gate")) {
-        HeroArt(height = 300.dp)
-        Column(Modifier.padding(horizontal = 24.dp).offset(y = (-40).dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("No connection", style = MaterialTheme.typography.displaySmall)
-            Text("Pitchbound needs the internet to play. Your career is saved on this phone; connect to Wi-Fi or mobile data and carry on where you left off.",
-                style = MaterialTheme.typography.bodyLarge, color = Pb.ChalkDim)
-            PrimaryButton("Try again", tag = "retry") { onRetry() }
-        }
-    }
-}
 
 /** Neutral age screen (Families policy): no default answer and no hint about what an answer changes. */
 @Composable

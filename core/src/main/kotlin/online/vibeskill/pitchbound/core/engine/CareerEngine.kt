@@ -23,7 +23,8 @@ sealed class RewardResult {
 sealed class Action {
     data class Train(val choice: TrainingChoice) : Action()
     object PlayMatch : Action()
-    data class KeyMomentChoice(val optionId: String) : Action()
+    /** [aim] is the player's aim quality from the drag-to-aim view: -1 (way off) .. 0 (no aim) .. 1 (perfect corner). */
+    data class KeyMomentChoice(val optionId: String, val aim: Double = 0.0) : Action()
     object ContinueAfterMatch : Action()
     data class EventChoice(val choiceId: String) : Action()
     object ContinueAfterEvent : Action()
@@ -122,7 +123,7 @@ class CareerEngine(val data: GameData) {
     fun apply(s: GameState, a: Action): ActionResult = when (a) {
         is Action.Train -> train(s, a.choice)
         Action.PlayMatch -> playMatch(s)
-        is Action.KeyMomentChoice -> resolveKeyMoment(s, a.optionId)
+        is Action.KeyMomentChoice -> resolveKeyMoment(s, a.optionId, a.aim)
         Action.ContinueAfterMatch -> continueAfterMatch(s)
         is Action.EventChoice -> chooseEventOption(s, a.choiceId)
         Action.ContinueAfterEvent -> continueAfterEvent(s)
@@ -254,13 +255,18 @@ class CareerEngine(val data: GameData) {
         return KeyMoment(sc.id, fill(s, sc.text, oppId), options)
     }
 
-    fun resolveKeyMoment(s: GameState, optionId: String): ActionResult {
+    /** Odds after aiming: a good aim adds up to +15 points, a bad one costs up to 15. */
+    fun aimedOdds(base: Double, aim: Double): Double =
+        ((base + aim.coerceIn(-1.0, 1.0) * AIM_WEIGHT).coerceIn(0.03, 0.95) * 100).roundToInt() / 100.0
+
+    fun resolveKeyMoment(s: GameState, optionId: String, aim: Double = 0.0): ActionResult {
         if (s.phase != Phase.KEY_MOMENT) return ActionResult.rejected("No key moment now")
         val r = s.lastReport ?: return ActionResult.rejected("No match")
         val km = r.keyMoment ?: return ActionResult.rejected("No key moment")
         val opt = km.options.firstOrNull { it.id == optionId } ?: return ActionResult.rejected("Unknown option")
         val sc = data.keyMoments.scenarios.first { it.id == km.scenarioId }
-        val success = withRng(s) { it.nextDouble() < opt.odds }
+        val odds = aimedOdds(opt.odds, aim)
+        val success = withRng(s) { it.nextDouble() < odds }
         s.season.stats.keyMomentsTried++
         if (success) s.season.stats.keyMomentsWon++
         if (!sc.defensive) {
@@ -268,7 +274,7 @@ class CareerEngine(val data: GameData) {
         } else {
             if (success) r.rating += 0.7 else { r.goalsAgainst++; r.rating -= 0.6 }
         }
-        r.keyMomentResult = KeyMomentResult(opt.id, opt.label, opt.odds, success, fill(s, if (success) sc.goalText else sc.missText, r.opponentId))
+        r.keyMomentResult = KeyMomentResult(opt.id, opt.label, odds, success, fill(s, if (success) sc.goalText else sc.missText, r.opponentId))
         finalizeMatch(s)
         return ActionResult.ok(r.keyMomentResult!!.text)
     }
@@ -689,6 +695,7 @@ class CareerEngine(val data: GameData) {
 
     companion object {
         const val SAVE_VERSION = 2
+        const val AIM_WEIGHT = 0.15
     }
 }
 

@@ -95,6 +95,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.play.services.ads)
     implementation(libs.ump)
+    implementation(libs.play.review)
     // Override the old versions the ads SDK brings in (see libs.versions.toml).
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.fragment)

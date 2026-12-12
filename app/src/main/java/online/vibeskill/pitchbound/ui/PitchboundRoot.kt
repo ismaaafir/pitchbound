@@ -47,7 +47,25 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
             ads.showInterstitial(activity) { shown -> if (shown) vm.onInterstitialShown() }
         }
     }
-    LaunchedEffect(online) { if (!online) Analytics.log(Analytics.CONNECTION_GATE) }
+    val onlineNow by rememberUpdatedState(online)
+    // In-app review: once ever, right after a goal or a promotion (never after a loss or an ad).
+    LaunchedEffect(Unit) {
+        val prefs = activity.getSharedPreferences("pb_review", android.content.Context.MODE_PRIVATE)
+        vm.reviewRequests.collect {
+            if (prefs.getBoolean("asked", false) || !onlineNow) return@collect
+            prefs.edit().putBoolean("asked", true).apply()
+            Analytics.log(Analytics.REVIEW_PROMPT)
+            runCatching {
+                val mgr = com.google.android.play.core.review.ReviewManagerFactory.create(activity)
+                mgr.requestReviewFlow().addOnCompleteListener { t -> if (t.isSuccessful) mgr.launchReviewFlow(activity, t.result) }
+            }
+        }
+    }
+    // Offline play (0.2.0): the game never blocks on the network. Ads simply aren't offered while offline,
+    // and the ad SDK is (re)started as soon as a connection is back.
+    LaunchedEffect(online) {
+        if (!online) Analytics.log(Analytics.CONNECTION_GATE) else ads.onNetworkAvailable(activity)
+    }
     // Audience is 13+ (owner decision, 5 Nov 2026): no age screen. Ads start at once with teen-safe content
     // (max rating T, not child-directed); personalised ads only with consent (UMP).
     LaunchedEffect(Unit) { ads.start(activity, AgePrefs.Group.ADULT) }
@@ -57,7 +75,6 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
             Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 when {
                     ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    !online -> ConnectionGate { connectivity.refresh() }
                     ui.creating || ui.game == null -> NewCareerScreen(
                         engine = vm.engine,
                         hasPrevious = ui.game != null,

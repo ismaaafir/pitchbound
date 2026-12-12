@@ -42,6 +42,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Emitted at a natural break when the policy allows an interstitial. */
     val interstitialRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** Emitted after a happy moment (a key-moment goal or a promotion). Root shows the Play review sheet once. */
+    val reviewRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private var game: GameState? = null
 
@@ -105,6 +107,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (res.message.isNotBlank() && (action is Action.BuyAttr || action is Action.BuyFacility || action is Action.AcceptOffer)) messages.tryEmit(res.message)
         if (tutorialBefore < 3 && g.tutorialStep >= 3) Analytics.log(Analytics.TUTORIAL_COMPLETE)
         publish()
+        val happy = (action is Action.KeyMomentChoice && g.lastReport?.keyMomentResult?.scored == true) ||
+            (phaseBefore != Phase.SEASON_END && g.phase == Phase.SEASON_END && g.seasonEnd?.let { g.player.clubId in it.promoted } == true)
+        if (happy) reviewRequests.tryEmit(Unit)
         if (g.totalWeeks > weeksBefore) {
             Analytics.log(Analytics.WEEK_COMPLETE, "total_weeks" to g.totalWeeks)
             if (policy.onWeekCompleted(g.totalWeeks, SystemClock.elapsedRealtime(), adsRemoved = false)) interstitialRequests.tryEmit(Unit)

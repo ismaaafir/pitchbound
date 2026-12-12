@@ -9,10 +9,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,10 +50,11 @@ private fun Glyph(text: String, highlight: Boolean = false) {
 /** Opt-in rewarded button: states the action and the exact reward; disabled (never blocking) when no ad is ready. */
 @Composable
 private fun RewardButton(label: String, ready: Boolean, tag: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = ready, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag(tag),
-        border = androidx.compose.foundation.BorderStroke(2.dp, if (ready) Pb.Amber else Pb.Line), shape = RoundedCornerShape(16.dp)) {
-        Text(if (ready) "▶  $label" else "Video not available right now", style = MaterialTheme.typography.labelLarge,
-            color = if (ready) Pb.Amber else Pb.ChalkDim, textAlign = TextAlign.Center)
+    // Offline or no fill: the offer is simply not shown (0.2.0), so offline play never shows a dead button.
+    if (!ready) return
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag(tag),
+        border = androidx.compose.foundation.BorderStroke(2.dp, Pb.Amber), shape = RoundedCornerShape(16.dp)) {
+        Text("▶  $label", style = MaterialTheme.typography.labelLarge, color = Pb.Amber, textAlign = TextAlign.Center)
     }
 }
 
@@ -158,24 +160,45 @@ private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekC
 private fun LazyListScope.keyMoment(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
     val km = r.keyMoment ?: return
-    item {
+    val defensive = engine.data.keyMoments.scenarios.firstOrNull { it.id == km.scenarioId }?.defensive == true
+    item { KeyMomentBlock(engine, s, km, r.goalsFor, r.goalsAgainst, defensive, cb) }
+}
+
+@Composable
+private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, gf: Int, ga: Int, defensive: Boolean, cb: WeekCallbacks) {
+    var picked by remember { mutableStateOf<Int?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PbCard(highlight = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Key moment", Modifier.weight(1f), color = Pb.Amber)
-                Text("${r.goalsFor} – ${r.goalsAgainst}", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                Text("$gf – $ga", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(km.text, style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
-            KeyMomentPitch(km.scenarioId, km.options)
-            Spacer(Modifier.height(8.dp))
-            Text("Your odds come from your skills. Pick your shot.", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+            val i = picked
+            if (i == null) {
+                KeyMomentPitch(km.scenarioId, km.options)
+                Spacer(Modifier.height(8.dp))
+                Text(if (defensive) "Your odds come from your skills. Make your call." else "Your odds come from your skills. Pick your shot, then aim it.",
+                    style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+            } else {
+                val o = km.options[i]
+                AimPitch(km.scenarioId, i, chanceFor = { q -> engine.aimedOdds(o.odds, q) }) { q -> cb.act(Action.KeyMomentChoice(o.id, q)) }
+            }
         }
-    }
-    items(km.options) { o ->
-        ChoiceRow(o.label, "Uses " + o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" },
-            badge = pct(o.odds), badgeColor = oddsColor(o.odds), tag = "km_${o.id}") {
-            cb.act(Action.KeyMomentChoice(o.id))
+        val i = picked
+        if (i == null) km.options.forEachIndexed { idx, o ->
+            ChoiceRow(o.label, "Uses " + o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" },
+                badge = pct(o.odds), badgeColor = oddsColor(o.odds), tag = "km_${o.id}") {
+                if (defensive) cb.act(Action.KeyMomentChoice(o.id)) else picked = idx
+            }
+        } else {
+            val o = km.options[i]
+            OutlinedButton(onClick = { cb.act(Action.KeyMomentChoice(o.id)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("km_shoot")) {
+                Text("Shoot without aiming (${pct(o.odds)})", color = Pb.ChalkDim)
+            }
+            TextButton(onClick = { picked = null }, modifier = Modifier.fillMaxWidth().testTag("km_back")) { Text("Change shot", color = Pb.ChalkDim) }
         }
     }
 }
@@ -187,6 +210,7 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
     val away = if (r.home) r.opponentId else s.player.clubId
     item {
         PbCard(highlight = r.goals > 0) {
+            if (r.keyMomentResult?.scored == true && r.goals > 0) GoalBanner()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Pill(result.first, result.second, filled = true) }
             Spacer(Modifier.height(10.dp))
             Scoreboard(engine, home, away, if (r.home) r.goalsFor else r.goalsAgainst, if (r.home) r.goalsAgainst else r.goalsFor)
@@ -322,3 +346,11 @@ private fun LazyListScope.retired(engine: CareerEngine, s: GameState, cb: WeekCa
 }
 
 fun ordinal(n: Int): String = n.toString() + when { n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th" }
+
+@Composable
+private fun GoalBanner() {
+    val scale = remember { androidx.compose.animation.core.Animatable(0.4f) }
+    LaunchedEffect(Unit) { scale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 380f)) }
+    Text("GOAL!", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 56.sp, color = Pb.Amber, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag("goal_banner").graphicsLayer { scaleX = scale.value; scaleY = scale.value })
+}

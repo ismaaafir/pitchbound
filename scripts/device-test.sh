@@ -36,11 +36,11 @@ if inst -e class online.vibeskill.pitchbound.ResumeTest; then pass "Force-stop t
 
 wait_online() { for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q "VALIDATED" && return 0; sleep 2; done; echo "network not validated"; }
 
-# 3. Connection required: airplane mode shows the gate (career kept), reconnecting clears it
+# 3. Offline play (0.2.0): airplane mode never blocks the game; reconnecting brings ads back
 adb shell cmd connectivity airplane-mode enable; sleep 5
-if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateShownWhenOffline; then pass "Airplane mode: 'No connection' screen shown, career kept on the phone"; else fail "Connection gate not shown offline"; fi
+if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateShownWhenOffline; then pass "Airplane mode: game stays playable, no connection screen"; else fail "Game blocked while offline"; fi
 adb shell cmd connectivity airplane-mode disable; sleep 8; adb shell svc wifi enable; adb shell svc data enable; wait_online
-if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateClearsWhenOnline; then pass "Back online: gate clears and the career continues"; else fail "Connection gate did not clear when online"; fi
+if inst -e class online.vibeskill.pitchbound.ConnectionGateTest#gateClearsWhenOnline; then pass "Back online: career continues"; else fail "Career not shown after reconnecting"; fi
 if inst -e class online.vibeskill.pitchbound.ResumeTest; then pass "Career intact after the offline/online cycle"; else fail "Career changed after the offline/online cycle"; fi
 
 # 5. Store screenshots at three sizes (portrait 9:16)

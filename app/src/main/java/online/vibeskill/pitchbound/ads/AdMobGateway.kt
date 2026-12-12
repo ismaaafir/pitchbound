@@ -51,7 +51,10 @@ class AdMobGateway(
 
     private var nonPersonalized = true
 
+    private var lastAge = AgePrefs.Group.ADULT
+
     override fun start(activity: Activity, ageGroup: AgePrefs.Group) {
+        lastAge = ageGroup
         // Set before any request. The game targets 13+, so ADULT is used: not child-directed, max rating T,
         // personalised only with consent. CHILD/TEEN handling is kept for a future mixed-audience build.
         val childDirected = ageGroup == AgePrefs.Group.CHILD
@@ -79,6 +82,12 @@ class AdMobGateway(
         })
         // a previous session may already allow ads: start in parallel
         initIfAllowed()
+    }
+
+    override fun onNetworkAvailable(activity: Activity) {
+        if (!initStarted.get()) { start(activity, lastAge); return }
+        rewardedRetryAt = 0L; interstitialRetryAt = 0L
+        loadRewarded(); loadInterstitial()
     }
 
     private fun updatePrivacyFlag() {
