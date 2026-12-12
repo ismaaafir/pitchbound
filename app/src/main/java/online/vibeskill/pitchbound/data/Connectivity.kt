@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The game needs a connection to play (owner decision: every session must be able to show ads).
- * The career is still saved on the phone, so losing the connection never loses progress.
+ * Watches for a validated connection. Since 0.2.0 the game plays offline (Fable audit, Dec 12 2026):
+ * this only tells the ad layer when to retry; it never blocks the game.
  */
 class Connectivity(context: Context) {
     private val cm = context.getSystemService(ConnectivityManager::class.java)

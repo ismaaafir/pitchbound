@@ -1,20 +1,28 @@
 package online.vibeskill.pitchbound.core.model
 
-enum class Attr(val label: String) {
+import online.vibeskill.pitchbound.core.i18n.Tr
+
+enum class Attr(private val en: String) {
     PACE("Pace"), SHOOTING("Shooting"), PASSING("Passing"),
-    DRIBBLING("Dribbling"), DEFENDING("Defending"), PHYSICAL("Physical")
+    DRIBBLING("Dribbling"), DEFENDING("Defending"), PHYSICAL("Physical");
+    val label: String get() = Tr.t(en)
 }
 
-enum class Position(val label: String, val short: String) {
-    STRIKER("Striker", "ST"), WINGER("Winger", "W"), MIDFIELDER("Midfielder", "MID"), DEFENDER("Defender", "DEF")
+enum class Position(private val en: String, val short: String) {
+    STRIKER("Striker", "ST"), WINGER("Winger", "W"), MIDFIELDER("Midfielder", "MID"), DEFENDER("Defender", "DEF");
+    val label: String get() = Tr.t(en)
 }
 
-enum class SquadRole(val label: String) { STARTER("Starter"), ROTATION("Rotation"), BENCH("Bench") }
+enum class SquadRole(private val en: String) { STARTER("Starter"), ROTATION("Rotation"), BENCH("Bench");
+    val label: String get() = Tr.t(en)
+}
 
-enum class Facility(val label: String, val blurb: String) {
+enum class Facility(private val en: String, private val enBlurb: String) {
     PERSONAL_TRAINER("Personal trainer", "Training sessions give 30% more progress."),
     PHYSIO("Physio", "Recover 6 extra fitness every week."),
-    AGENT("Agent", "One extra transfer offer each summer and 10% better wages.")
+    AGENT("Agent", "One extra transfer offer each summer and 10% better wages.");
+    val label: String get() = Tr.t(en)
+    val blurb: String get() = Tr.t(enBlurb)
 }
 
 enum class Phase { TRAINING, PRE_MATCH, KEY_MOMENT, POST_MATCH, EVENT, EVENT_OUTCOME, SEASON_END, RETIRED }

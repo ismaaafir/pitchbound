@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui.screens
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,10 +11,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,10 +52,11 @@ private fun Glyph(text: String, highlight: Boolean = false) {
 /** Opt-in rewarded button: states the action and the exact reward; disabled (never blocking) when no ad is ready. */
 @Composable
 private fun RewardButton(label: String, ready: Boolean, tag: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = ready, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag(tag),
-        border = androidx.compose.foundation.BorderStroke(2.dp, if (ready) Pb.Amber else Pb.Line), shape = RoundedCornerShape(16.dp)) {
-        Text(if (ready) "▶  $label" else "Video not available right now", style = MaterialTheme.typography.labelLarge,
-            color = if (ready) Pb.Amber else Pb.ChalkDim, textAlign = TextAlign.Center)
+    // Offline or no fill: the offer is simply not shown (0.2.0), so offline play never shows a dead button.
+    if (!ready) return
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag(tag),
+        border = androidx.compose.foundation.BorderStroke(2.dp, Pb.Amber), shape = RoundedCornerShape(16.dp)) {
+        Text("▶  $label", style = MaterialTheme.typography.labelLarge, color = Pb.Amber, textAlign = TextAlign.Center)
     }
 }
 
@@ -87,22 +91,22 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
     item {
         PbCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Matchday ${s.week + 1} / ${engine.weeksPerSeason}", Modifier.weight(1f), color = Pb.Amber)
-                Pill(if (home) "Home" else "Away", Pb.ChalkDim)
+                SectionLabel(Tr.f("Matchday {0} / {1}", s.week + 1, engine.weeksPerSeason), Modifier.weight(1f), color = Pb.Amber)
+                Pill(if (home) Tr.t("Home") else Tr.t("Away"), Pb.ChalkDim)
             }
             Spacer(Modifier.height(14.dp))
             Scoreboard(engine, fx.homeId, fx.awayId, null, null)
             Spacer(Modifier.height(10.dp))
-            Text("${engine.rules.clubName(opp)}: ${ordinal(tablePos)} in the table · strength $oppStr vs your $own",
+            Text(Tr.f("{0}: {1} in the table · strength {2} vs your {3}", engine.rules.clubName(opp), ordinal(tablePos), oppStr, own),
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Pill(role.label, roleColor(role), filled = true)
                 Spacer(Modifier.width(10.dp))
                 Text(when (role) {
-                    SquadRole.STARTER -> "You start every match."
-                    SquadRole.ROTATION -> "You play some matches. Reach ${own + engine.data.tuning.starterMargin} overall to start."
-                    SquadRole.BENCH -> "Mostly on the bench. Reach ${own + engine.data.tuning.rotationMargin} overall for more minutes."
+                    SquadRole.STARTER -> Tr.t("You start every match.")
+                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin)
+                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin)
                 }, style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             }
         }
@@ -113,9 +117,9 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
     val p = s.player
     val rules = engine.rules
     val w = engine.data.tuning.overallWeights.getValue(p.position)
-    if (s.tutorialStep == 0) item { Tip("First, choose how to spend the week. Training raises the skill you pick; the gold ones matter most for a ${p.position.label.lowercase()}.") }
+    if (s.tutorialStep == 0) item { Tip(Tr.f("First, choose how to spend the week. Training raises the skill you pick; the gold ones matter most for a {0}.", p.position.label.lowercase())) }
     fixtureCard(engine, s)
-    item { SectionLabel("Choose this week's training", Modifier.padding(top = 6.dp)) }
+    item { SectionLabel(Tr.t("Choose this week's training"), Modifier.padding(top = 6.dp)) }
     val gain = rules.trainingGain(p)
     items(Attr.entries.sortedByDescending { w[it] ?: 0.0 }) { a ->
         val key = (w[a] ?: 0.0) >= 0.15
@@ -123,7 +127,7 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
         val toNext = ((1.0 - prog) / gain).let { kotlin.math.ceil(it).toInt().coerceAtLeast(1) }
         ChoiceRow(
             title = a.label,
-            detail = "${(prog * 100).roundToInt()}% to ${p[a] + 1} · ${if (toNext == 1) "levels up this session" else "$toNext sessions"} · −${engine.data.tuning.trainingFitnessCost} fitness",
+            detail = Tr.f("{0}% to {1} · {2} · −{3} fitness", (prog * 100).roundToInt(), p[a] + 1, if (toNext == 1) "levels up this session" else "$toNext sessions", engine.data.tuning.trainingFitnessCost),
             badge = "${p[a]}",
             badgeColor = if (key) Pb.Amber else Pb.Chalk,
             highlight = key,
@@ -131,62 +135,84 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
             leading = { Glyph(attrGlyph.getValue(a), key) },
         ) { cb.act(Action.Train(TrainingChoice.train(a))) }
     }
-    item { SectionLabel("Or", Modifier.padding(top = 4.dp)) }
+    item { SectionLabel(Tr.t("Or"), Modifier.padding(top = 4.dp)) }
     item {
-        ChoiceRow("Rest", tag = "rest", detail = "+${engine.data.tuning.restFitness} fitness, +${engine.data.tuning.restMorale} morale (fitness now ${p.fitness})",
+        ChoiceRow(Tr.t("Rest"), tag = "rest", detail = Tr.f("+{0} fitness, +{1} morale (fitness now {2})", engine.data.tuning.restFitness, engine.data.tuning.restMorale, p.fitness),
             leading = { Glyph("♥") }) { cb.act(Action.Train(TrainingChoice.REST)) }
     }
     item {
-        ChoiceRow("Sponsor work", "Earn ${rules.sponsorIncome(p)} coins. Pays more as your reputation grows.", badge = "+${rules.sponsorIncome(p)}",
+        ChoiceRow(Tr.t("Sponsor work"), Tr.f("Earn {0} coins. Pays more as your reputation grows.", rules.sponsorIncome(p)), badge = "+${rules.sponsorIncome(p)}",
             leading = { Glyph("¤") }) { cb.act(Action.Train(TrainingChoice.SPONSOR)) }
     }
-    if (p.fitness < engine.data.tuning.lowFitnessPenalty) item { Tip("Fitness ${p.fitness}: below ${engine.data.tuning.lowFitnessPenalty} you play worse and train slower. Rest, or watch a video for full fitness.") }
+    if (p.fitness < engine.data.tuning.lowFitnessPenalty) item { Tip(Tr.f("Fitness {0}: below {1} you play worse and train slower. Rest, or watch a video for full fitness.", p.fitness, engine.data.tuning.lowFitnessPenalty)) }
     engine.fitnessBoostAvailable(s)?.let { tok ->
-        item { RewardButton("WATCH A VIDEO: FULL FITNESS (${p.fitness} → 100)", cb.rewardedReady, "rw_fitness") { cb.watchRewarded(tok) } }
+        item { RewardButton(Tr.f("WATCH A VIDEO: FULL FITNESS ({0} → 100)", p.fitness), cb.rewardedReady, "rw_fitness") { cb.watchRewarded(tok) } }
     }
 }
 
 private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
-    if (s.tutorialStep == 1) item { Tip("Matchday! Kick off. If the ball falls to you, you make the call that decides the moment.") }
+    if (s.tutorialStep == 1) item { Tip(Tr.t("Matchday! Kick off. If the ball falls to you, you make the call that decides the moment.")) }
     if (s.lastTrainingNote.isNotBlank()) item {
-        PbCard { SectionLabel("This week", color = Pb.Amber); Spacer(Modifier.height(4.dp)); Text(s.lastTrainingNote, style = MaterialTheme.typography.titleLarge) }
+        PbCard { SectionLabel(Tr.t("This week"), color = Pb.Amber); Spacer(Modifier.height(4.dp)); Text(s.lastTrainingNote, style = MaterialTheme.typography.titleLarge) }
     }
     fixtureCard(engine, s)
-    item { PrimaryButton("Kick off", tag = "kickoff") { cb.act(Action.PlayMatch) } }
+    item { PrimaryButton(Tr.t("Kick off"), tag = "kickoff") { cb.act(Action.PlayMatch) } }
 }
 
 private fun LazyListScope.keyMoment(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
     val km = r.keyMoment ?: return
-    item {
+    val defensive = engine.data.keyMoments.scenarios.firstOrNull { it.id == km.scenarioId }?.defensive == true
+    item { KeyMomentBlock(engine, s, km, r.goalsFor, r.goalsAgainst, defensive, cb) }
+}
+
+@Composable
+private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, gf: Int, ga: Int, defensive: Boolean, cb: WeekCallbacks) {
+    var picked by remember { mutableStateOf<Int?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PbCard(highlight = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Key moment", Modifier.weight(1f), color = Pb.Amber)
-                Text("${r.goalsFor} – ${r.goalsAgainst}", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                SectionLabel(Tr.t("Key moment"), Modifier.weight(1f), color = Pb.Amber)
+                Text("$gf – $ga", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(km.text, style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
-            KeyMomentPitch(km.scenarioId, km.options)
-            Spacer(Modifier.height(8.dp))
-            Text("Your odds come from your skills. Pick your shot.", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+            val i = picked
+            if (i == null) {
+                KeyMomentPitch(km.scenarioId, km.options)
+                Spacer(Modifier.height(8.dp))
+                Text(if (defensive) Tr.t("Your odds come from your skills. Make your call.") else Tr.t("Your odds come from your skills. Pick your shot, then aim it."),
+                    style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+            } else {
+                val o = km.options[i]
+                AimPitch(km.scenarioId, i, chanceFor = { q -> engine.aimedOdds(o.odds, q) }) { q -> cb.act(Action.KeyMomentChoice(o.id, q)) }
+            }
         }
-    }
-    items(km.options) { o ->
-        ChoiceRow(o.label, "Uses " + o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" },
-            badge = pct(o.odds), badgeColor = oddsColor(o.odds), tag = "km_${o.id}") {
-            cb.act(Action.KeyMomentChoice(o.id))
+        val i = picked
+        if (i == null) km.options.forEachIndexed { idx, o ->
+            ChoiceRow(o.label, Tr.t("Uses ") + o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" },
+                badge = pct(o.odds), badgeColor = oddsColor(o.odds), tag = "km_${o.id}") {
+                if (defensive) cb.act(Action.KeyMomentChoice(o.id)) else picked = idx
+            }
+        } else {
+            val o = km.options[i]
+            OutlinedButton(onClick = { cb.act(Action.KeyMomentChoice(o.id)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("km_shoot")) {
+                Text(Tr.f("Shoot without aiming ({0})", pct(o.odds)), color = Pb.ChalkDim)
+            }
+            TextButton(onClick = { picked = null }, modifier = Modifier.fillMaxWidth().testTag("km_back")) { Text(Tr.t("Change shot"), color = Pb.ChalkDim) }
         }
     }
 }
 
 private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
-    val result = when { r.goalsFor > r.goalsAgainst -> "Win" to Pb.Win; r.goalsFor < r.goalsAgainst -> "Loss" to Pb.Loss; else -> "Draw" to Pb.Draw }
+    val result = when { r.goalsFor > r.goalsAgainst -> Tr.t("Win") to Pb.Win; r.goalsFor < r.goalsAgainst -> Tr.t("Loss") to Pb.Loss; else -> Tr.t("Draw") to Pb.Draw }
     val home = if (r.home) s.player.clubId else r.opponentId
     val away = if (r.home) r.opponentId else s.player.clubId
     item {
         PbCard(highlight = r.goals > 0) {
+            if (r.keyMomentResult?.scored == true && r.goals > 0) GoalBanner()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Pill(result.first, result.second, filled = true) }
             Spacer(Modifier.height(10.dp))
             Scoreboard(engine, home, away, if (r.home) r.goalsFor else r.goalsAgainst, if (r.home) r.goalsAgainst else r.goalsFor)
@@ -201,25 +227,25 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
     item {
         PbCard {
             if (r.played) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BigStat("%.1f".format(r.rating), "Rating", if (r.rating >= 7) Pb.Win else if (r.rating < 6) Pb.Loss else Pb.Chalk)
-                BigStat("${r.goals}", "Goals"); BigStat("${r.assists}", "Assists"); BigStat("${r.minutes}'", "Minutes")
-            } else Text("You didn't get on the pitch. Raise your overall to earn minutes.", color = Pb.ChalkDim)
+                BigStat("%.1f".format(r.rating), Tr.t("Rating"), if (r.rating >= 7) Pb.Win else if (r.rating < 6) Pb.Loss else Pb.Chalk)
+                BigStat("${r.goals}", Tr.t("Goals")); BigStat("${r.assists}", Tr.t("Assists")); BigStat("${r.minutes}'", Tr.t("Minutes"))
+            } else Text(Tr.t("You didn't get on the pitch. Raise your overall to earn minutes."), color = Pb.ChalkDim)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BigStat("+${r.wage}", "Wage", Pb.Amber)
-                if (r.bonus > 0) BigStat("+${r.bonus}", "Match bonus", Pb.Amber)
+                BigStat("+${r.wage}", Tr.t("Wage"), Pb.Amber)
+                if (r.bonus > 0) BigStat("+${r.bonus}", Tr.t("Match bonus"), Pb.Amber)
             }
         }
     }
     engine.retakeAvailable(s)?.let { tok ->
-        item { RewardButton("WATCH A VIDEO: RETAKE THE MISSED SHOT (${pct(r.keyMomentResult!!.odds)})", cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) } }
+        item { RewardButton(Tr.f("WATCH A VIDEO: RETAKE THE MISSED SHOT ({0})", pct(r.keyMomentResult!!.odds)), cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) } }
     }
     engine.rewardAvailable(s)?.let { tok ->
-        item { RewardButton("WATCH A VIDEO: DOUBLE YOUR BONUS (+${r.bonus})", cb.rewardedReady, "rw_bonus") { cb.watchRewarded(tok) } }
+        item { RewardButton(Tr.f("WATCH A VIDEO: DOUBLE YOUR BONUS (+{0})", r.bonus), cb.rewardedReady, "rw_bonus") { cb.watchRewarded(tok) } }
     }
-    if (r.rewardClaimed) item { Text("Bonus doubled ✓", color = Pb.Win, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
-    if (s.tutorialStep == 2) item { Tip("Wages and bonuses buy permanent upgrades in the Upgrades tab. Continue to see who wants a word.") }
-    item { PrimaryButton("Continue", tag = "continue") { cb.act(Action.ContinueAfterMatch) } }
+    if (r.rewardClaimed) item { Text(Tr.t("Bonus doubled ✓"), color = Pb.Win, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
+    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Upgrades tab. Continue to see who wants a word.")) }
+    item { PrimaryButton(Tr.t("Continue"), tag = "continue") { cb.act(Action.ContinueAfterMatch) } }
 }
 
 private fun LazyListScope.event(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
@@ -238,19 +264,19 @@ private fun LazyListScope.event(engine: CareerEngine, s: GameState, cb: WeekCall
         }
     }
     if (s.phase == Phase.EVENT) {
-        item { SectionLabel("Your answer: see what it changes before you choose") }
+        item { SectionLabel(Tr.t("Your answer: see what it changes before you choose")) }
         itemsIndexed(e.choices) { i, c -> ChoiceRow(c.label, c.preview, tag = "event_$i") { cb.act(Action.EventChoice(c.id)) } }
     } else {
         val chosen = e.choices.firstOrNull { it.id == e.chosenId }
         item {
             PbCard {
-                SectionLabel("You chose: ${chosen?.label ?: ""}")
+                SectionLabel(Tr.f("You chose: {0}", chosen?.label ?: ""))
                 Spacer(Modifier.height(6.dp))
                 Text(e.outcome ?: "", style = MaterialTheme.typography.bodyLarge)
                 chosen?.let { Text(it.preview, color = Pb.Amber, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp)) }
             }
         }
-        item { PrimaryButton("Next week", tag = "next_week") { cb.act(Action.ContinueAfterEvent) } }
+        item { PrimaryButton(Tr.t("Next week"), tag = "next_week") { cb.act(Action.ContinueAfterEvent) } }
     }
 }
 
@@ -259,7 +285,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
     val r = se.record
     item {
         PbCard(highlight = true) {
-            SectionLabel("Season ${r.year} · final whistle", color = Pb.Amber)
+            SectionLabel(Tr.f("Season {0} · final whistle", r.year), color = Pb.Amber)
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClubCrest(engine, r.clubId, 52.dp)
@@ -268,21 +294,21 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BigStat("${r.apps}", "Apps"); BigStat("${r.goals}", "Goals"); BigStat("${r.assists}", "Assists"); BigStat("%.2f".format(r.avgRating), "Avg")
+                BigStat("${r.apps}", Tr.t("Apps")); BigStat("${r.goals}", Tr.t("Goals")); BigStat("${r.assists}", Tr.t("Assists")); BigStat("%.2f".format(r.avgRating), Tr.t("Avg"))
             }
             Spacer(Modifier.height(12.dp))
-            Text("Reputation ${signed(se.reputationChange)} → ${s.player.reputation}", color = Pb.Amber, style = MaterialTheme.typography.titleMedium)
+            Text(Tr.f("Reputation {0} → {1}", signed(se.reputationChange), s.player.reputation), color = Pb.Amber, style = MaterialTheme.typography.titleMedium)
             r.honours.forEach { Text("🏆 $it", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
-            if (s.player.clubId in se.promoted) Text("${engine.rules.clubName(s.player.clubId)} are promoted!", color = Pb.Win, style = MaterialTheme.typography.titleMedium)
-            if (s.player.clubId in se.relegated) Text("${engine.rules.clubName(s.player.clubId)} are relegated.", color = Pb.Loss, style = MaterialTheme.typography.titleMedium)
+            if (s.player.clubId in se.promoted) Text(Tr.f("{0} are promoted!", engine.rules.clubName(s.player.clubId)), color = Pb.Win, style = MaterialTheme.typography.titleMedium)
+            if (s.player.clubId in se.relegated) Text(Tr.f("{0} are relegated.", engine.rules.clubName(s.player.clubId)), color = Pb.Loss, style = MaterialTheme.typography.titleMedium)
         }
     }
-    item { SectionLabel("Transfer window · your overall ${engine.rules.overall(s.player)}") }
+    item { SectionLabel(Tr.f("Transfer window · your overall {0}", engine.rules.overall(s.player))) }
     itemsIndexed(s.offers) { i, o ->
         ChoiceRow(
             tag = "offer_$i",
-            title = (if (o.isRenewal) "Stay at " else "") + engine.rules.clubName(o.clubId),
-            detail = "${engine.rules.tierName(o.tier)} · ${o.role.label} · ${o.wage}/wk (${signed(o.wage - s.player.wage)}) · +${o.signingBonus} to sign",
+            title = (if (o.isRenewal) Tr.t("Stay at ") else "") + engine.rules.clubName(o.clubId),
+            detail = Tr.f("{0} · {1} · {2}/wk ({3}) · +{4} to sign", engine.rules.tierName(o.tier), o.role.label, o.wage, signed(o.wage - s.player.wage), o.signingBonus),
             badge = if (o.tier < engine.playerTier(s)) "↑" else null,
             badgeColor = Pb.Win,
             highlight = o.tier < engine.playerTier(s),
@@ -290,14 +316,14 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         ) { cb.act(Action.AcceptOffer(o.id)) }
     }
     engine.extraOfferAvailable(s)?.let { tok ->
-        item { RewardButton("WATCH A VIDEO: GET ONE MORE TRANSFER OFFER", cb.rewardedReady, "rw_offer") { cb.watchRewarded(tok) } }
+        item { RewardButton(Tr.t("WATCH A VIDEO: GET ONE MORE TRANSFER OFFER"), cb.rewardedReady, "rw_offer") { cb.watchRewarded(tok) } }
     }
-    if (s.offers.none { it.isRenewal }) item { Tip("Your club won't renew because you weren't getting games. A fresh start can be the best move.") }
+    if (s.offers.none { it.isRenewal }) item { Tip(Tr.t("Your club won't renew because you weren't getting games. A fresh start can be the best move.")) }
     item {
         val next = engine.data.tiers.filter { it < engine.playerTier(s) }.maxOrNull()
         if (next != null) {
             val need = engine.data.tuning.minRepFor(next)
-            Text("${engine.rules.tierName(next)} clubs look for reputation $need+ and a squad level near your overall.", color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
+            Text(Tr.f("{0} clubs look for reputation {1}+ and a squad level near your overall.", engine.rules.tierName(next), need), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -307,18 +333,26 @@ private fun LazyListScope.retired(engine: CareerEngine, s: GameState, cb: WeekCa
     item { PlayerCard(engine, s) }
     item {
         PbCard(highlight = true) {
-            SectionLabel("Final whistle", color = Pb.Amber)
-            Text("${c.name} retires at ${s.player.age}.", style = MaterialTheme.typography.headlineSmall)
+            SectionLabel(Tr.t("Final whistle"), color = Pb.Amber)
+            Text(Tr.f("{0} retires at {1}.", c.name, s.player.age), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BigStat("${c.apps}", "Apps"); BigStat("${c.goals}", "Goals"); BigStat("${c.peakOverall}", "Peak"); BigStat("T${c.bestTier}", "Best")
+                BigStat("${c.apps}", Tr.t("Apps")); BigStat("${c.goals}", Tr.t("Goals")); BigStat("${c.peakOverall}", Tr.t("Peak")); BigStat("T${c.bestTier}", Tr.t("Best"))
             }
             Spacer(Modifier.height(8.dp))
-            Text("Clubs: " + c.clubs.joinToString(" → "), color = Pb.ChalkDim)
+            Text(Tr.t("Clubs: ") + c.clubs.joinToString(" → "), color = Pb.ChalkDim)
             c.honours.forEach { Text("🏆 $it", modifier = Modifier.padding(top = 4.dp)) }
         }
     }
-    item { PrimaryButton("Start a new career", tag = "new_career") { cb.newCareer() } }
+    item { PrimaryButton(Tr.t("Start a new career"), tag = "new_career") { cb.newCareer() } }
 }
 
 fun ordinal(n: Int): String = n.toString() + when { n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th" }
+
+@Composable
+private fun GoalBanner() {
+    val scale = remember { androidx.compose.animation.core.Animatable(0.4f) }
+    LaunchedEffect(Unit) { scale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 380f)) }
+    Text(Tr.t("GOAL!"), fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 56.sp, color = Pb.Amber, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag("goal_banner").graphicsLayer { scaleX = scale.value; scaleY = scale.value })
+}

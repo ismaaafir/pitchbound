@@ -37,6 +37,11 @@ class GameFlowTest {
     private fun phase(): Phase? = vm().ui.value.game?.phase
 
     /** Clicks a tagged node, scrolling a lazy list or a scroll column to it first. */
+    private fun takeKm(id: String) {
+        click("km_$id"); rule.waitForIdle()
+        if (phase() == Phase.KEY_MOMENT && exists("km_shoot")) click("km_shoot")
+    }
+
     private fun click(tag: String) {
         rule.waitForIdle()
         if (!exists(tag)) {
@@ -79,7 +84,7 @@ class GameFlowTest {
         waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
         if (phase() == Phase.KEY_MOMENT) {
             if (takeShots) shot("x02-key-moment-season1")
-            click("km_" + game().lastReport!!.keyMoment!!.options.first().id)
+            takeKm(game().lastReport!!.keyMoment!!.options.first().id)
         }
         waitPhase(Phase.POST_MATCH)
         if (takeShots) shot("x03-match-result-season1")
@@ -195,7 +200,7 @@ class GameFlowTest {
         while (phase() != Phase.TRAINING && g++ < 10) {
             when (phase()) {
                 Phase.PRE_MATCH -> click("kickoff")
-                Phase.KEY_MOMENT -> click("km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+                Phase.KEY_MOMENT -> takeKm(game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
                 Phase.POST_MATCH -> click("continue")
                 Phase.EVENT -> click("event_0")
                 Phase.EVENT_OUTCOME -> click("next_week")
@@ -204,8 +209,8 @@ class GameFlowTest {
             }
         }
         // play weeks through the UI until we have captured a key moment and a win (mid-career, as a starter)
-        var gotKm = false; var gotWin = false; var weeks = 0
-        while ((!gotKm || !gotWin) && weeks++ < 12 && phase() == Phase.TRAINING) {
+        var gotKm = false; var gotWin = false; var gotAim = false; var gotEvent = false; var weeks = 0
+        while ((!gotKm || !gotWin || !gotAim || !gotEvent) && weeks++ < 14 && phase() == Phase.TRAINING) {
             val p = game().player
             click(if (p.fitness < 50) "rest" else "train_SHOOTING")
             waitPhase(Phase.PRE_MATCH); click("kickoff")
@@ -214,14 +219,15 @@ class GameFlowTest {
                 val best = "km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id
                 rule.waitUntil(10_000) { exists(best) } // the key-moment screen is really on screen, not the old frame
                 if (!gotKm) { shot("02-key-moment"); gotKm = true }
-                click(best)
+                click(best); rule.waitForIdle()
+                if (exists("km_shoot")) { if (!gotAim) { shot("02b-aim"); gotAim = true }; click("km_shoot") }
             }
             waitPhase(Phase.POST_MATCH)
             val r = game().lastReport!!
             if (!gotWin && r.played && r.goalsFor > r.goalsAgainst && r.goals > 0) { shot("03-match-result"); gotWin = true }
             click("continue")
             waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END)
-            if (phase() == Phase.EVENT) { click("event_0"); waitPhase(Phase.EVENT_OUTCOME); click("next_week") }
+            if (phase() == Phase.EVENT) { if (!gotEvent) { shot("05b-event"); gotEvent = true }; click("event_0"); waitPhase(Phase.EVENT_OUTCOME); click("next_week") }
             if (phase() == Phase.SEASON_END) click("offer_0")
             waitPhase(Phase.TRAINING)
         }

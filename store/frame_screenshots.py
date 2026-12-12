@@ -6,12 +6,13 @@ import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 SRC, OUT = sys.argv[1], sys.argv[2]
 BLACK = '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf'
-ORDER = ['01-career-choice', '02-key-moment', '03-match-result', '04-season-end-offers', '06-career-history', '07-league-table', '08-upgrades']
+ORDER = ['02b-aim', '04-season-end-offers', '05b-event', '07-league-table', '08-upgrades', '06-career-history', '03-match-result']
 HEAD = {
- 'en-US': ["Your choices. Your career.", "Take the decisive shot", "Win the big games", "Earn your dream transfer", "Build your legacy", "Climb four divisions", "Train. Upgrade. Rise."],
- 'pt-BR': ["Suas escolhas, sua carreira", "Decida o lance", "Vença os jogos grandes", "Conquiste a transferência", "Construa seu legado", "Suba quatro divisões", "Treine. Evolua. Brilhe."],
- 'es-419': ["Tus decisiones, tu carrera", "Define la jugada", "Gana los partidos grandes", "Logra tu gran fichaje", "Construye tu leyenda", "Sube cuatro divisiones", "Entrena. Mejora. Brilla."],
- 'tr-TR': ["Senin seçimin, senin kariyerin", "Kararı sen ver", "Büyük maçları kazan", "Hayalindeki transfer", "Efsaneni yaz", "Dört ligi tırman", "Antrenman. Gelişim. Zafer."],
+ 'en-US': ["YOUR SHOT. YOUR CAREER.", "CLUBS WANT TO SIGN YOU.", "EVERY ANSWER HAS A PRICE.", "FROM 4TH DIVISION TO THE TOP.", "TRAIN 6 SKILLS.", "18 SEASONS. ONE LEGEND.", "WIN THE BIG GAMES."],
+ 'pt-BR': ["SEU CHUTE. SUA CARREIRA.", "CLUBES QUEREM VOCÊ.", "TODA RESPOSTA TEM UM PREÇO.", "DA 4ª DIVISÃO AO TOPO.", "TREINE 6 HABILIDADES.", "18 TEMPORADAS. UMA LENDA.", "VENÇA OS JOGOS GRANDES."],
+ 'es-419': ["TU TIRO. TU CARRERA.", "MIRA LAS PROBABILIDADES. ARRIESGA.", "LOS CLUBES TE QUIEREN.", "CADA RESPUESTA TIENE UN PRECIO.", "DE 4ª DIVISIÓN A LA CIMA.", "ENTRENA 6 HABILIDADES.", "18 TEMPORADAS. UNA LEYENDA.", "GANA LOS PARTIDOS GRANDES."],
+ 'tr-TR': ["SENİN ŞUTUN. SENİN KARİYERİN.", "KULÜPLER SENİ İSTİYOR.", "HER CEVABIN BİR BEDELİ VAR.", "4. LİGDEN ZİRVEYE.", "6 YETENEK GELİŞTİR.", "18 SEZON. TEK EFSANE.", "BÜYÜK MAÇLARI KAZAN."],
+ 'id': ["TENDANGANMU. KARIERMU.", "KLUB INGIN MEREKRUTMU.", "SETIAP JAWABAN ADA HARGANYA.", "DARI DIVISI 4 KE PUNCAK.", "LATIH 6 SKILL.", "18 MUSIM. SATU LEGENDA.", "MENANGKAN LAGA BESAR."],
 }
 SIZES = {'phone': (1080, 1920), 'tab7': (1080, 1920), 'tab10': (1440, 2560)}
 

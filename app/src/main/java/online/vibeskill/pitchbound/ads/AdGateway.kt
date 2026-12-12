@@ -30,6 +30,9 @@ interface AdGateway {
     fun showInterstitial(activity: Activity, onFinished: (shown: Boolean) -> Unit)
 
     fun showPrivacyOptions(activity: Activity)
+
+    /** Called when a validated connection appears (game start included). Retries consent/init and preloads. */
+    fun onNetworkAvailable(activity: Activity) {}
 }
 
 /** For tests and screenshot builds: no ads, nothing ever blocks. */

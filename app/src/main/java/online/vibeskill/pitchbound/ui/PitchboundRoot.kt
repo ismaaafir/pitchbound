@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,7 +32,7 @@ import online.vibeskill.pitchbound.data.Connectivity
 import online.vibeskill.pitchbound.ui.screens.*
 import online.vibeskill.pitchbound.ui.theme.Pb
 
-private enum class Tab(val label: String, val glyph: String) { WEEK("Week", "⚽"), UPGRADES("Upgrades", "▲"), CAREER("Career", "★"), LEAGUE("League", "≡") }
+private enum class Tab(val label: String, val glyph: String) { WEEK(Tr.t("Week"), "⚽"), UPGRADES(Tr.t("Upgrades"), "▲"), CAREER(Tr.t("Career"), "★"), LEAGUE(Tr.t("League"), "≡") }
 
 @Composable
 fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity, agePrefs: AgePrefs) {
@@ -47,7 +49,25 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
             ads.showInterstitial(activity) { shown -> if (shown) vm.onInterstitialShown() }
         }
     }
-    LaunchedEffect(online) { if (!online) Analytics.log(Analytics.CONNECTION_GATE) }
+    val onlineNow by rememberUpdatedState(online)
+    // In-app review: once ever, right after a goal or a promotion (never after a loss or an ad).
+    LaunchedEffect(Unit) {
+        val prefs = activity.getSharedPreferences("pb_review", android.content.Context.MODE_PRIVATE)
+        vm.reviewRequests.collect {
+            if (prefs.getBoolean("asked", false) || !onlineNow) return@collect
+            prefs.edit().putBoolean("asked", true).apply()
+            Analytics.log(Analytics.REVIEW_PROMPT)
+            runCatching {
+                val mgr = com.google.android.play.core.review.ReviewManagerFactory.create(activity)
+                mgr.requestReviewFlow().addOnCompleteListener { t -> if (t.isSuccessful) mgr.launchReviewFlow(activity, t.result) }
+            }
+        }
+    }
+    // Offline play (0.2.0): the game never blocks on the network. Ads simply aren't offered while offline,
+    // and the ad SDK is (re)started as soon as a connection is back.
+    LaunchedEffect(online) {
+        if (!online) Analytics.log(Analytics.CONNECTION_GATE) else ads.onNetworkAvailable(activity)
+    }
     // Audience is 13+ (owner decision, 5 Nov 2026): no age screen. Ads start at once with teen-safe content
     // (max rating T, not child-directed); personalised ads only with consent (UMP).
     LaunchedEffect(Unit) { ads.start(activity, AgePrefs.Group.ADULT) }
@@ -57,7 +77,6 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
             Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 when {
                     ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    !online -> ConnectionGate { connectivity.refresh() }
                     ui.creating || ui.game == null -> NewCareerScreen(
                         engine = vm.engine,
                         hasPrevious = ui.game != null,
@@ -141,20 +160,20 @@ private fun StatusBar(vm: GameViewModel, s: GameState, rev: Int, coins: Long, ov
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.rules.clubName(p.clubId), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${e.rules.tierName(e.playerTier(s))} · ${s.season.year} · age ${p.age}", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+                    Text(Tr.f("{0} · {1} · age {2}", e.rules.tierName(e.playerTier(s)), s.season.year, p.age), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
                 CountingNumber(overall.toLong(), MaterialTheme.typography.headlineSmall, Pb.Amber)
-                Text("OVERALL", style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
+                Text(Tr.t("OVERALL"), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
             }
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Meter("Fitness", p.fitness, Modifier.weight(1f))
-            Meter("Morale", p.morale, Modifier.weight(1f))
+            Meter(Tr.t("Fitness"), p.fitness, Modifier.weight(1f))
+            Meter(Tr.t("Morale"), p.morale, Modifier.weight(1f))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text("COINS", style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
+                Text(Tr.t("COINS"), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
                 CountingNumber(coins, MaterialTheme.typography.titleMedium, Pb.Amber)
             }
         }

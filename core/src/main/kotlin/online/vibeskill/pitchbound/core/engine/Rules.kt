@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.core.engine
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import online.vibeskill.pitchbound.core.data.GameData
 import online.vibeskill.pitchbound.core.model.*
 import kotlin.math.pow
@@ -52,7 +54,7 @@ class Rules(val data: GameData) {
         return t.baseProgress * trainer * fit * t.ageFactor(p.age)
     }
 
-    fun tierName(tier: Int) = t.tierNames[tier] ?: "Division $tier"
+    fun tierName(tier: Int) = t.tierNames[tier] ?: Tr.f("Division {0}", tier)
 
     fun clubName(id: String) = data.clubById[id]?.name ?: id
 
@@ -62,9 +64,9 @@ class Rules(val data: GameData) {
     fun describeEffects(e: online.vibeskill.pitchbound.core.data.EventEffects): String {
         val parts = mutableListOf<String>()
         fun add(v: Int, label: String) { if (v != 0) parts += (if (v > 0) "+$v" else "−${-v}") + " " + label }
-        add(e.morale, "morale"); add(e.reputation, "reputation"); add(e.interest, "club interest")
-        add(e.fitness, "fitness"); add(e.coins, "coins")
-        e.attrs.forEach { (a, v) -> add(v, a.label.lowercase()) }
-        return if (parts.isEmpty()) "No change" else parts.joinToString(" · ")
+        add(e.morale, Tr.t("morale")); add(e.reputation, Tr.t("reputation")); add(e.interest, Tr.t("club interest"))
+        add(e.fitness, Tr.t("fitness")); add(e.coins, Tr.t("coins"))
+        e.attrs.forEach { (a, v) -> add(v, a.label.lowercase(java.util.Locale.ROOT)) }
+        return if (parts.isEmpty()) Tr.t("No change") else parts.joinToString(" · ")
     }
 }

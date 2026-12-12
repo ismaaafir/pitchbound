@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -99,7 +101,7 @@ fun PlayerCard(engine: CareerEngine, s: GameState, modifier: Modifier = Modifier
         }
         Spacer(Modifier.height(6.dp))
         Text(p.name.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Pb.Chalk)
-        Text("Age ${p.age} · ${engine.rules.clubName(p.clubId)}", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+        Text(Tr.f("Age {0} · {1}", p.age, engine.rules.clubName(p.clubId)), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
         Spacer(Modifier.height(12.dp))
         val attrs = Attr.entries.sortedByDescending { w[it] ?: 0.0 }
         for (row in attrs.chunked(2)) {
