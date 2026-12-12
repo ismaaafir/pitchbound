@@ -1,6 +1,7 @@
 package online.vibeskill.pitchbound
 
 import android.app.Application
+import online.vibeskill.pitchbound.core.i18n.Tr
 import online.vibeskill.pitchbound.ads.AdGateway
 import online.vibeskill.pitchbound.ads.AdMobGateway
 import online.vibeskill.pitchbound.ads.NoAdsGateway
@@ -8,6 +9,12 @@ import online.vibeskill.pitchbound.data.AgePrefs
 import online.vibeskill.pitchbound.data.Connectivity
 
 class PitchboundApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // In-game language (0.3.0): Turkish, Portuguese, Spanish, Indonesian; everything else stays English.
+        Tr.load(resources.configuration.locales[0].language)
+    }
+
     /** Internet is required to play (owner decision); one watcher for the whole process. */
     val connectivity: Connectivity by lazy { Connectivity(this) }
     val agePrefs: AgePrefs by lazy { AgePrefs(this) }

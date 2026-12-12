@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.core.engine
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import online.vibeskill.pitchbound.core.Rng
 import online.vibeskill.pitchbound.core.data.EventDef
 import online.vibeskill.pitchbound.core.data.GameData
@@ -58,9 +60,9 @@ class CareerEngine(val data: GameData) {
     }
 
     fun newCareer(name: String, position: Position, clubId: String, seed: Long, hall: List<CareerSummary> = emptyList()): GameState {
-        require(data.clubById.containsKey(clubId)) { "Unknown club $clubId" }
+        require(data.clubById.containsKey(clubId)) { Tr.f("Unknown club {0}", clubId) }
         val rng = Rng(seed)
-        val p = Player(name.trim().ifEmpty { "Rookie" }.take(24), position, t.startAge)
+        val p = Player(name.trim().ifEmpty { Tr.t("Rookie") }.take(24), position, t.startAge)
         val base = t.startAttrs.getValue(position)
         for (a in Attr.entries) p[a] = (base.getValue(a) + rng.nextInt(5) - 2).coerceIn(1, t.attrMax)
         p.clubId = clubId
@@ -135,28 +137,28 @@ class CareerEngine(val data: GameData) {
     // ---- weekly actions ----------------------------------------------------------------
 
     fun train(s: GameState, choice: TrainingChoice): ActionResult {
-        if (s.phase != Phase.TRAINING) return ActionResult.rejected("Not training time")
+        if (s.phase != Phase.TRAINING) return ActionResult.rejected(Tr.t("Not training time"))
         val p = s.player
         val note: String = when (choice.kind) {
             TrainingKind.TRAIN -> {
-                val a = choice.attr ?: return ActionResult.rejected("Pick an attribute")
+                val a = choice.attr ?: return ActionResult.rejected(Tr.t("Pick an attribute"))
                 val gain = rules.trainingGain(p)
                 val before = p[a]
                 addProgress(p, a, gain)
                 p.fitness = (p.fitness - t.trainingFitnessCost).coerceIn(0, 100)
                 val gained = p[a] - before
-                if (gained > 0) "${a.label} improved to ${p[a]}!" else "${a.label} training: ${(p.trainingProgress[a.ordinal] * 100).roundToInt()}% to the next point."
+                if (gained > 0) Tr.f("{0} improved to {1}!", a.label, p[a]) else Tr.f("{0} training: {1}% to the next point.", a.label, (p.trainingProgress[a.ordinal] * 100).roundToInt())
             }
             TrainingKind.REST -> {
                 p.fitness = (p.fitness + t.restFitness).coerceIn(0, 100)
                 p.morale = (p.morale + t.restMorale).coerceIn(0, 100)
-                "Rested. Fitness ${p.fitness}, morale ${p.morale}."
+                Tr.f("Rested. Fitness {0}, morale {1}.", p.fitness, p.morale)
             }
             TrainingKind.SPONSOR -> {
                 val c = rules.sponsorIncome(p)
-                credit(s, TxKind.SPONSOR, c.toLong(), "Sponsor appearance")
+                credit(s, TxKind.SPONSOR, c.toLong(), Tr.t("Sponsor appearance"))
                 p.fitness = (p.fitness - t.sponsorFitnessCost).coerceIn(0, 100)
-                "Sponsor work paid $c coins."
+                Tr.f("Sponsor work paid {0} coins.", c)
             }
         }
         s.pendingTraining = choice
@@ -177,8 +179,8 @@ class CareerEngine(val data: GameData) {
     }
 
     fun playMatch(s: GameState): ActionResult {
-        if (s.phase != Phase.PRE_MATCH) return ActionResult.rejected("No match to play now")
-        val fx = currentFixture(s) ?: return ActionResult.rejected("No fixture this week")
+        if (s.phase != Phase.PRE_MATCH) return ActionResult.rejected(Tr.t("No match to play now"))
+        val fx = currentFixture(s) ?: return ActionResult.rejected(Tr.t("No fixture this week"))
         val p = s.player
         val tier = playerTier(s)
         val home = fx.homeId == p.clubId
@@ -233,7 +235,7 @@ class CareerEngine(val data: GameData) {
         if (keyMoment != null) {
             s.lastReport!!.keyMoment = keyMoment
             s.phase = Phase.KEY_MOMENT
-            return ActionResult.ok("Key moment!")
+            return ActionResult.ok(Tr.t("Key moment!"))
         }
         finalizeMatch(s)
         return ActionResult.ok()
@@ -260,10 +262,10 @@ class CareerEngine(val data: GameData) {
         ((base + aim.coerceIn(-1.0, 1.0) * AIM_WEIGHT).coerceIn(0.03, 0.95) * 100).roundToInt() / 100.0
 
     fun resolveKeyMoment(s: GameState, optionId: String, aim: Double = 0.0): ActionResult {
-        if (s.phase != Phase.KEY_MOMENT) return ActionResult.rejected("No key moment now")
-        val r = s.lastReport ?: return ActionResult.rejected("No match")
-        val km = r.keyMoment ?: return ActionResult.rejected("No key moment")
-        val opt = km.options.firstOrNull { it.id == optionId } ?: return ActionResult.rejected("Unknown option")
+        if (s.phase != Phase.KEY_MOMENT) return ActionResult.rejected(Tr.t("No key moment now"))
+        val r = s.lastReport ?: return ActionResult.rejected(Tr.t("No match"))
+        val km = r.keyMoment ?: return ActionResult.rejected(Tr.t("No key moment"))
+        val opt = km.options.firstOrNull { it.id == optionId } ?: return ActionResult.rejected(Tr.t("Unknown option"))
         val sc = data.keyMoments.scenarios.first { it.id == km.scenarioId }
         val odds = aimedOdds(opt.odds, aim)
         val success = withRng(s) { it.nextDouble() < odds }
@@ -300,22 +302,22 @@ class CareerEngine(val data: GameData) {
             else -> 0
         }).coerceIn(0, 100)
         r.wage = p.wage
-        credit(s, TxKind.WAGE, p.wage.toLong(), "Weekly wage")
+        credit(s, TxKind.WAGE, p.wage.toLong(), Tr.t("Weekly wage"))
         if (r.played) {
             r.bonus = rules.matchBonus(tier, r.rating, r.goals, r.assists)
             if (r.bonus > 0) {
-                credit(s, TxKind.MATCH_BONUS, r.bonus.toLong(), "Match bonus")
+                credit(s, TxKind.MATCH_BONUS, r.bonus.toLong(), Tr.t("Match bonus"))
                 r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
             }
         }
         val opp = rules.clubName(r.opponentId)
         r.headline = when {
-            !r.played -> "Unused this week. ${rules.clubName(p.clubId)} ${score(r)} $opp."
-            r.goals >= 2 -> "${p.name} scores ${r.goals} against $opp!"
-            r.goals == 1 -> "${p.name} on the scoresheet against $opp."
-            r.goalsFor > r.goalsAgainst -> "Win against $opp."
-            r.goalsFor < r.goalsAgainst -> "Defeat against $opp."
-            else -> "Draw with $opp."
+            !r.played -> Tr.f("Unused this week. {0} {1} {2}.", rules.clubName(p.clubId), score(r), opp)
+            r.goals >= 2 -> Tr.f("{0} scores {1} against {2}!", p.name, r.goals, opp)
+            r.goals == 1 -> Tr.f("{0} on the scoresheet against {1}.", p.name, opp)
+            r.goalsFor > r.goalsAgainst -> Tr.f("Win against {0}.", opp)
+            r.goalsFor < r.goalsAgainst -> Tr.f("Defeat against {0}.", opp)
+            else -> Tr.f("Draw with {0}.", opp)
         }
         s.peakOverall = maxOf(s.peakOverall, rules.overall(p))
         if (s.tutorialStep == 1) s.tutorialStep = 2
@@ -333,7 +335,7 @@ class CareerEngine(val data: GameData) {
         if (amount <= 0) return RewardResult.NotAvailable
         s.rewardClaims += token
         r.rewardClaimed = true
-        credit(s, TxKind.REWARDED_BONUS, amount.toLong(), "Rewarded bonus")
+        credit(s, TxKind.REWARDED_BONUS, amount.toLong(), Tr.t("Rewarded bonus"))
         return RewardResult.Granted(amount)
     }
 
@@ -359,7 +361,7 @@ class CareerEngine(val data: GameData) {
         val success = withRng(s) { it.nextDouble() < res.odds }
         s.season.stats.keyMomentsTried++
         if (!success) {
-            r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, false, "Retake: " + fill(s, sc.missText, r.opponentId))
+            r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, false, Tr.t("Retake: ") + fill(s, sc.missText, r.opponentId))
             return RewardResult.Granted(0)
         }
         s.season.stats.keyMomentsWon++
@@ -370,13 +372,13 @@ class CareerEngine(val data: GameData) {
         st.ratingSum += r.rating - oldRating
         val fx = currentFixture(s)!!
         if (r.home) fx.homeGoals = r.goalsFor else fx.awayGoals = r.goalsFor
-        r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, true, "Retake: " + fill(s, sc.goalText, r.opponentId))
+        r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, true, Tr.t("Retake: ") + fill(s, sc.goalText, r.opponentId))
         val newBonus = rules.matchBonus(playerTier(s), r.rating, r.goals, r.assists)
         val extra = newBonus - r.bonus
-        if (extra > 0) credit(s, TxKind.REWARDED_BONUS, extra.toLong(), "Retake goal bonus")
+        if (extra > 0) credit(s, TxKind.REWARDED_BONUS, extra.toLong(), Tr.t("Retake goal bonus"))
         r.bonus = maxOf(r.bonus, newBonus)
         if (r.bonus > 0 && r.rewardToken == null) r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
-        r.headline = "${s.player.name} scores on the retake against ${rules.clubName(r.opponentId)}!"
+        r.headline = Tr.f("{0} scores on the retake against {1}!", s.player.name, rules.clubName(r.opponentId))
         s.peakOverall = maxOf(s.peakOverall, rules.overall(s.player))
         return RewardResult.Granted(maxOf(extra, 0))
     }
@@ -430,7 +432,7 @@ class CareerEngine(val data: GameData) {
     }
 
     fun continueAfterMatch(s: GameState): ActionResult {
-        if (s.phase != Phase.POST_MATCH) return ActionResult.rejected("Nothing to continue")
+        if (s.phase != Phase.POST_MATCH) return ActionResult.rejected(Tr.t("Nothing to continue"))
         val picked = withRng(s) { rng -> pickEvent(s, rng) }
         if (picked != null) {
             s.activeEvent = ActiveEvent(
@@ -479,18 +481,18 @@ class CareerEngine(val data: GameData) {
     }
 
     fun chooseEventOption(s: GameState, choiceId: String): ActionResult {
-        if (s.phase != Phase.EVENT) return ActionResult.rejected("No decision pending")
-        val ev = s.activeEvent ?: return ActionResult.rejected("No event")
-        val def = data.events.firstOrNull { it.id == ev.eventId } ?: return ActionResult.rejected("Unknown event")
-        val c = def.choices.firstOrNull { it.id == choiceId } ?: return ActionResult.rejected("Unknown choice")
+        if (s.phase != Phase.EVENT) return ActionResult.rejected(Tr.t("No decision pending"))
+        val ev = s.activeEvent ?: return ActionResult.rejected(Tr.t("No event"))
+        val def = data.events.firstOrNull { it.id == ev.eventId } ?: return ActionResult.rejected(Tr.t("Unknown event"))
+        val c = def.choices.firstOrNull { it.id == choiceId } ?: return ActionResult.rejected(Tr.t("Unknown choice"))
         val p = s.player
         val e = c.effects
         p.morale = (p.morale + e.morale).coerceIn(0, 100)
         p.reputation = (p.reputation + e.reputation).coerceIn(0, 100)
         p.interest = (p.interest + e.interest).coerceIn(0, 100)
         p.fitness = (p.fitness + e.fitness).coerceIn(0, 100)
-        if (e.coins > 0) credit(s, TxKind.EVENT, e.coins.toLong(), "Event: ${def.id}")
-        if (e.coins < 0) debitClamped(s, TxKind.EVENT, (-e.coins).toLong(), "Event: ${def.id}")
+        if (e.coins > 0) credit(s, TxKind.EVENT, e.coins.toLong(), Tr.f("Event: {0}", def.id))
+        if (e.coins < 0) debitClamped(s, TxKind.EVENT, (-e.coins).toLong(), Tr.f("Event: {0}", def.id))
         e.attrs.forEach { (a, v) -> p[a] = (p[a] + v).coerceIn(1, t.attrMax) }
         ev.chosenId = c.id
         ev.outcome = fill(s, c.result, s.lastReport?.opponentId)
@@ -500,7 +502,7 @@ class CareerEngine(val data: GameData) {
     }
 
     fun continueAfterEvent(s: GameState): ActionResult {
-        if (s.phase != Phase.EVENT_OUTCOME) return ActionResult.rejected("Nothing to continue")
+        if (s.phase != Phase.EVENT_OUTCOME) return ActionResult.rejected(Tr.t("Nothing to continue"))
         s.activeEvent = null
         advanceWeek(s)
         return ActionResult.ok()
@@ -526,8 +528,8 @@ class CareerEngine(val data: GameData) {
         val st = s.season.stats
         val honours = mutableListOf<String>()
         if (pos == 1) honours += "${rules.tierName(tier)} champions ${s.season.year}"
-        if (st.apps >= 4 && st.avgRating >= 7.5) honours += "Player of the season ${s.season.year}"
-        if (st.goals >= 12) honours += "${st.goals}-goal season ${s.season.year}"
+        if (st.apps >= 4 && st.avgRating >= 7.5) honours += Tr.f("Player of the season {0}", s.season.year)
+        if (st.goals >= 12) honours += Tr.f("{0}-goal season {1}", st.goals, s.season.year)
         // promotion / relegation: one up, one down between neighbouring divisions
         val promoted = mutableListOf<String>(); val relegated = mutableListOf<String>()
         for (tr in data.tiers.drop(1)) {
@@ -536,7 +538,7 @@ class CareerEngine(val data: GameData) {
             s.clubTier[up] = tr - 1; s.clubTier[down] = tr
             promoted += up; relegated += down
         }
-        if (p.clubId in promoted && pos == 1) honours += "Promoted with ${rules.clubName(p.clubId)}"
+        if (p.clubId in promoted && pos == 1) honours += Tr.f("Promoted with {0}", rules.clubName(p.clubId))
         val role = rules.role(s)
         val repDelta = ((st.avgRating - 6.0).coerceAtLeast(-1.0) * t.repPerRatingPoint * (if (st.apps > 0) 1 else 0) +
             st.goals * t.repPerGoal + st.assists * t.repPerAssist + t.repTierBonus(tier) +
@@ -579,7 +581,7 @@ class CareerEngine(val data: GameData) {
         if (ovr >= curStrength + t.releaseMargin) {
             val role = rules.roleFor(ovr, curStrength)
             val wage = maxOf(p.wage, rules.baseWage(curTier, role, agent))
-            out += TransferOffer("renew", p.clubId, curTier, wage, wage, role, true, "Stay at ${rules.clubName(p.clubId)}")
+            out += TransferOffer("renew", p.clubId, curTier, wage, wage, role, true, Tr.f("Stay at {0}", rules.clubName(p.clubId)))
         }
         val interestBoost = p.interest / 5
         val candidates = data.clubs.map { it.id }.filter { id ->
@@ -607,16 +609,16 @@ class CareerEngine(val data: GameData) {
         val diff = wage - s.player.wage
         val sign = if (diff >= 0) "+$diff" else "−${-diff}"
         return TransferOffer("o:$id", id, tr, wage, wage * t.signingBonusWeeks, role, false,
-            "${role.label} at ${rules.clubName(id)} · ${rules.tierName(tr)} · $wage/wk ($sign)")
+            Tr.f("{0} at {1} · {2} · {3}/wk ({4})", role.label, rules.clubName(id), rules.tierName(tr), wage, sign))
     }
 
     fun acceptOffer(s: GameState, offerId: String): ActionResult {
-        if (s.phase != Phase.SEASON_END) return ActionResult.rejected("Transfer window is closed")
-        val o = s.offers.firstOrNull { it.id == offerId } ?: return ActionResult.rejected("Unknown offer")
+        if (s.phase != Phase.SEASON_END) return ActionResult.rejected(Tr.t("Transfer window is closed"))
+        val o = s.offers.firstOrNull { it.id == offerId } ?: return ActionResult.rejected(Tr.t("Unknown offer"))
         val p = s.player
         p.clubId = o.clubId
         p.wage = o.wage
-        if (o.signingBonus > 0) credit(s, TxKind.SIGNING_BONUS, o.signingBonus.toLong(), if (o.isRenewal) "Renewal bonus" else "Signing bonus")
+        if (o.signingBonus > 0) credit(s, TxKind.SIGNING_BONUS, o.signingBonus.toLong(), if (o.isRenewal) Tr.t("Renewal bonus") else Tr.t("Signing bonus"))
         if (!o.isRenewal) p.interest = maxOf(5, p.interest / 2)
         p.age++
         withRng(s) { rng ->
@@ -639,29 +641,29 @@ class CareerEngine(val data: GameData) {
         s.seasonEnd = null
         s.lastReport = null
         s.phase = Phase.TRAINING
-        return ActionResult.ok("Signed for ${rules.clubName(o.clubId)}")
+        return ActionResult.ok(Tr.f("Signed for {0}", rules.clubName(o.clubId)))
     }
 
     // ---- shop --------------------------------------------------------------------------
 
     fun buyAttribute(s: GameState, a: Attr): ActionResult {
-        if (!canShop(s)) return ActionResult.rejected("Finish the current decision first")
+        if (!canShop(s)) return ActionResult.rejected(Tr.t("Finish the current decision first"))
         val p = s.player
-        if (p[a] >= t.attrMax) return ActionResult.rejected("${a.label} is maxed")
+        if (p[a] >= t.attrMax) return ActionResult.rejected(Tr.f("{0} is maxed", a.label))
         val cost = rules.attrCost(p[a])
-        if (p.coins < cost) return ActionResult.rejected("Need ${cost - p.coins} more coins")
+        if (p.coins < cost) return ActionResult.rejected(Tr.f("Need {0} more coins", cost - p.coins))
         debit(s, TxKind.UPGRADE, cost, "${a.label} +1")
         p[a] = p[a] + 1
         s.peakOverall = maxOf(s.peakOverall, rules.overall(p))
-        return ActionResult.ok("${a.label} is now ${p[a]}")
+        return ActionResult.ok(Tr.f("{0} is now {1}", a.label, p[a]))
     }
 
     fun buyFacility(s: GameState, f: Facility): ActionResult {
-        if (!canShop(s)) return ActionResult.rejected("Finish the current decision first")
+        if (!canShop(s)) return ActionResult.rejected(Tr.t("Finish the current decision first"))
         val p = s.player
-        if (f in p.facilities) return ActionResult.rejected("Already hired")
+        if (f in p.facilities) return ActionResult.rejected(Tr.t("Already hired"))
         val cost = rules.facilityCost(f)
-        if (p.coins < cost) return ActionResult.rejected("Need ${cost - p.coins} more coins")
+        if (p.coins < cost) return ActionResult.rejected(Tr.f("Need {0} more coins", cost - p.coins))
         debit(s, TxKind.FACILITY, cost, f.label)
         p.facilities += f
         return ActionResult.ok("${f.label} hired")
@@ -691,7 +693,7 @@ class CareerEngine(val data: GameData) {
     private fun fill(s: GameState, text: String, oppId: String?): String = text
         .replace("{club}", rules.clubName(s.player.clubId))
         .replace("{name}", s.player.name)
-        .replace("{opponent}", oppId?.let { rules.clubName(it) } ?: "the opposition")
+        .replace("{opponent}", oppId?.let { rules.clubName(it) } ?: Tr.t("the opposition"))
 
     companion object {
         const val SAVE_VERSION = 2

@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui.screens
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,15 +35,15 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
             PbCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        SectionLabel("Coins")
+                        SectionLabel(Tr.t("Coins"))
                         CountingNumber(p.coins, MaterialTheme.typography.displaySmall, Pb.Amber)
                     }
-                    BigStat("${rules.overall(p)}", "Overall")
+                    BigStat("${rules.overall(p)}", Tr.t("Overall"))
                 }
-                if (!canShop) Text("Finish this match or decision to shop.", color = Pb.ChalkDim, modifier = Modifier.padding(top = 6.dp))
+                if (!canShop) Text(Tr.t("Finish this match or decision to shop."), color = Pb.ChalkDim, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        item { SectionLabel("Attributes · +1 each") }
+        item { SectionLabel(Tr.t("Attributes · +1 each")) }
         items(Attr.entries.sortedByDescending { w[it] ?: 0.0 }) { a ->
             val cost = rules.attrCost(p[a])
             val maxed = p[a] >= engine.data.tuning.attrMax
@@ -50,24 +52,24 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
             ChoiceRow(
                 title = "${a.label} ${p[a]} → ${p[a] + 1}",
                 highlight = (w[a] ?: 0.0) >= 0.15 && canShop && !maxed && p.coins >= cost,
-                detail = if (maxed) "Maxed" else (when {
-                    delta > 0 -> "Overall → $newOvr"
-                    (w[a] ?: 0.0) >= 0.15 -> "Key skill for a ${p.position.label.lowercase()}: better odds and ratings"
-                    else -> "Minor skill for a ${p.position.label.lowercase()}"
-                }) + if (p.coins < cost) " · need ${cost - p.coins} more" else "",
-                badge = if (maxed) "MAX" else "$cost",
+                detail = if (maxed) Tr.t("Maxed") else (when {
+                    delta > 0 -> Tr.f("Overall → {0}", newOvr)
+                    (w[a] ?: 0.0) >= 0.15 -> Tr.f("Key skill for a {0}: better odds and ratings", p.position.label.lowercase())
+                    else -> Tr.f("Minor skill for a {0}", p.position.label.lowercase())
+                }) + if (p.coins < cost) Tr.f(" · need {0} more", cost - p.coins) else "",
+                badge = if (maxed) Tr.t("MAX") else "$cost",
                 enabled = canShop && !maxed && p.coins >= cost,
                 tag = "buy_${a.name}",
             ) { act(Action.BuyAttr(a)) }
         }
-        item { SectionLabel("Staff · one-time hire", Modifier.padding(top = 6.dp)) }
+        item { SectionLabel(Tr.t("Staff · one-time hire"), Modifier.padding(top = 6.dp)) }
         items(Facility.entries) { f ->
             val owned = f in p.facilities
             val cost = rules.facilityCost(f)
             ChoiceRow(
                 title = f.label + if (owned) "  ✓" else "",
                 detail = f.blurb,
-                badge = if (owned) "HIRED" else "$cost",
+                badge = if (owned) Tr.t("HIRED") else "$cost",
                 enabled = canShop && !owned && p.coins >= cost,
             ) { act(Action.BuyFacility(f)) }
         }
@@ -84,17 +86,17 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
         item {
             PbCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    BigStat("${s.peakOverall}", "Peak"); BigStat("${p.reputation}", "Reputation", Pb.Amber); BigStat("${p.interest}", "Club interest")
+                    BigStat("${s.peakOverall}", Tr.t("Peak")); BigStat("${p.reputation}", Tr.t("Reputation"), Pb.Amber); BigStat("${p.interest}", Tr.t("Club interest"))
                 }
                 Spacer(Modifier.height(10.dp))
                 Attr.entries.sortedByDescending { w[it] ?: 0.0 }.forEach { a ->
                     StatBar(a.label, p[a], p.trainingProgress[a.ordinal].toFloat(), emphasis = (w[a] ?: 0.0) >= 0.15)
                 }
-                if (p.facilities.isNotEmpty()) Text("Staff: " + p.facilities.joinToString { it.label }, color = Pb.ChalkDim, modifier = Modifier.padding(top = 6.dp))
+                if (p.facilities.isNotEmpty()) Text(Tr.t("Staff: ") + p.facilities.joinToString { it.label }, color = Pb.ChalkDim, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        item { SectionLabel("Career history") }
-        if (s.history.isEmpty()) item { Text("Your first season is under way.", color = Pb.ChalkDim) }
+        item { SectionLabel(Tr.t("Career history")) }
+        if (s.history.isEmpty()) item { Text(Tr.t("Your first season is under way."), color = Pb.ChalkDim) }
         items(s.history.reversed()) { r ->
             PbCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -104,22 +106,22 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
                         Text("${r.year} · ${r.clubName}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${rules.tierName(r.tier)} · ${ordinal(r.leaguePos)} · ${r.role.label}", color = Pb.ChalkDim)
                     }
-                    Text("${r.apps} apps  ${r.goals} g  ${r.assists} a  ${"%.2f".format(r.avgRating)}", fontFamily = Numbers, color = Pb.Chalk)
+                    Text(Tr.f("{0} apps  {1} g  {2} a  {3}", r.apps, r.goals, r.assists, "%.2f".format(r.avgRating)), fontFamily = Numbers, color = Pb.Chalk)
                 }
                 r.honours.forEach { Text("🏆 $it", color = Pb.Amber, modifier = Modifier.padding(top = 4.dp)) }
             }
         }
         if (s.hall.isNotEmpty()) {
-            item { SectionLabel("Hall of fame", Modifier.padding(top = 6.dp)) }
+            item { SectionLabel(Tr.t("Hall of fame"), Modifier.padding(top = 6.dp)) }
             items(s.hall.reversed()) { c ->
                 PbCard {
                     Text("${c.name} · ${c.position.label}", style = MaterialTheme.typography.titleMedium)
-                    Text("${c.seasons} seasons · ${c.apps} apps · ${c.goals} goals · peak ${c.peakOverall} · best ${rules.tierName(c.bestTier)}", color = Pb.ChalkDim)
+                    Text(Tr.f("{0} seasons · {1} apps · {2} goals · peak {3} · best {4}", c.seasons, c.apps, c.goals, c.peakOverall, rules.tierName(c.bestTier)), color = Pb.ChalkDim)
                     if (c.honours.isNotEmpty()) Text("${c.honours.size} honours", color = Pb.Amber)
                 }
             }
         }
-        if (onPrivacy != null) item { TextButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth()) { Text("Privacy & ad choices") } }
+        if (onPrivacy != null) item { TextButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth()) { Text(Tr.t("Privacy & ad choices")) } }
     }
 }
 
@@ -132,12 +134,12 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Text(engine.rules.tierName(showTier), style = MaterialTheme.typography.headlineSmall)
-            Text("Season ${s.season.year} · top club goes up, bottom club goes down", color = Pb.ChalkDim)
+            Text(Tr.f("Season {0} · top club goes up, bottom club goes down", s.season.year), color = Pb.ChalkDim)
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Text("#", Modifier.width(28.dp), color = Pb.ChalkDim)
-                Text("Club", Modifier.weight(1f), color = Pb.ChalkDim)
-                listOf("P", "GD", "Pts").forEach { Text(it, Modifier.width(40.dp), color = Pb.ChalkDim, fontFamily = Numbers) }
+                Text(Tr.t("Club"), Modifier.weight(1f), color = Pb.ChalkDim)
+                listOf("P", "GD", Tr.t("Pts")).forEach { Text(it, Modifier.width(40.dp), color = Pb.ChalkDim, fontFamily = Numbers) }
             }
         }
         itemsIndexed(rows) { i, r ->

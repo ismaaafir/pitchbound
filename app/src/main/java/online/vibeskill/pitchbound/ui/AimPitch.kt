@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -83,7 +85,7 @@ fun AimPitch(scenarioId: String, optionIndex: Int, chanceFor: (Double) -> Double
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         val chance = chanceFor(if (drag == null) 0.0 else quality)
         Text(
-            if (drag == null) "Swipe from the ball to aim" else if (quality <= -1.0) "WIDE!  ${pct(chance)}" else "CHANCE  ${pct(chance)}",
+            if (drag == null) Tr.t("Swipe from the ball to aim") else if (quality <= -1.0) Tr.f("WIDE!  {0}", pct(chance)) else Tr.f("CHANCE  {0}", pct(chance)),
             fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 22.sp,
             color = if (drag == null) Pb.ChalkDim else oddsColor(chance), textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().testTag("aim_chance"),

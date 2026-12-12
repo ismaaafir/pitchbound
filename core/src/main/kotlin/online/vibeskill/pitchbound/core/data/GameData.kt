@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.core.data
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import online.vibeskill.pitchbound.core.json.*
 import online.vibeskill.pitchbound.core.model.Attr
 import online.vibeskill.pitchbound.core.model.Position
@@ -41,7 +43,7 @@ class Tuning(val raw: Map<String, Any?>) {
     val startAge = raw.int("startAge")
     val retireAge = raw.int("retireAge")
     val declineAge = raw.int("declineAge")
-    val tierNames: Map<Int, String> = raw.obj("tierNames").mapKeys { it.key.toInt() }.mapValues { it.value as String }
+    val tierNames: Map<Int, String> = raw.obj("tierNames").mapKeys { it.key.toInt() }.mapValues { Tr.t(it.value as String) }
 
     val startAttrs: Map<Position, Map<Attr, Int>> = posAttrMap(raw.obj("startAttrs")) { (it as Number).toInt() }
     val overallWeights: Map<Position, Map<Attr, Double>> = posAttrMap(raw.obj("overallWeights")) { (it as Number).toDouble() }
@@ -174,16 +176,16 @@ class GameData(
                     w.strList("roles").map { SquadRole.valueOf(it) }, w.dblOrNull("lastRatingAbove"), w.dblOrNull("lastRatingBelow"),
                     w["playedLastMatch"] as? Boolean, w.intOrNull("minTotalWeeks"), w.intOrNull("maxTotalWeeks"),
                 ),
-                speaker = e.str("speaker"), text = e.str("text"),
+                speaker = Tr.t(e.str("speaker")), text = Tr.t(e.str("text")),
                 choices = e.objList("choices").map { c ->
                     val f = c.objOrNull("effects") ?: emptyMap()
                     EventChoiceDef(
-                        c.str("id"), c.str("label"),
+                        c.str("id"), Tr.t(c.str("label")),
                         EventEffects(
                             f.intOr("morale", 0), f.intOr("reputation", 0), f.intOr("interest", 0), f.intOr("fitness", 0), f.intOr("coins", 0),
                             (f.objOrNull("attr") ?: emptyMap()).mapKeys { Attr.valueOf(it.key) }.mapValues { (it.value as Number).toInt() },
                         ),
-                        c.str("result"),
+                        Tr.t(c.str("result")),
                     )
                 },
             )
@@ -193,9 +195,9 @@ class GameData(
             val o = Json.parseObject(text)
             return KeyMomentConfig(o.dbl("base"), o.dbl("slope"), o.dbl("min"), o.dbl("max"), o.objList("scenarios").map { s ->
                 KeyScenarioDef(
-                    s.str("id"), s.strList("positions").map { Position.valueOf(it) }, s.str("text"), s.boolOr("defensive", false),
-                    s.objList("options").map { KeyOptionDef(it.str("id"), it.str("label"), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dblOr("bias", 0.0)) },
-                    s.str("goal"), s.str("miss"),
+                    s.str("id"), s.strList("positions").map { Position.valueOf(it) }, Tr.t(s.str("text")), s.boolOr("defensive", false),
+                    s.objList("options").map { KeyOptionDef(it.str("id"), Tr.t(it.str("label")), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dblOr("bias", 0.0)) },
+                    Tr.t(s.str("goal")), Tr.t(s.str("miss")),
                 )
             })
         }

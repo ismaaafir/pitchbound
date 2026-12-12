@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,7 +32,7 @@ import online.vibeskill.pitchbound.data.Connectivity
 import online.vibeskill.pitchbound.ui.screens.*
 import online.vibeskill.pitchbound.ui.theme.Pb
 
-private enum class Tab(val label: String, val glyph: String) { WEEK("Week", "⚽"), UPGRADES("Upgrades", "▲"), CAREER("Career", "★"), LEAGUE("League", "≡") }
+private enum class Tab(val label: String, val glyph: String) { WEEK(Tr.t("Week"), "⚽"), UPGRADES(Tr.t("Upgrades"), "▲"), CAREER(Tr.t("Career"), "★"), LEAGUE(Tr.t("League"), "≡") }
 
 @Composable
 fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity, agePrefs: AgePrefs) {
@@ -158,20 +160,20 @@ private fun StatusBar(vm: GameViewModel, s: GameState, rev: Int, coins: Long, ov
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.rules.clubName(p.clubId), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${e.rules.tierName(e.playerTier(s))} · ${s.season.year} · age ${p.age}", style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+                    Text(Tr.f("{0} · {1} · age {2}", e.rules.tierName(e.playerTier(s)), s.season.year, p.age), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
                 CountingNumber(overall.toLong(), MaterialTheme.typography.headlineSmall, Pb.Amber)
-                Text("OVERALL", style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
+                Text(Tr.t("OVERALL"), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
             }
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Meter("Fitness", p.fitness, Modifier.weight(1f))
-            Meter("Morale", p.morale, Modifier.weight(1f))
+            Meter(Tr.t("Fitness"), p.fitness, Modifier.weight(1f))
+            Meter(Tr.t("Morale"), p.morale, Modifier.weight(1f))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text("COINS", style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
+                Text(Tr.t("COINS"), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
                 CountingNumber(coins, MaterialTheme.typography.titleMedium, Pb.Amber)
             }
         }

@@ -1,5 +1,7 @@
 package online.vibeskill.pitchbound.ui
 
+import online.vibeskill.pitchbound.core.i18n.Tr
+
 import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
@@ -61,7 +63,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     is SaveRepository.LoadResult.Loaded -> {
                         game = result.state
                         policy.onSessionStart(SystemClock.elapsedRealtime(), firstEverSession = false)
-                        if (result.recoveredFromBackup) { Analytics.log(Analytics.SAVE_RECOVERED); messages.tryEmit("Your last move couldn't be read, so we restored the save before it.") }
+                        if (result.recoveredFromBackup) { Analytics.log(Analytics.SAVE_RECOVERED); messages.tryEmit(Tr.t("Your last move couldn't be read, so we restored the save before it.")) }
                         Analytics.log(Analytics.SESSION_START, "season" to result.state.season.number, "week" to result.state.week)
                         _ui.value = UiState(loading = false, game = game, creating = false)
                     }
@@ -153,15 +155,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             is RewardResult.Granted -> {
                 Analytics.log(Analytics.REWARDED_EARNED, "kind" to kind, "value" to r.coins)
                 messages.tryEmit(when (kind) {
-                    "rw" -> "Bonus doubled: +${r.coins} coins"
-                    "rt" -> g.lastReport?.keyMomentResult?.text ?: "Retake taken"
-                    "fit" -> "Fully fit: +${r.coins} fitness"
-                    else -> "A new club has made an offer!"
+                    "rw" -> Tr.f("Bonus doubled: +{0} coins", r.coins)
+                    "rt" -> g.lastReport?.keyMomentResult?.text ?: Tr.t("Retake taken")
+                    "fit" -> Tr.f("Fully fit: +{0} fitness", r.coins)
+                    else -> Tr.t("A new club has made an offer!")
                 })
                 publish()
             }
             RewardResult.AlreadyClaimed -> {}
-            RewardResult.NotAvailable -> messages.tryEmit("That reward is no longer available.")
+            RewardResult.NotAvailable -> messages.tryEmit(Tr.t("That reward is no longer available."))
         }
     }
 
