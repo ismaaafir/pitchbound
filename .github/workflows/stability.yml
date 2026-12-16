@@ -56,8 +56,11 @@ jobs:
       - name: The regression check catches the shipped 0.1.1 build (expected to be flagged)
         run: |
           if bash scripts/check-r8-startup.sh apks/v011.apk; then echo "::error::check did not flag 0.1.1"; exit 1; else echo "0.1.1 correctly flagged"; fi
-      - uses: actions/upload-artifact@v4
-        with: { name: apks, path: apks, retention-days: 3 }
+      - name: Publish APKs for the emulator jobs (artifact storage is full on this account)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "stability-${{ github.run_id }}" apks/current.apk apks/shipped.apk apks/v011.apk -R "$GITHUB_REPOSITORY" \
+            --title "Stability gate ${{ github.run_id }}" --notes "running..." --prerelease --target "$GITHUB_SHA"
 
   emulator:
     needs: build
@@ -73,8 +76,9 @@ jobs:
           - { mem: normal, profile: pixel_6, ram: 4096M, heap: 512M }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: apks, path: apks }
+      - name: Get APKs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: mkdir -p apks && gh release download "stability-${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -p '*.apk' -D apks
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -100,22 +104,23 @@ jobs:
             bash scripts/stability.sh shipped=apks/shipped.apk current=apks/current.apk
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "stability-api${{ matrix.api }}-${{ matrix.mem }}", path: stability-out, retention-days: 14 }
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          (cd stability-out && zip -qr ../api${{ matrix.api }}-${{ matrix.mem }}.zip .) || true
+          gh release upload "stability-${{ github.run_id }}" api${{ matrix.api }}-${{ matrix.mem }}.zip -R "$GITHUB_REPOSITORY" --clobber || true
 
   report:
     needs: emulator
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with: { pattern: "stability-*", path: all }
       - name: Publish combined report
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          mkdir -p all && gh release download "stability-${{ github.run_id }}" -R "$GITHUB_REPOSITORY" -p 'api*.zip' -D all || true
+          for z in all/*.zip; do unzip -q -o "$z" -d "all/$(basename "$z" .zip)"; done
           { echo "# Stability gate ${{ github.run_id }} (${GITHUB_SHA::7})"; echo;
             for f in all/*/api*/REPORT.md; do cat "$f"; echo; done;
             echo "## 0.1.1 launch-crash reproduction (expected to FAIL)"; for f in all/*/repro-0.1.1-REPORT.md; do grep -E "PASS|FAIL" "$f" | head -3; done; } > REPORT.md
-          (cd all && zip -qr ../stability-${{ github.run_id }}.zip .)
-          gh release create "stability-${{ github.run_id }}" stability-${{ github.run_id }}.zip REPORT.md -R "$GITHUB_REPOSITORY" \
-            --title "Stability gate ${{ github.run_id }}" --notes-file REPORT.md --prerelease --target "$GITHUB_SHA"
+          gh release upload "stability-${{ github.run_id }}" REPORT.md -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit "stability-${{ github.run_id }}" -R "$GITHUB_REPOSITORY" --notes-file REPORT.md
