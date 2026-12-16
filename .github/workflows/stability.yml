@@ -45,7 +45,7 @@ jobs:
       - name: Core tests + minified release APK
         run: ./gradlew --no-daemon :core:test :app:assembleRelease
       - name: Regression check for the 0.1.1 launch crash (R8 must keep WorkDatabase_Impl())
-        run: bash scripts/check-r8-startup.sh app/build/outputs/mapping/release/mapping.txt
+        run: bash scripts/check-r8-startup.sh app/build/outputs/apk/release/app-release.apk
       - name: Collect APKs
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -53,6 +53,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk apks/current.apk
           gh release download "${{ inputs.shipped_tag || 'v0.3.0-5' }}" -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/shipped.apk
           gh release download v0.1.1-2 -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/v011.apk
+      - name: The regression check catches the shipped 0.1.1 build (expected to be flagged)
+        run: |
+          if bash scripts/check-r8-startup.sh apks/v011.apk; then echo "::error::check did not flag 0.1.1"; exit 1; else echo "0.1.1 correctly flagged"; fi
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: apks, retention-days: 3 }
 
