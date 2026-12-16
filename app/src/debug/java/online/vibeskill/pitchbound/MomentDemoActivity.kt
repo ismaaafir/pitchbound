@@ -55,7 +55,7 @@ class MomentDemoActivity : ComponentActivity() {
                                 MomentReplay(
                                     Shot("demo:$i", spec.first, spec.second, 0.8, spec.third, spec.first == "last_ditch"),
                                     ourColor = Color(0xFF1565C0), theirColor = Color(0xFFC62828),
-                                    onDone = { i++ },
+                                    onDone = { i++ }, showSkipHint = false,
                                 )
                             }
                         }

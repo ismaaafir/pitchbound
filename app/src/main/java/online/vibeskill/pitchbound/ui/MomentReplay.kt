@@ -196,7 +196,7 @@ private fun verdict(s: Shot, p: Plan): Pair<String, Color> = when {
  * shake) or the save. Tap to skip. Follows the system animation scale (instant when animations are off).
  */
 @Composable
-fun MomentReplay(shot: Shot, ourColor: Color, theirColor: Color, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun MomentReplay(shot: Shot, ourColor: Color, theirColor: Color, onDone: () -> Unit, modifier: Modifier = Modifier, showSkipHint: Boolean = true) {
     val plan = remember(shot) { planFor(shot) }
     val t = remember(shot.key) { Animatable(0f) }
     val party = remember(shot.key) { Animatable(0f) }
@@ -247,7 +247,7 @@ fun MomentReplay(shot: Shot, ourColor: Color, theirColor: Color, onDone: () -> U
                 textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).fillMaxWidth().testTag("replay_verdict"),
             )
         }
-        Text(
+        if (showSkipHint) Text(
             Tr.t("Tap to skip"), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp,
             modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).testTag("replay_skip"),
         )
