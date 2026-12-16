@@ -1,0 +1,115 @@
+name: Stability gate (Phase 1)
+
+# Release (R8) builds on Android 8, 11, 13 and 15 emulators, each with a 2 GB and a normal RAM profile:
+# 50 cold starts, network off, ads blocked, consent declined, forced kill mid-match, monkey.
+# Also reproduces the 0.1.1 launch crash from the shipped APK (expected to crash) as the regression baseline.
+on:
+  workflow_dispatch:
+    inputs:
+      shipped_tag:
+        description: Shipped release to test next to this commit
+        default: v0.3.0-5
+        type: string
+      cold_starts:
+        description: Cold starts per build
+        default: "50"
+        type: string
+
+concurrency:
+  group: stability-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Throwaway signing key (test builds only)
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/t.jks" -storepass testpass -keypass testpass \
+            -alias t -keyalg RSA -keysize 2048 -validity 30 -dname "CN=stability" -noprompt
+          echo "PITCHBOUND_KEYSTORE=$RUNNER_TEMP/t.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASS=testpass" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYALIAS_NAME=t" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYALIAS_PASS=testpass" >> "$GITHUB_ENV"
+      - name: Core tests + minified release APK
+        run: ./gradlew --no-daemon :core:test :app:assembleRelease
+      - name: Regression check for the 0.1.1 launch crash (R8 must keep WorkDatabase_Impl())
+        run: bash scripts/check-r8-startup.sh app/build/outputs/mapping/release/mapping.txt
+      - name: Collect APKs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p apks
+          cp app/build/outputs/apk/release/app-release.apk apks/current.apk
+          gh release download "${{ inputs.shipped_tag }}" -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/shipped.apk
+          gh release download v0.1.1-2 -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/v011.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: apks, retention-days: 3 }
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 33, 35]
+        mem: [low, normal]
+        include:
+          - { mem: low, profile: pixel_3a, ram: 2048M, heap: 192M }
+          - { mem: normal, profile: pixel_6, ram: 4096M, heap: 512M }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the gate
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          COLD_STARTS: ${{ inputs.cold_starts }}
+          RAM_LABEL: ${{ matrix.mem }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram }}
+          heap-size: ${{ matrix.heap }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: |
+            COLD_STARTS=5 bash scripts/stability.sh repro-0.1.1=apks/v011.apk > /dev/null 2>&1 || true
+            mv stability-out/api*-${{ matrix.mem }}/REPORT.md stability-out/repro-0.1.1-REPORT.md 2>/dev/null || true
+            bash scripts/stability.sh shipped=apks/shipped.apk current=apks/current.apk
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "stability-api${{ matrix.api }}-${{ matrix.mem }}", path: stability-out, retention-days: 14 }
+
+  report:
+    needs: emulator
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "stability-*", path: all }
+      - name: Publish combined report
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          { echo "# Stability gate ${{ github.run_id }} (${GITHUB_SHA::7})"; echo;
+            for f in all/*/api*/REPORT.md; do cat "$f"; echo; done;
+            echo "## 0.1.1 launch-crash reproduction (expected to FAIL)"; for f in all/*/repro-0.1.1-REPORT.md; do grep -E "PASS|FAIL" "$f" | head -3; done; } > REPORT.md
+          (cd all && zip -qr ../stability-${{ github.run_id }}.zip .)
+          gh release create "stability-${{ github.run_id }}" stability-${{ github.run_id }}.zip REPORT.md -R "$GITHUB_REPOSITORY" \
+            --title "Stability gate ${{ github.run_id }}" --notes-file REPORT.md --prerelease --target "$GITHUB_SHA"
