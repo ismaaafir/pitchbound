@@ -103,7 +103,7 @@ private fun planFor(s: Shot): Plan {
         // Their striker runs at our goal; we come across to stop him.
         val att = Track(Offset(0.52f, 0.80f), Offset(0.50f, 0.46f), if (s.scored) Offset(0.56f, 0.40f) else Offset(0.60f, 0.22f))
         val me = Track(Offset(0.26f, 0.38f), Offset(0.45f, 0.47f), if (s.scored) Offset(0.50f, 0.50f) else Offset(0.44f, 0.50f))
-        val end = if (s.scored) Offset(0.08f, 0.62f) else Offset(0.465f, 0.012f)
+        val end = if (s.scored) Offset(0.08f, 0.62f) else Offset(0.465f, -0.012f)
         return Plan(
             ball0 = Offset(0.52f, 0.77f), strike = if (s.scored) Offset(0.48f, 0.47f) else Offset(0.60f, 0.24f), end = end,
             curve = 0f, loft = 0f, shooter = me,
@@ -123,7 +123,7 @@ private fun planFor(s: Shot): Plan {
         else -> MissKind.SAVE
     }
     val wideX = if (zone <= 0.5f) GOAL_L - 0.05f else GOAL_R + 0.05f
-    val endInGoal = Offset(inGoalX, 0.008f)
+    val endInGoal = Offset(inGoalX, -0.012f)
     val keeperDive = when (miss) {
         null -> -diveSideToBall * (if (rnd.nextFloat() < 0.75f) 1f else 0.4f)  // wrong way, or too late
         MissKind.SAVE -> diveSideToBall
@@ -230,7 +230,7 @@ fun MomentReplay(shot: Shot, ourColor: Color, theirColor: Color, onDone: () -> U
             val pv = party.value
             // camera: push in toward the goal while the ball flies, shake on a goal
             val zoom = 1f + 0.55f * ease(seg(tv, 0.25f, 0.72f))
-            val focus = Offset(size.width * 0.5f, size.height * (if (plan.defensive) 0.30f else 0.10f))
+            val focus = Offset(size.width * 0.5f, size.height * (SHIFT + if (plan.defensive) 0.28f else 0.06f))
             val shake = if (shot.scored && !shot.defensive && pv > 0f && pv < 0.35f) (1f - pv / 0.35f) * size.width * 0.012f else 0f
             val sx = shake * sin(pv * 90f); val sy = shake * cos(pv * 70f)
             translate(sx, sy) {
@@ -254,12 +254,27 @@ fun MomentReplay(shot: Shot, ourColor: Color, theirColor: Color, onDone: () -> U
     }
 }
 
+private const val SHIFT = 0.12f   // scene offset (height fraction) so the net and the crowd stay in frame
+
 private fun DrawScope.drawScene(s: Shot, p: Plan, t: Float, party: Float, ours: Color, theirs: Color) {
+    translate(0f, size.height * SHIFT) { drawSceneShifted(s, p, t, party, ours, theirs) }
+}
+
+private fun DrawScope.drawSceneShifted(s: Shot, p: Plan, t: Float, party: Float, ours: Color, theirs: Color) {
     val w = size.width; val h = size.height
     fun px(o: Offset) = Offset(o.x * w, o.y * h)
 
-    // grass and markings (goal at the top)
+    // crowd behind the goal, then grass and markings (goal at the top)
+    drawRect(Color(0xFF0B1410), Offset(0f, -h * SHIFT), Size(w, h * SHIFT))
+    val crowd = Random(7)
+    val cheer = if (s.scored && !s.defensive && t >= ARRIVE_T) sin(party * 40f) * h * 0.004f else 0f
+    for (i in 0 until 260) {
+        val cx = crowd.nextFloat() * w; val cy = -h * SHIFT + crowd.nextFloat() * h * (SHIFT - 0.035f)
+        val col = when (crowd.nextInt(4)) { 0 -> ours; 1 -> Color(0xFFDDDDDD); 2 -> Color(0xFF3A4A40); else -> ours.copy(alpha = 0.6f) }
+        drawCircle(col.copy(alpha = 0.75f), w * 0.0065f, Offset(cx, cy + if (i % 2 == 0) cheer else -cheer))
+    }
     for (i in 0 until 10) drawRect(if (i % 2 == 0) Pb.GrassA else Pb.GrassB, Offset(0f, h * i / 10), Size(w, h / 10 + 1))
+    drawRect(Pb.GrassB, Offset(0f, -h * 0.035f), Size(w, h * 0.035f))
     val line = Color.White.copy(alpha = 0.8f); val sw = w * 0.005f
     drawLine(line, Offset(0f, h * GOAL_Y), Offset(w, h * GOAL_Y), sw)
     drawRect(line, Offset(w * 0.2f, h * GOAL_Y), Size(w * 0.6f, h * 0.36f), style = Stroke(sw))
@@ -269,7 +284,7 @@ private fun DrawScope.drawScene(s: Shot, p: Plan, t: Float, party: Float, ours: 
     drawCircle(line.copy(alpha = 0.5f), w * 0.04f, Offset(w, 0f), style = Stroke(sw)) // corner arc
 
     // net with a ripple where the ball hits it
-    val netTop = 0f; val netBottom = h * GOAL_Y
+    val netTop = -h * 0.03f; val netBottom = h * GOAL_Y
     val hit = if (s.scored && !s.defensive) px(p.end) else if (s.defensive && !s.scored) px(p.end) else null
     val rippleAge = if (hit != null && t >= ARRIVE_T) ((t - ARRIVE_T) / (1f - ARRIVE_T) * 0.5f + party * 0.5f) else -1f
     drawRect(Color.White.copy(alpha = 0.10f), Offset(w * GOAL_L, netTop), Size(w * (GOAL_R - GOAL_L), netBottom - netTop))
@@ -293,8 +308,9 @@ private fun DrawScope.drawScene(s: Shot, p: Plan, t: Float, party: Float, ours: 
         val y = netTop + (netBottom - netTop) * j / 4
         drawLine(Color.White.copy(alpha = 0.35f), Offset(w * GOAL_L, y), Offset(w * GOAL_R, y), w * 0.0025f)
     }
-    drawLine(Color.White, Offset(w * GOAL_L, 0f), Offset(w * GOAL_L, netBottom), w * 0.008f)
-    drawLine(Color.White, Offset(w * GOAL_R, 0f), Offset(w * GOAL_R, netBottom), w * 0.008f)
+    drawLine(Color.White, Offset(w * GOAL_L, netTop), Offset(w * GOAL_L, netBottom), w * 0.008f)
+    drawLine(Color.White, Offset(w * GOAL_R, netTop), Offset(w * GOAL_R, netBottom), w * 0.008f)
+    drawLine(Color.White.copy(alpha = 0.6f), Offset(w * GOAL_L, netTop), Offset(w * GOAL_R, netTop), w * 0.004f)
 
     // the ball's flight
     val flightT = seg(t, KICK_T, ARRIVE_T)

@@ -24,8 +24,8 @@ for loc in ${LOCALES:-en-GB}; do
     sleep 9
     adb shell am start -f 0x10008000 -n $ACT --es only $which > /dev/null   # second start: warm process, fresh activity
     sleep 0.6
-    for n in 01 02 03 04 05 06 07 08 09 10 11 12; do
-      adb exec-out screencap -p > /tmp/s.png && convert /tmp/s.png -quality 90 $OUT/stills/$loc-$which-$n.jpg
+    for n in 01 02 03 04 05 06 07 08 09 10; do
+      adb exec-out screencap -p > $OUT/stills/$loc-$which-$n.png
       sleep 0.15
     done
   done
