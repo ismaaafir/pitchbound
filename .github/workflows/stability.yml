@@ -4,6 +4,9 @@ name: Stability gate (Phase 1)
 # 50 cold starts, network off, ads blocked, consent declined, forced kill mid-match, monkey.
 # Also reproduces the 0.1.1 launch crash from the shipped APK (expected to crash) as the regression baseline.
 on:
+  push:
+    branches: ['relaunch/**']
+    paths: ['.github/workflows/stability.yml', 'scripts/stability.sh', 'scripts/check-r8-startup.sh', 'app/**', 'core/**']
   workflow_dispatch:
     inputs:
       shipped_tag:
@@ -48,7 +51,7 @@ jobs:
         run: |
           mkdir -p apks
           cp app/build/outputs/apk/release/app-release.apk apks/current.apk
-          gh release download "${{ inputs.shipped_tag }}" -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/shipped.apk
+          gh release download "${{ inputs.shipped_tag || 'v0.3.0-5' }}" -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/shipped.apk
           gh release download v0.1.1-2 -R "$GITHUB_REPOSITORY" -p '*TEST-phone-install.apk' -O apks/v011.apk
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: apks, retention-days: 3 }
@@ -77,7 +80,7 @@ jobs:
       - name: Run the gate
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          COLD_STARTS: ${{ inputs.cold_starts }}
+          COLD_STARTS: ${{ inputs.cold_starts || '50' }}
           RAM_LABEL: ${{ matrix.mem }}
         with:
           api-level: ${{ matrix.api }}
