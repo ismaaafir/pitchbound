@@ -1,0 +1,48 @@
+name: Store screenshots per language
+
+on:
+  push:
+    branches: ['relaunch/**']
+    paths: ['.github/workflows/store-shots.yml', 'scripts/store-shots.sh']
+  workflow_dispatch:
+    inputs:
+      locales:
+        description: Space-separated locales
+        default: "en-GB en-US pt-BR es-419 tr-TR id-ID fr-FR it-IT de-DE vi-VN"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { LOCALES: "${{ inputs.locales || 'en-GB en-US pt-BR es-419 tr-TR id-ID fr-FR it-IT de-DE vi-VN' }}" }
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/store-shots.sh
+      - name: Publish
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          (cd store-out && zip -qr ../store-shots-${{ github.run_id }}.zip .) || true
+          gh release create "store-shots-${{ github.run_id }}" store-shots-${{ github.run_id }}.zip -R "$GITHUB_REPOSITORY" \
+            --title "Store screenshots ${{ github.run_id }}" --notes "In-game screens per listing language" --prerelease --target "$GITHUB_SHA" || true
