@@ -344,8 +344,8 @@ private fun DrawScope.drawScene(s: Shot, p: Plan, t: Float, party: Float, ours: 
 
     // ball last, with a shadow that drifts away as it rises
     val bp = px(ballPos)
-    val r = w * 0.016f * (1f + 0.7f * height)
-    drawCircle(Color.Black.copy(alpha = 0.3f * (1f - height * 0.5f)), w * 0.016f, bp + Offset(w * 0.02f * height + w * 0.004f, h * 0.03f * height + w * 0.006f))
+    val r = w * 0.019f * (1f + 0.7f * height)
+    drawCircle(Color.Black.copy(alpha = 0.3f * (1f - height * 0.5f)), w * 0.019f, bp + Offset(w * 0.02f * height + w * 0.004f, h * 0.03f * height + w * 0.006f))
     drawCircle(Color.White, r, bp)
     drawCircle(Color.Black, r * 0.38f, bp)
 
@@ -363,7 +363,7 @@ private fun facing(prev: Offset, now: Offset, default: Float): Float {
 
 /** A top-down player: shoulders, head, legs moving with [run]. Facing 0 = toward the top goal. */
 private fun DrawScope.player(c: Offset, color: Color, facingDeg: Float, run: Float, scale: Float = 1f, slide: Float = 0f, highlight: Boolean = false) {
-    val u = size.width * 0.011f * scale
+    val u = size.width * 0.015f * scale
     drawOval(Color.Black.copy(alpha = 0.28f), c + Offset(-2.4f * u + u * 0.6f, -1.3f * u + u * 0.9f), Size(4.8f * u, 2.8f * u))
     if (highlight) drawCircle(Pb.Amber.copy(alpha = 0.35f), 4.2f * u, c, style = Stroke(u * 0.5f))
     rotate(facingDeg, c) {
@@ -379,7 +379,7 @@ private fun DrawScope.player(c: Offset, color: Color, facingDeg: Float, run: Flo
 
 /** The keeper: arms out, stretched sideways while diving ([dive] -1..1). */
 private fun DrawScope.keeper(c: Offset, color: Color, dive: Float) {
-    val u = size.width * 0.011f
+    val u = size.width * 0.015f
     val shift = Offset(dive * 2.2f * u, 0f)
     drawOval(Color.Black.copy(alpha = 0.25f), c + Offset(-2.6f * u, -1f * u + u), Size(5.2f * u, 2.6f * u))
     rotate(dive * 70f, c + shift) {

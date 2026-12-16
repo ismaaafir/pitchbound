@@ -6,6 +6,6 @@
             android:name=".MomentDemoActivity"
             android:exported="true"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.Pitchbound.Splash" />
+            android:theme="@style/Theme.Pitchbound" />
     </application>
 </manifest>
