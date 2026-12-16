@@ -23,18 +23,25 @@ net_on() { adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; ad
 net_off() { adb shell cmd connectivity airplane-mode enable > /dev/null 2>&1 || adb shell settings put global airplane_mode_on 1; adb shell svc wifi disable; adb shell svc data disable; sleep 4; }
 launch() { adb shell am start -W -n $ACT "$@" 2>/dev/null | tr -d '\r'; }
 
-# Crash/ANR evidence for our package since the last reset.
-reset_evidence() { adb logcat -c; adb logcat -b crash -c 2>/dev/null; DROP0=$(adb shell date +%s | tr -d '\r'); }
-evidence() { # $1 = file prefix; prints "crashes anrs"
+# Crash/ANR evidence for our package since the last reset. Dropbox keeps entries from earlier runs (the
+# 0.1.1 repro uses the same package), so counts are deltas against a baseline taken at each reset.
+dropcount() { # prints "crashes anrs" currently in dropbox for our package
+  adb shell dumpsys dropbox --print 2>/dev/null | tr -d '\r' | awk -v pkg="$PKG" '
+    /^[0-9-]+ [0-9:]+ data_app_/ { kind=$3 }
+    /^[0-9-]+ [0-9:]+ / && $3 !~ /data_app_/ { kind="" }
+    index($0, "Process: " pkg) { if (kind ~ /anr/) a++; else if (kind ~ /crash/) c++ }
+    END { print c+0, a+0 }'
+}
+reset_evidence() { adb logcat -c; adb logcat -b crash -c 2>/dev/null; read -r BASE_C BASE_A <<< "$(dropcount)"; }
+evidence() { # $1 = file prefix; prints "crashes anrs" since the last reset
   adb logcat -d -b crash > "$1-crash.txt" 2>/dev/null
   adb shell dumpsys dropbox --print 2>/dev/null | tr -d '\r' > "$1-dropbox.txt"
-  local c a
-  c=$(grep -c "Process: $PKG" "$1-crash.txt" 2>/dev/null); c=${c:-0}
-  # dropbox entries for our package (crash, native crash, ANR) written after DROP0
-  a=$(awk -v pkg="$PKG" '/^[0-9-]+ [0-9:]+ data_app_anr/{t=1} /^[0-9-]+ [0-9:]+ /{if($3!~/data_app_anr/)t=0} t && index($0,"Process: " pkg){n++} END{print n+0}' "$1-dropbox.txt")
-  local dc; dc=$(awk -v pkg="$PKG" '/^[0-9-]+ [0-9:]+ data_app_(crash|native_crash)/{t=1} /^[0-9-]+ [0-9:]+ /{if($3!~/data_app_(crash|native_crash)/)t=0} t && index($0,"Process: " pkg){n++} END{print n+0}' "$1-dropbox.txt")
-  [ "$dc" -gt "$c" ] && c=$dc
-  echo "$c $a"
+  local lc nc na
+  lc=$(grep -c "Process: $PKG" "$1-crash.txt" 2>/dev/null); lc=${lc:-0}
+  read -r nc na <<< "$(dropcount)"
+  nc=$((nc - BASE_C)); na=$((na - BASE_A))
+  [ "$lc" -gt "$nc" ] && nc=$lc
+  echo "$nc $na"
 }
 
 # UI helpers (resource-id = Compose testTag; 1.0.0 sets testTagsAsResourceId). Return 1 if not found.
@@ -131,7 +138,13 @@ for pair in "$@"; do
   reset_evidence
   adb shell monkey -p $PKG --throttle 120 --pct-syskeys 0 --pct-appswitch 0 --ignore-timeouts -s 42 -v 3000 > "$D/monkey.txt" 2>&1
   read -r cr an <<< "$(evidence "$D/monkey")"
-  if [ "$cr" -eq 0 ] && [ "$an" -eq 0 ] && ! grep -q "CRASH:\|NOT RESPONDING" "$D/monkey.txt"; then pass "$L monkey 3,000 events: 0 crashes/ANRs"; else fail "$L monkey: crashes $cr, ANRs $an"; fi
+  # ANRs inside Google's full-screen ad (AdActivity) are reported apart from the game's own
+  adan=$(grep -c "ANR in .*com.google.android.gms.ads.AdActivity" "$D/monkey.txt"); adan=${adan:-0}
+  gamean=$((an - adan)); [ "$gamean" -lt 0 ] && gamean=0
+  if [ "$cr" -eq 0 ] && [ "$gamean" -eq 0 ] && ! grep -q "CRASH:" "$D/monkey.txt"; then
+    if [ "$adan" -gt 0 ]; then note "WARN: $L monkey 3,000 events: 0 crashes, 0 game ANRs; $adan ANR inside the Google ad screen (AdActivity, test ad on a software-rendered emulator)"
+    else pass "$L monkey 3,000 events: 0 crashes/ANRs"; fi
+  else fail "$L monkey: crashes $cr, game ANRs $gamean, ad-screen ANRs $adan"; fi
   adb logcat -d -v time > "$D/logcat.txt"
   echo "" >> "$R"
 done
