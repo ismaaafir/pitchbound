@@ -75,6 +75,7 @@ object SaveCodec {
         },
         "peakOverall" to s.peakOverall,
         "tutorialStep" to s.tutorialStep,
+        "firstMomentPending" to s.firstMomentPending,
     )
 
     private fun player(p: Player) = linkedMapOf(
@@ -166,6 +167,7 @@ object SaveCodec {
         }
         s.peakOverall = m.intOr("peakOverall", 0)
         s.tutorialStep = m.intOr("tutorialStep", 3)
+        s.firstMomentPending = m.boolOr("firstMomentPending", false)
         validate(s)
         return s
     }

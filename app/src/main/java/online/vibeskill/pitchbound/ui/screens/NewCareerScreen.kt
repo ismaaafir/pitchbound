@@ -39,9 +39,10 @@ fun NewCareerScreen(
     onCancel: (() -> Unit)?,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var position by rememberSaveable { mutableStateOf(Position.STRIKER) }
     val seed = rememberSaveable { System.nanoTime() xor 0x9E3779B97F4A7C15uL.toLong() }
+    // Pre-filled with an invented name so the career starts in one tap; the player can type their own.
+    var name by rememberSaveable { mutableStateOf(suggestedName(seed)) }
+    var position by rememberSaveable { mutableStateOf(Position.STRIKER) }
     val clubs = remember(seed) { engine.startingClubs(seed) }
     var club by rememberSaveable { mutableStateOf(clubs.first()) }
     val rules = engine.rules
@@ -52,28 +53,39 @@ fun NewCareerScreen(
     }, label = "step") { st ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (st == 0) {
-                HeroArt(height = 320.dp)
-                Column(Modifier.padding(horizontal = 20.dp).offset(y = (-56).dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                HeroArt(height = 210.dp)
+                Column(Modifier.padding(horizontal = 20.dp).offset(y = (-40).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel(Tr.t("Pitchbound · Football career"), color = Pb.Amber)
-                    Text(if (hasPrevious) Tr.t("A new kid.\nA new dream.") else Tr.f("You're {0}.\nThe dream starts now.", t.startAge), style = MaterialTheme.typography.displayMedium)
-                    Text(Tr.t("Train every week, take the decisive shot, win promotions and earn your big transfer. Every choice shows its price before you commit."),
-                        style = MaterialTheme.typography.bodyLarge, color = Pb.ChalkDim)
+                    Text(if (hasPrevious) Tr.t("A new kid.\nA new dream.") else Tr.f("You're {0}.\nThe dream starts now.", t.startAge), style = MaterialTheme.typography.headlineLarge)
                     if (damagedSave != null) Tip(Tr.f("Your previous save could not be read ({0}). A copy was kept; starting fresh.", damagedSave))
                     OutlinedTextField(
                         value = name, onValueChange = { name = it.take(24) }, singleLine = true,
                         label = { Text(Tr.t("Your player's name")) }, modifier = Modifier.fillMaxWidth().testTag("name"),
                     )
-                    SectionLabel(Tr.t("Position"))
-                    for (p in Position.entries) {
-                        ChoiceRow(p.label, positionBlurb.getValue(p), highlight = p == position, tag = "pos_${p.name}", badge = p.short,
-                            badgeColor = if (p == position) Pb.Amber else Pb.ChalkDim) { position = p }
+                    // compact 2 x 2 position picker, so the start button stays on screen
+                    for (row in Position.entries.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for (p in row) {
+                            val sel = p == position
+                            OutlinedButton(
+                                onClick = { position = p },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("pos_${p.name}"),
+                                border = androidx.compose.foundation.BorderStroke(if (sel) 2.dp else 1.dp, if (sel) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.4f)),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (sel) Pb.Amber.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent),
+                            ) { Text(p.label, color = if (sel) Pb.Amber else Pb.Chalk, fontWeight = FontWeight.Bold) }
+                        }
                     }
-                    PrimaryButton(Tr.t("Choose your first club"), enabled = name.isNotBlank(), tag = "to_clubs") { step = 1 }
+                    Text(positionBlurb.getValue(position), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+                    PrimaryButton(Tr.t("Start my career"), enabled = name.isNotBlank(), tag = "start_career") {
+                        onCreate(name.trim(), position, engine.quickStartClub(seed), seed)
+                    }
+                    TextButton(onClick = { step = 1 }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("to_clubs")) {
+                        Text(Tr.t("Or choose your first club"), color = Pb.ChalkDim)
+                    }
                     if (onCancel != null) TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(Tr.t("Back to my career")) }
                 }
             } else {
                 Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    SectionLabel(Tr.t("Step 2 of 2"), color = Pb.Amber)
+                    SectionLabel(Tr.t("Your first club"), color = Pb.Amber)
                     Text(Tr.t("Three clubs want you."), style = MaterialTheme.typography.displaySmall)
                     Text(Tr.f("All play in {0}. A weaker squad means more minutes; a stronger one pushes you harder.", rules.tierName(engine.data.bottomTier)),
                         style = MaterialTheme.typography.bodyLarge, color = Pb.ChalkDim)
@@ -117,4 +129,13 @@ fun AgeScreen(onConfirm: (Int) -> Unit) {
         }
         PrimaryButton(Tr.t("Continue"), enabled = year != null, tag = "age_continue") { year?.let(onConfirm) }
     }
+}
+
+private val FIRST = listOf("Leo", "Kai", "Mateo", "Ari", "Noah", "Rafa", "Emre", "Dani", "Luca", "Theo", "Yusuf", "Bruno", "Iker", "Sami", "Adi", "Nico", "Tomas", "Elias", "Joel", "Malik")
+private val LAST = listOf("Marin", "Okoro", "Vale", "Kaya", "Duarte", "Brandt", "Mensah", "Novak", "Arden", "Quinto", "Halden", "Torvik", "Sauro", "Bekele", "Lindqvist", "Carvel", "Ostrom", "Pereda", "Tanaka", "Wolde")
+
+/** An invented player name (no real footballer), different for each new career. */
+private fun suggestedName(seed: Long): String {
+    val r = java.util.Random(seed)
+    return FIRST[r.nextInt(FIRST.size)] + " " + LAST[r.nextInt(LAST.size)]
 }

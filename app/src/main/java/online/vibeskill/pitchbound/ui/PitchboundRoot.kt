@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +36,7 @@ import online.vibeskill.pitchbound.ui.theme.Pb
 
 private enum class Tab(val label: String, val glyph: String) { WEEK(Tr.t("Week"), "⚽"), UPGRADES(Tr.t("Upgrades"), "▲"), CAREER(Tr.t("Career"), "★"), LEAGUE(Tr.t("League"), "≡") }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity, agePrefs: AgePrefs) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -50,12 +53,15 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
         }
     }
     val onlineNow by rememberUpdatedState(online)
-    // In-app review: once ever, right after a goal or a promotion (never after a loss or an ad).
+    // In-app review (Play API): only after a positive beat, from day 2 on, never right after an ad, no pre-prompt, no reward.
+    val reviewGate = remember { ReviewGate(activity) }
     LaunchedEffect(Unit) {
-        val prefs = activity.getSharedPreferences("pb_review", android.content.Context.MODE_PRIVATE)
         vm.reviewRequests.collect {
-            if (prefs.getBoolean("asked", false) || !onlineNow) return@collect
-            prefs.edit().putBoolean("asked", true).apply()
+            val now = android.os.SystemClock.elapsedRealtime()
+            val why = reviewGate.blockReason(System.currentTimeMillis(), now, vm.lastAdAtMs, onlineNow)
+            if (why != null) { Analytics.log(Analytics.REVIEW_SKIPPED, "why" to why); return@collect }
+            kotlinx.coroutines.delay(1_500) // let the goal / promotion screen land first
+            reviewGate.markAsked(System.currentTimeMillis())
             Analytics.log(Analytics.REVIEW_PROMPT)
             runCatching {
                 val mgr = com.google.android.play.core.review.ReviewManagerFactory.create(activity)
@@ -63,6 +69,8 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
             }
         }
     }
+    val wantInterstitial by vm.interstitialWanted.collectAsStateWithLifecycle()
+    LaunchedEffect(wantInterstitial) { ads.setInterstitialWanted(wantInterstitial) }
     // Offline play (0.2.0): the game never blocks on the network. Ads simply aren't offered while offline,
     // and the ad SDK is (re)started as soon as a connection is back.
     LaunchedEffect(online) {
@@ -72,7 +80,7 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
     // (max rating T, not child-directed); personalised ads only with consent (UMP).
     LaunchedEffect(Unit) { ads.start(activity, AgePrefs.Group.ADULT) }
 
-    Surface(Modifier.fillMaxSize(), color = Pb.Night) {
+    Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = Pb.Night) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 when {
@@ -102,8 +110,12 @@ private fun Game(
     LaunchedEffect(s.phase, s.week) { weekList.scrollToItem(0) }
     // big moments always bring you back to the week view
     LaunchedEffect(s.phase) { if (s.phase in setOf(Phase.KEY_MOMENT, Phase.EVENT, Phase.SEASON_END, Phase.RETIRED)) tab = Tab.WEEK }
+    val replay by vm.replay.collectAsStateWithLifecycle()
     val cb = WeekCallbacks(
         act = vm::act,
+        takeKeyMoment = vm::takeKeyMoment,
+        replay = replay,
+        replayShown = vm::replayShown,
         rewardedReady = rewardedReady,
         watchRewarded = { token ->
             Analytics.log(Analytics.REWARDED_STARTED)

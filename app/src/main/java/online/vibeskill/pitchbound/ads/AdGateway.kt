@@ -33,6 +33,14 @@ interface AdGateway {
 
     /** Called when a validated connection appears (game start included). Retries consent/init and preloads. */
     fun onNetworkAvailable(activity: Activity) {}
+
+    /** Pacing hint from the game: keep an interstitial loaded only while one could still be shown this session. */
+    fun setInterstitialWanted(wanted: Boolean) {}
+
+    /** Store/CI testing only: ask UMP for the EEA consent form (honoured on test devices such as emulators). */
+    var consentTestEea: Boolean
+        get() = false
+        set(_) {}
 }
 
 /** For tests and screenshot builds: no ads, nothing ever blocks. */

@@ -46,6 +46,16 @@ class InterstitialPolicy(
         return true
     }
 
+    /**
+     * Whether an interstitial is worth keeping loaded right now. Loading one that can never be shown in
+     * this session (cap reached, or a new player's first minutes) only lowers the show rate.
+     */
+    fun mayLoad(nowMs: Long): Boolean {
+        if (shownThisSession >= maxPerSession) return false
+        firstSessionStartMs?.let { if (nowMs - it < (firstSessionGraceSeconds - 30).coerceAtLeast(0) * 1000L) return false }
+        return true
+    }
+
     /** The app reports that an interstitial actually appeared. */
     fun onInterstitialShown(nowMs: Long) {
         weeksSinceLast = 0

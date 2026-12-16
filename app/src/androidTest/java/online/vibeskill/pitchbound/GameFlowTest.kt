@@ -77,16 +77,22 @@ class GameFlowTest {
     /** Plays one week through the UI. Returns the phase reached afterwards. */
     private fun playWeek(takeShots: Boolean): Phase {
         val week0 = game().totalWeeks
-        waitPhase(Phase.TRAINING)
-        val p = game().player
-        click(if (p.fitness < 50) "rest" else "train_" + (if (p.position == Position.DEFENDER) "DEFENDING" else "SHOOTING"))
-        waitPhase(Phase.PRE_MATCH); click("kickoff")
+        waitPhase(Phase.TRAINING, Phase.PRE_MATCH)
+        if (phase() == Phase.TRAINING) {
+            val p = game().player
+            click(if (p.fitness < 50) "rest" else "train_" + (if (p.position == Position.DEFENDER) "DEFENDING" else "SHOOTING"))
+            waitPhase(Phase.PRE_MATCH)
+        }
+        val firstMatch = game().totalWeeks == 0 && game().season.number == 1
+        click("kickoff")
         waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
+        if (firstMatch) assertEquals("the first match always has a key moment", Phase.KEY_MOMENT, phase())
         if (phase() == Phase.KEY_MOMENT) {
             if (takeShots) shot("x02-key-moment-season1")
             takeKm(game().lastReport!!.keyMoment!!.options.first().id)
         }
         waitPhase(Phase.POST_MATCH)
+        rule.waitUntil(15_000) { exists("continue") } // the animated replay plays first
         if (takeShots) shot("x03-match-result-season1")
         click("continue")
         waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.RETIRED)
@@ -109,12 +115,12 @@ class GameFlowTest {
         passAgeGate()
         if (shotSet != null) shot("10-welcome")
 
-        rule.onNodeWithTag("name").performScrollTo().performTextInput("Sam Okafor")
+        // 1.0.0 quick start: name (pre-filled, replaced here), position, one tap -> straight to matchday
+        rule.onNodeWithTag("name").performScrollTo().performTextReplacement("Sam Okafor")
         click("pos_STRIKER")
-        click("to_clubs")
-        click("sign")
-        waitPhase(Phase.TRAINING)
-        if (shotSet != null) shot("00-training")
+        click("start_career")
+        waitPhase(Phase.PRE_MATCH)
+        assertTrue("first match guarantees a key moment", game().firstMomentPending)
 
         // first week: must reach a match result and the forced onboarding event
         var phase = playWeek(takeShots = true)
@@ -167,8 +173,8 @@ class GameFlowTest {
         rule.waitUntil(15_000) { !vm().ui.value.loading }
         passAgeGate()
         if (vm().ui.value.game == null || vm().ui.value.creating) {
-            rule.onNodeWithTag("name").performScrollTo().performTextInput("Sam Okafor")
-            click("pos_STRIKER"); click("to_clubs"); click("sign"); waitPhase(Phase.TRAINING)
+            rule.onNodeWithTag("name").performScrollTo().performTextReplacement("Sam Okafor")
+            click("pos_STRIKER"); click("to_clubs"); click("sign"); waitPhase(Phase.PRE_MATCH)
         }
         // advance with a sensible player strategy until age 23 (about 6 seasons): real game actions, applied
         // straight to the engine so no snackbars pile up, then published once
@@ -201,7 +207,7 @@ class GameFlowTest {
             when (phase()) {
                 Phase.PRE_MATCH -> click("kickoff")
                 Phase.KEY_MOMENT -> takeKm(game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
-                Phase.POST_MATCH -> click("continue")
+                Phase.POST_MATCH -> { rule.waitUntil(15_000) { exists("continue") }; click("continue") }
                 Phase.EVENT -> click("event_0")
                 Phase.EVENT_OUTCOME -> click("next_week")
                 Phase.SEASON_END -> click("offer_0")
@@ -223,6 +229,7 @@ class GameFlowTest {
                 if (exists("km_shoot")) { if (!gotAim) { shot("02b-aim"); gotAim = true }; click("km_shoot") }
             }
             waitPhase(Phase.POST_MATCH)
+            rule.waitUntil(15_000) { exists("continue") }
             val r = game().lastReport!!
             if (!gotWin && r.played && r.goalsFor > r.goalsAgainst && r.goals > 0) { shot("03-match-result"); gotWin = true }
             click("continue")

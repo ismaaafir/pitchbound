@@ -48,6 +48,7 @@ private fun ballFor(scenarioId: String) = when (scenarioId) {
     "edge_of_box" -> Offset(0.46f, 0.52f)
     "free_kick" -> Offset(0.5f, 0.72f)
     "corner_header" -> Offset(0.68f, 0.20f)
+    "penalty" -> Offset(0.5f, 0.30f)
     else -> Offset(0.5f, 0.62f)
 }
 
@@ -63,7 +64,7 @@ private fun DrawScope.pitchBackground(scenarioId: String) {
     drawRect(Color.White.copy(alpha = 0.12f), Offset(w * GOAL_L, 0f), Size(w * (GOAL_R - GOAL_L), h * GOAL_Y))
     drawRect(Color.White, Offset(w * GOAL_L, 0f), Size(w * (GOAL_R - GOAL_L), h * GOAL_Y), style = Stroke(sw * 1.6f))
     val opp = Color(0xFFFF6B5B)
-    drawCircle(opp, w * 0.022f, Offset(w * 0.5f, h * (if (scenarioId == "one_on_one") 0.38f else 0.10f)))
+    drawCircle(Color(0xFFF2D43B), w * 0.022f, Offset(w * 0.5f, h * (if (scenarioId == "one_on_one") 0.38f else 0.08f)))
     if (scenarioId == "free_kick") for (i in 0..3) drawCircle(opp, w * 0.02f, Offset(w * (0.41f + i * 0.06f), h * 0.52f))
     if (scenarioId == "edge_of_box") { drawCircle(opp, w * 0.02f, Offset(w * 0.38f, h * 0.44f)); drawCircle(opp, w * 0.02f, Offset(w * 0.56f, h * 0.46f)) }
 }
@@ -111,11 +112,8 @@ fun AimPitch(scenarioId: String, optionIndex: Int, chanceFor: (Double) -> Double
                         onDragEnd = {
                             if (drag == null) return@detectDragGestures
                             fired = true
-                            val q = quality
-                            scope.launch {
-                                flight.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
-                                onShot(q)
-                            }
+                            // the strike itself is shown by the animated replay that follows
+                            onShot(quality)
                         },
                         onDragCancel = { drag = null },
                     )

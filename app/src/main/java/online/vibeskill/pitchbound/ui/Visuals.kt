@@ -142,11 +142,12 @@ fun KeyMomentPitch(scenarioId: String, options: List<KeyMomentOption>, modifier:
             "edge_of_box" -> Offset(w * 0.46f, h * 0.52f)
             "free_kick" -> Offset(w * 0.5f, h * 0.72f)
             "corner_header" -> Offset(w * 0.68f, h * 0.20f)
+            "penalty" -> Offset(w * 0.5f, h * 0.30f)
             else -> Offset(w * 0.5f, h * 0.62f)
         }
         // defenders / keeper as simple dots
         val opp = Color(0xFFFF6B5B)
-        drawCircle(opp, w * 0.022f, Offset(w * 0.5f, h * (if (scenarioId == "one_on_one") 0.38f else 0.10f)))
+        drawCircle(Color(0xFFF2D43B), w * 0.022f, Offset(w * 0.5f, h * (if (scenarioId == "one_on_one") 0.38f else 0.08f)))
         if (scenarioId == "free_kick") for (i in 0..3) drawCircle(opp, w * 0.02f, Offset(w * (0.41f + i * 0.06f), h * 0.52f))
         if (scenarioId == "edge_of_box") { drawCircle(opp, w * 0.02f, Offset(w * 0.38f, h * 0.44f)); drawCircle(opp, w * 0.02f, Offset(w * 0.56f, h * 0.46f)) }
         if (scenarioId == "last_ditch") drawCircle(opp, w * 0.022f, Offset(w * 0.5f, h * 0.46f))

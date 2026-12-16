@@ -35,6 +35,11 @@ class WeekCallbacks(
     val rewardedReady: Boolean,
     val watchRewarded: (token: String) -> Unit,
     val newCareer: () -> Unit,
+    /** Takes key-moment option (index) with an aim quality -1..1 (0 = not aimed); the view model queues the replay. */
+    val takeKeyMoment: (Int, Double) -> Unit = { _, _ -> },
+    /** The replay waiting to be shown before this match's result, if any. */
+    val replay: Shot? = null,
+    val replayShown: () -> Unit = {},
 )
 
 private val attrGlyph = mapOf(
@@ -186,18 +191,18 @@ private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, gf
                     style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             } else {
                 val o = km.options[i]
-                AimPitch(km.scenarioId, i, chanceFor = { q -> engine.aimedOdds(o.odds, q) }) { q -> cb.act(Action.KeyMomentChoice(o.id, q)) }
+                AimPitch(km.scenarioId, i, chanceFor = { q -> engine.aimedOdds(o.odds, q) }) { q -> cb.takeKeyMoment(i, q) }
             }
         }
         val i = picked
         if (i == null) km.options.forEachIndexed { idx, o ->
             ChoiceRow(o.label, Tr.t("Uses ") + o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" },
                 badge = pct(o.odds), badgeColor = oddsColor(o.odds), tag = "km_${o.id}") {
-                if (defensive) cb.act(Action.KeyMomentChoice(o.id)) else picked = idx
+                if (defensive) cb.takeKeyMoment(idx, 0.0) else picked = idx
             }
         } else {
             val o = km.options[i]
-            OutlinedButton(onClick = { cb.act(Action.KeyMomentChoice(o.id)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("km_shoot")) {
+            OutlinedButton(onClick = { cb.takeKeyMoment(i, 0.0) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("km_shoot")) {
                 Text(Tr.f("Shoot without aiming ({0})", pct(o.odds)), color = Pb.ChalkDim)
             }
             TextButton(onClick = { picked = null }, modifier = Modifier.fillMaxWidth().testTag("km_back")) { Text(Tr.t("Change shot"), color = Pb.ChalkDim) }
@@ -207,6 +212,22 @@ private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, gf
 
 private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
+    val shot = cb.replay
+    if (shot != null && shot.key == "${s.careerId}:${s.season.number}:${s.week}") {
+        val ours = clubColor(engine.data.clubById[s.player.clubId]?.color, Pb.Amber)
+        val theirs = clubColor(engine.data.clubById[r.opponentId]?.color, Pb.Loss).let { if (closeColors(it, ours)) Pb.Chalk else it }
+        item {
+            PbCard(highlight = true) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionLabel(Tr.t("Key moment"), Modifier.weight(1f), color = Pb.Amber)
+                    Text(engine.rules.clubName(r.opponentId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim)
+                }
+                Spacer(Modifier.height(8.dp))
+                MomentReplay(shot, ours, theirs, onDone = cb.replayShown)
+            }
+        }
+        return
+    }
     val result = when { r.goalsFor > r.goalsAgainst -> Tr.t("Win") to Pb.Win; r.goalsFor < r.goalsAgainst -> Tr.t("Loss") to Pb.Loss; else -> Tr.t("Draw") to Pb.Draw }
     val home = if (r.home) s.player.clubId else r.opponentId
     val away = if (r.home) r.opponentId else s.player.clubId
@@ -356,3 +377,7 @@ private fun GoalBanner() {
     Text(Tr.t("GOAL!"), fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 56.sp, color = Pb.Amber, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().testTag("goal_banner").graphicsLayer { scaleX = scale.value; scaleY = scale.value })
 }
+
+/** Two club colours too alike to tell the teams apart on the pitch. */
+private fun closeColors(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Boolean =
+    kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue) < 0.35f

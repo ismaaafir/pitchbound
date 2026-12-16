@@ -25,6 +25,8 @@ object Analytics {
     const val TRAINING = "training_choice"
     const val MATCH_PLAYED = "match_played"
     const val KEY_MOMENT = "key_moment"
+    const val KEY_MOMENT_REPLAY = "key_moment_replay"
+    const val REVIEW_SKIPPED = "review_prompt_skipped"
     const val EVENT_CHOICE = "event_choice"
     const val WEEK_COMPLETE = "week_complete"
     const val UPGRADE = "upgrade_bought"

@@ -16,6 +16,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -52,6 +53,13 @@ class AdMobGateway(
     private var nonPersonalized = true
 
     private var lastAge = AgePrefs.Group.ADULT
+    private var interstitialWanted = false
+    override var consentTestEea = false
+
+    override fun setInterstitialWanted(wanted: Boolean) {
+        interstitialWanted = wanted
+        if (wanted) loadInterstitial()
+    }
 
     override fun start(activity: Activity, ageGroup: AgePrefs.Group) {
         lastAge = ageGroup
@@ -69,7 +77,11 @@ class AdMobGateway(
                 .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T)
         }
         MobileAds.setRequestConfiguration(conf.build())
-        val params = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(childDirected).build()
+        val pb = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(childDirected)
+        if (consentTestEea) pb.setConsentDebugSettings(
+            ConsentDebugSettings.Builder(appContext).setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA).build(),
+        )
+        val params = pb.build()
         consent.requestConsentInfoUpdate(activity, params, {
             UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { err ->
                 if (err != null) Log.w(TAG, "Consent form: ${err.errorCode} ${err.message}")
@@ -128,6 +140,7 @@ class AdMobGateway(
     }
 
     private fun loadInterstitial() {
+        if (!interstitialWanted) return
         if (!sdkReady || interstitialLoading || SystemClock.elapsedRealtime() < interstitialRetryAt) return
         if (interstitial != null && SystemClock.elapsedRealtime() - interstitialLoadedAt < 55 * 60_000) return
         interstitial = null

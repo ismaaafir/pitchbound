@@ -59,7 +59,11 @@ class CareerEngine(val data: GameData) {
         return data.clubs.filter { it.tier == data.bottomTier }.map { it.id }.shuffledWith(rng).take(count)
     }
 
-    fun newCareer(name: String, position: Position, clubId: String, seed: Long, hall: List<CareerSummary> = emptyList()): GameState {
+    /**
+     * [quickStart] (1.0.0 onboarding): skip the first training week and go straight to matchday, where the
+     * first match always gives the player a key moment. Old saves and tests use the classic start.
+     */
+    fun newCareer(name: String, position: Position, clubId: String, seed: Long, hall: List<CareerSummary> = emptyList(), quickStart: Boolean = false): GameState {
         require(data.clubById.containsKey(clubId)) { Tr.f("Unknown club {0}", clubId) }
         val rng = Rng(seed)
         val p = Player(name.trim().ifEmpty { Tr.t("Rookie") }.take(24), position, t.startAge)
@@ -77,11 +81,19 @@ class CareerEngine(val data: GameData) {
         s.hall.addAll(hall)
         p.wage = rules.baseWage(clubTier.getValue(clubId), rules.role(s), false)
         s.peakOverall = rules.overall(p)
+        if (quickStart) {
+            s.phase = Phase.PRE_MATCH
+            s.tutorialStep = 1
+            s.firstMomentPending = true
+        }
         return s
     }
 
-    fun newCareerAfterRetirement(old: GameState, name: String, position: Position, clubId: String, seed: Long): GameState =
-        newCareer(name, position, clubId, seed, old.hall)
+    fun newCareerAfterRetirement(old: GameState, name: String, position: Position, clubId: String, seed: Long, quickStart: Boolean = false): GameState =
+        newCareer(name, position, clubId, seed, old.hall, quickStart)
+
+    /** The starting club that gives a new player the most minutes (weakest squad), for the one-tap start. */
+    fun quickStartClub(seed: Long): String = startingClubs(seed).minBy { data.clubById.getValue(it).strength }
 
     private fun buildSeason(number: Int, year: Int, clubTier: Map<String, Int>, rng: Rng): Season {
         val divisions = data.tiers.associateWith { tier -> clubTier.filter { it.value == tier }.keys.sorted() }
@@ -190,6 +202,8 @@ class CareerEngine(val data: GameData) {
         val ovr = rules.overall(p)
         val role = rules.roleFor(ovr, own)
 
+        val firstMoment = s.firstMomentPending
+        s.firstMomentPending = false
         val keyMoment = withRng(s) { rng ->
             // other matches this week, every division
             for (tr in data.tiers) for (f in s.season.fixtures.getValue(tr)) {
@@ -197,12 +211,12 @@ class CareerEngine(val data: GameData) {
                 val (h, a) = League.simulateScore(s.clubStrength.getValue(f.homeId).toDouble(), s.clubStrength.getValue(f.awayId).toDouble(), rng)
                 f.homeGoals = h; f.awayGoals = a
             }
-            val played = p.fitness >= 20 && when (role) {
+            val played = firstMoment || p.fitness >= 20 && when (role) {
                 SquadRole.STARTER -> true
                 SquadRole.ROTATION -> rng.chance(t.rotationPlayChance)
                 SquadRole.BENCH -> rng.chance(t.benchPlayChance)
             }
-            val minutes = if (!played) 0 else when (role) {
+            val minutes = if (!played) 0 else if (firstMoment) 90 else when (role) {
                 SquadRole.STARTER -> if (p.fitness < 45) 70 else 90
                 SquadRole.ROTATION -> 60 + rng.nextInt(31)
                 SquadRole.BENCH -> 15 + rng.nextInt(20)
@@ -230,7 +244,7 @@ class CareerEngine(val data: GameData) {
             }
             val report = MatchReport(s.season.number, s.week, oppId, home, gf, ga, played, minutes, rating, goals, assists)
             s.lastReport = report
-            if (played && rng.chance(t.keyMomentChance.getValue(p.position))) buildKeyMoment(s, oppId, rng) else null
+            if (played && (firstMoment || rng.chance(t.keyMomentChance.getValue(p.position)))) buildKeyMoment(s, oppId, rng, firstMoment) else null
         }
         if (keyMoment != null) {
             s.lastReport!!.keyMoment = keyMoment
@@ -241,16 +255,19 @@ class CareerEngine(val data: GameData) {
         return ActionResult.ok()
     }
 
-    private fun buildKeyMoment(s: GameState, oppId: String, rng: Rng): KeyMoment? {
+    private fun buildKeyMoment(s: GameState, oppId: String, rng: Rng, first: Boolean = false): KeyMoment? {
         val p = s.player
         val cfg = data.keyMoments
         val pool = cfg.scenarios.filter { p.position in it.positions }
         if (pool.isEmpty()) return null
-        val sc = rng.pick(pool)
+        // The very first moment of a career is the position's signature chance, with a small rookie boost.
+        val firstPick = FIRST_MOMENT[p.position]?.let { id -> pool.firstOrNull { it.id == id } }
+        val sc = if (first && firstPick != null) firstPick else rng.pick(pool)
+        val boost = if (first) FIRST_MOMENT_BOOST else 0.0
         val keeper = s.clubStrength.getValue(oppId)
         val options = sc.options.map { o ->
             val avg = o.attrs.map { p[it] }.average()
-            var odds = cfg.base + o.bias + (avg - keeper) * cfg.slope
+            var odds = cfg.base + o.bias + boost + (avg - keeper) * cfg.slope
             if (p.fitness < t.lowFitnessPenalty) odds -= (t.lowFitnessPenalty - p.fitness) / 200.0
             KeyMomentOption(o.id, o.label, o.attrs, (odds.coerceIn(cfg.min, cfg.max) * 100).roundToInt() / 100.0)
         }
@@ -527,7 +544,7 @@ class CareerEngine(val data: GameData) {
         val pos = tables.getValue(tier).indexOf(p.clubId) + 1
         val st = s.season.stats
         val honours = mutableListOf<String>()
-        if (pos == 1) honours += "${rules.tierName(tier)} champions ${s.season.year}"
+        if (pos == 1) honours += Tr.f("{0} champions {1}", rules.tierName(tier), s.season.year)
         if (st.apps >= 4 && st.avgRating >= 7.5) honours += Tr.f("Player of the season {0}", s.season.year)
         if (st.goals >= 12) honours += Tr.f("{0}-goal season {1}", st.goals, s.season.year)
         // promotion / relegation: one up, one down between neighbouring divisions
@@ -697,6 +714,9 @@ class CareerEngine(val data: GameData) {
 
     companion object {
         const val SAVE_VERSION = 2
+        /** First key moment of a career, by position (1.0.0 onboarding). */
+        val FIRST_MOMENT = mapOf(Position.STRIKER to "one_on_one", Position.WINGER to "edge_of_box", Position.MIDFIELDER to "free_kick", Position.DEFENDER to "corner_header")
+        const val FIRST_MOMENT_BOOST = 0.10
         const val AIM_WEIGHT = 0.15
     }
 }

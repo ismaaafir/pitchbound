@@ -44,8 +44,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Emitted at a natural break when the policy allows an interstitial. */
     val interstitialRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    /** Emitted after a happy moment (a key-moment goal or a promotion). Root shows the Play review sheet once. */
+    /** Emitted after a positive beat (first goal of the session, a promotion, a season award). Root applies the ReviewGate. */
     val reviewRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    /** The key moment the player just took, shown as an animated replay before the match result. */
+    val replay = MutableStateFlow<Shot?>(null)
+    /** Whether the ad adapter should keep an interstitial loaded (pacing rules: not in the first-session grace, not past the session cap). */
+    val interstitialWanted = MutableStateFlow(false)
+    /** Elapsed-realtime of the last ad shown (rewarded or interstitial); the review prompt never follows an ad. */
+    var lastAdAtMs = 0L; private set
+    private var goalThisSession = false
 
     private var game: GameState? = null
 
@@ -66,6 +73,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                         if (result.recoveredFromBackup) { Analytics.log(Analytics.SAVE_RECOVERED); messages.tryEmit(Tr.t("Your last move couldn't be read, so we restored the save before it.")) }
                         Analytics.log(Analytics.SESSION_START, "season" to result.state.season.number, "week" to result.state.week)
                         _ui.value = UiState(loading = false, game = game, creating = false)
+                        refreshInterstitialWanted()
                     }
                     is SaveRepository.LoadResult.Damaged -> {
                         Analytics.log(Analytics.SAVE_DAMAGED)
@@ -91,8 +99,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun createCareer(name: String, position: Position, clubId: String, seed: Long) {
         val old = game
-        game = if (old != null) engine.newCareerAfterRetirement(old, name, position, clubId, seed)
-        else engine.newCareer(name, position, clubId, seed)
+        game = if (old != null) engine.newCareerAfterRetirement(old, name, position, clubId, seed, quickStart = true)
+        else engine.newCareer(name, position, clubId, seed, quickStart = true)
         Analytics.log(Analytics.CAREER_START, "position" to position.name, "club" to clubId, "previous_careers" to (old?.hall?.size ?: 0))
         _ui.value = _ui.value.copy(damagedSave = null)
         publish()
@@ -109,13 +117,37 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (res.message.isNotBlank() && (action is Action.BuyAttr || action is Action.BuyFacility || action is Action.AcceptOffer)) messages.tryEmit(res.message)
         if (tutorialBefore < 3 && g.tutorialStep >= 3) Analytics.log(Analytics.TUTORIAL_COMPLETE)
         publish()
-        val happy = (action is Action.KeyMomentChoice && g.lastReport?.keyMomentResult?.scored == true) ||
-            (phaseBefore != Phase.SEASON_END && g.phase == Phase.SEASON_END && g.seasonEnd?.let { g.player.clubId in it.promoted } == true)
-        if (happy) reviewRequests.tryEmit(Unit)
+        val firstGoal = !goalThisSession && phaseBefore != Phase.POST_MATCH && g.phase == Phase.POST_MATCH && (g.lastReport?.goals ?: 0) > 0
+        if (firstGoal) goalThisSession = true
+        val seasonEnded = phaseBefore != Phase.SEASON_END && g.phase == Phase.SEASON_END
+        val promoted = seasonEnded && g.seasonEnd?.let { g.player.clubId in it.promoted } == true
+        val award = seasonEnded && g.seasonEnd?.record?.honours?.isNotEmpty() == true
+        if (firstGoal || promoted || award) reviewRequests.tryEmit(Unit)
         if (g.totalWeeks > weeksBefore) {
             Analytics.log(Analytics.WEEK_COMPLETE, "total_weeks" to g.totalWeeks)
             if (policy.onWeekCompleted(g.totalWeeks, SystemClock.elapsedRealtime(), adsRemoved = false)) interstitialRequests.tryEmit(Unit)
         }
+        refreshInterstitialWanted()
+    }
+
+    /** Takes the key moment with option [index] and aim (-1..1), then queues the animated replay of it. */
+    fun takeKeyMoment(index: Int, aim: Double) {
+        val g = game ?: return
+        val km = g.lastReport?.keyMoment ?: return
+        val o = km.options.getOrNull(index) ?: return
+        val defensive = engine.data.keyMoments.scenarios.firstOrNull { it.id == km.scenarioId }?.defensive == true
+        act(Action.KeyMomentChoice(o.id, aim))
+        val res = g.lastReport?.keyMomentResult ?: return
+        if (g.phase == Phase.POST_MATCH) {
+            replay.value = Shot("${g.careerId}:${g.season.number}:${g.week}", km.scenarioId, index, aim, res.scored, defensive)
+            Analytics.log(Analytics.KEY_MOMENT_REPLAY, "scenario" to km.scenarioId)
+        }
+    }
+
+    fun replayShown() { replay.value = null }
+
+    private fun refreshInterstitialWanted() {
+        interstitialWanted.value = policy.mayLoad(SystemClock.elapsedRealtime())
     }
 
     private fun logAction(g: GameState, a: Action, phaseBefore: Phase) {
@@ -174,6 +206,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         publish()
     }
 
-    fun onRewardedShown() = policy.onRewardedShown(SystemClock.elapsedRealtime())
-    fun onInterstitialShown() { policy.onInterstitialShown(SystemClock.elapsedRealtime()); Analytics.log(Analytics.INTERSTITIAL_SHOWN) }
+    fun onRewardedShown() { lastAdAtMs = SystemClock.elapsedRealtime(); policy.onRewardedShown(lastAdAtMs) }
+    fun onInterstitialShown() {
+        lastAdAtMs = SystemClock.elapsedRealtime()
+        policy.onInterstitialShown(lastAdAtMs); Analytics.log(Analytics.INTERSTITIAL_SHOWN)
+        refreshInterstitialWanted()
+    }
 }

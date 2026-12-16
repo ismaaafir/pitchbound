@@ -18,6 +18,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as PitchboundApp
+        // CI/store testing: `am start --es pb_consent_test eea` asks UMP for the EEA form (only honoured on test devices).
+        if (intent?.getStringExtra("pb_consent_test") == "eea") app.ads.consentTestEea = true
         // Ads start from the UI once the neutral age screen has been answered (child-directed settings first).
         setContent { PitchboundTheme { PitchboundRoot(vm, app.ads, app.connectivity, app.agePrefs) } }
     }

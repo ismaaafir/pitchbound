@@ -3,7 +3,7 @@
   "startAge": 17,
   "retireAge": 34,
   "declineAge": 30,
-  "tierNames": {"1": "Premier Division", "2": "Championship", "3": "League One", "4": "League Two"},
+  "tierNames": {"1": "Elite League", "2": "Challenge League", "3": "Rising League", "4": "Grassroots League"},
 
   "startAttrs": {
     "STRIKER":    {"PACE": 46, "SHOOTING": 50, "PASSING": 38, "DRIBBLING": 44, "DEFENDING": 22, "PHYSICAL": 44},
@@ -65,11 +65,11 @@
   "events": {"chancePerWeek": 0.6},
   "ads": {
     "interstitialEveryWeeks": 3,
-    "interstitialMinSeconds": 90,
+    "interstitialMinSeconds": 100,
     "interstitialGraceWeeks": 2,
     "interstitialFirstSessionGraceSeconds": 120,
     "interstitialAfterRewardedSeconds": 30,
-    "interstitialMaxPerSession": 8,
+    "interstitialMaxPerSession": 5,
     "rewardedMaxBonus": 6000
   }
 }

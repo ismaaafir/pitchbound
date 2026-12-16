@@ -11,8 +11,9 @@ import online.vibeskill.pitchbound.data.Connectivity
 class PitchboundApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        // In-game language (0.3.0): Turkish, Portuguese, Spanish, Indonesian; everything else stays English.
+        // In-game language: Turkish, Portuguese, Spanish, Indonesian (0.3.0); French, Italian, German, Vietnamese (1.0.0). Others: English.
         Tr.load(resources.configuration.locales[0].language)
+        online.vibeskill.pitchbound.audio.Sfx.init(this)
     }
 
     /** Internet is required to play (owner decision); one watcher for the whole process. */

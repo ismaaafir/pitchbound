@@ -37,7 +37,58 @@ object CoreTests {
         "balance: the climb takes years, not weeks" to ::balanceCurve,
         "rewarded retake / fitness / extra offer are exactly-once and consistent" to ::extraRewards,
         "no interstitial in the first 2 minutes of the first session" to ::firstSessionGrace,
+        "1.0 quick start: matchday first, a guaranteed key moment, saved across process death" to ::quickStartFirstMoment,
+        "1.0 ad pacing: interstitial >= 100 s apart, max 5 a session, none preloaded in the first-session grace" to ::adPacing10,
+        "no real league names in the bundled data" to ::inventedNamesOnly,
     )
+
+    fun quickStartFirstMoment() {
+        for (pos in Position.entries) for (i in 0 until 25) {
+            val seed = 7000L + i * 13 + pos.ordinal
+            val s = engine.newCareer("Q", pos, engine.quickStartClub(seed), seed, quickStart = true)
+            assertEquals(Phase.PRE_MATCH, s.phase)
+            assertTrue(s.firstMomentPending)
+            val back = SaveCodec.decode(SaveCodec.encode(s))
+            assertTrue(back.firstMomentPending, "pending flag survives a save")
+            assertTrue(engine.playMatch(back).ok)
+            assertEquals(Phase.KEY_MOMENT, back.phase, "first match of a quick start always has a key moment ($pos)")
+            assertFalse(back.firstMomentPending)
+            assertEquals(CareerEngine.FIRST_MOMENT[pos], back.lastReport!!.keyMoment!!.scenarioId)
+            val o = back.lastReport!!.keyMoment!!.options.first()
+            assertTrue(engine.resolveKeyMoment(back, o.id, 0.5).ok)
+            assertEquals(Phase.POST_MATCH, back.phase)
+            assertEquals(SaveCodec.encode(back), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(back))))
+        }
+        // classic start (old saves, tests) is unchanged
+        assertEquals(Phase.TRAINING, engine.newCareer("C", Position.STRIKER, "stonebay", 1).phase)
+        // the quick-start club is the weakest of the three offered
+        val c = engine.quickStartClub(5)
+        assertEquals(engine.startingClubs(5).minOf { data.clubById.getValue(it).strength }, data.clubById.getValue(c).strength)
+        // penalties exist and can be taken
+        assertTrue(data.keyMoments.scenarios.any { it.id == "penalty" && Position.STRIKER in it.positions })
+    }
+
+    fun adPacing10() {
+        val p = InterstitialPolicy(data.tuning)
+        assertEquals(100, data.tuning.interstitialMinSeconds)
+        assertEquals(5, data.tuning.interstitialMaxPerSession)
+        p.onSessionStart(0, firstEverSession = true)
+        assertFalse(p.mayLoad(10_000), "nothing preloaded in a new player's first minute")
+        assertTrue(p.mayLoad(100_000))
+        var now = 200_000L; var shown = 0
+        for (w in 1..200) {
+            now += 30_000
+            if (p.onWeekCompleted(w, now, adsRemoved = false)) { p.onInterstitialShown(now); shown++ }
+        }
+        assertEquals(5, shown)
+        assertFalse(p.mayLoad(now), "cap reached: stop loading")
+    }
+
+    fun inventedNamesOnly() {
+        val banned = listOf("Premier League", "Premier Division", "Championship", "League One", "League Two", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Champions League", "Eredivisie", "Süper Lig")
+        val texts = data.tuning.tierNames.values + data.clubs.map { it.name }
+        for (b in banned) assertTrue(texts.none { it.contains(b, ignoreCase = true) }, "real competition name: $b")
+    }
 
     fun extraRewards() {
         // retake: find a missed attacking key moment
