@@ -5,10 +5,10 @@ import online.vibeskill.pitchbound.core.json.Json
 /**
  * Tiny translation layer. Keys are the English text itself, so a missing entry simply shows English.
  * Templates use {0}, {1}… for values; game-data tokens like {club} pass through untouched.
- * Tables live in /pitchbound/i18n/<lang>.json (flat object). Supported: tr, pt, es, id.
+ * Tables live in /pitchbound/i18n/<lang>.json (flat object). Supported: tr, pt, es, id (0.3.0); fr, it, de, vi (1.0.0).
  */
 object Tr {
-    val supported = setOf("tr", "pt", "es", "id")
+    val supported = setOf("tr", "pt", "es", "id", "fr", "it", "de", "vi")
     var lang: String = "en"; private set
     private var table: Map<String, String> = emptyMap()
 

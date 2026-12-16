@@ -40,7 +40,25 @@ object CoreTests {
         "1.0 quick start: matchday first, a guaranteed key moment, saved across process death" to ::quickStartFirstMoment,
         "1.0 ad pacing: interstitial >= 100 s apart, max 5 a session, none preloaded in the first-session grace" to ::adPacing10,
         "no real league names in the bundled data" to ::inventedNamesOnly,
+        "all 8 languages translate every string with the same placeholders" to ::languagesComplete,
     )
+
+    fun languagesComplete() {
+        val langs = listOf("pt", "es", "tr", "id", "fr", "it", "de", "vi")
+        val tables = langs.associateWith { l ->
+            val text = CoreTests::class.java.getResourceAsStream("/pitchbound/i18n/$l.json")!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            Json.parseObject(text).filterKeys { !it.startsWith("_") }.mapValues { it.value as String }
+        }
+        val all = tables.values.flatMap { it.keys }.toSet()
+        val ph = Regex("\\{[a-z0-9]+\\}")
+        for ((l, t) in tables) {
+            val missing = all - t.keys
+            assertTrue(missing.isEmpty(), "$l is missing ${missing.take(5)}")
+            for ((k, v) in t) assertEquals(ph.findAll(k).map { it.value }.sorted().toList(), ph.findAll(v).map { it.value }.sorted().toList(), "$l placeholders: $k")
+        }
+        // the new 1.0 strings are present
+        for (k in listOf("GOAL!", "SAVED!", "Start my career", "Elite League", "Penalty! You pick up the ball. Their keeper bounces on the line.")) assertTrue(k in all, k)
+    }
 
     fun quickStartFirstMoment() {
         for (pos in Position.entries) for (i in 0 until 25) {

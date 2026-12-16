@@ -9,7 +9,7 @@ AA=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/apkanalyzer 2>/dev/null | head -1)
 [ -x "$AA" ] || { echo "apkanalyzer not found under \$ANDROID_HOME"; exit 1; }
 out=$("$AA" dex packages --defined-only "$APK" | grep -F 'androidx.work.impl.WorkDatabase_Impl' || true)
 echo "$out" | head -5
-if echo "$out" | grep -Eq '^M .*WorkDatabase_Impl void <init>\(\)'; then
+if echo "$out" | grep -Eq '^M .*WorkDatabase_Impl (void )?<init>\(\)'; then
   echo "OK: WorkDatabase_Impl keeps its no-arg constructor"
 else
   echo "FAIL: WorkDatabase_Impl() constructor missing from the minified build: the 0.1.1 launch crash would return"
