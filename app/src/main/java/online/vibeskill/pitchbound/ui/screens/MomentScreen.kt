@@ -88,7 +88,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            engine.retakeAvailable(s)?.let { tok ->
+            if (i == null) engine.retakeAvailable(s)?.let { tok ->
                 val odds = r.moments.lastOrNull()?.odds
                 if (odds != null) RewardButton(Tr.f("WATCH A VIDEO: RETAKE THE MISSED SHOT ({0})", pct(odds)), cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) }
             }

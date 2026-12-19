@@ -82,7 +82,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         c.fillRect(0.0, 0.0, w, h, 0xFF0E1A13.toInt())
         val (_, horizonY, _) = P(V3(0.0, -6.0, 0.0))
         // the stand rises to the top of the screen: tiers of fans, a roof edge and floodlights
-        val px = w / 400.0                                  // crowd sizes scale with the canvas
+        val px = w / 560.0                                  // crowd sizes scale with the canvas
         val rowH = 11.0 * zoom * px
         c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF17251D.toInt())
         val rnd = java.util.Random(crowdSeed)
@@ -102,8 +102,10 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                     val bounce = (if (cheering && !away) abs(sin(t * 40 + x * 0.3 / px + row)) * 5
                         else if (gloom && away) abs(sin(t * 40 + x * 0.3 / px)) * 4 else 0.0) * zoom * px * f.verdictIn
                     val r = (3.3 - far).coerceAtLeast(1.6) * zoom * px
-                    c.fillEllipse(x, y - bounce, r, r * 1.12, col)
-                    if (cheering && rnd.nextInt(14) == 0) c.fillEllipse(x, y - bounce - r * 1.6, r * 0.45, r * 0.9, colors.ours) // arms up
+                    // a fan: shirt, then head
+                    c.fillEllipse(x, y - bounce + r * 0.55, r * 1.05, r * 0.75, col)
+                    c.fillEllipse(x, y - bounce - r * 0.45, r * 0.55, r * 0.6, shade(CROWD_SKIN[(x / px).toInt() and 3], dim.coerceAtLeast(0.55)))
+                    if (cheering && rnd.nextInt(10) == 0) c.fillEllipse(x + r * 0.6, y - bounce - r * 1.4, r * 0.25, r * 0.7, shade(CROWD_SKIN[row and 3], 0.9)) // arm up
                     x += ((7.5 - far * 2).coerceAtLeast(4.5) + rnd.nextInt(3)) * zoom * px
                 }
             }
@@ -429,6 +431,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         }
 
 
+        private val CROWD_SKIN = intArrayOf(0xFFE0AC85.toInt(), 0xFFC68642.toInt(), 0xFF8D5524.toInt(), 0xFFF1C27D.toInt())
         private val SKINS = intArrayOf(0xFFF3D2B3.toInt(), 0xFFE0AC85.toInt(), 0xFFC68642.toInt(), 0xFFA86B3C.toInt(), 0xFF8D5524.toInt(), 0xFF5C3A1E.toInt())
         private val HAIRS = intArrayOf(0xFF1E1A16.toInt(), 0xFF3B2A1E.toInt(), 0xFF5A3A1E.toInt(), 0xFFD9B26A.toInt(), 0xFF1E1A16.toInt(), 0xFF7A3B1E.toInt())
         fun shade(c: Int, k: Double): Int {

@@ -1,6 +1,6 @@
 {
  "note": "Match moments (3 a quick match, 5 a full match). Odds = clamp(base + bias + (avg(attrs) - opponent) * slope, min, max), then the shot input (aim, power, curve) moves it by up to 15 points. The odds shown are the true chance: outcomes are drawn with exactly that probability.",
- "base": 0.32,
+ "base": 0.34,
  "slope": 0.012,
  "min": 0.06,
  "max": 0.88,
