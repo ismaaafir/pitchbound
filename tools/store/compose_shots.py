@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CAP = json.load(open(os.path.join(HERE, 'captions.json')))
 FONT = os.path.join(HERE, '..', '..', 'app', 'src', 'main', 'res', 'font', 'display_black.otf')
 W, H = 1080, 1920
-BG = [(13, 92, 232), (13, 92, 232), (13, 92, 232), (14, 120, 64), (196, 40, 40), (226, 160, 0), (14, 120, 64), (13, 92, 232)]
+BG = [(13, 92, 232), (214, 40, 40), (13, 92, 232), (14, 128, 64), (196, 40, 40), (226, 150, 0), (14, 128, 64), (13, 92, 232)]
 
 def lang(loc): return loc.split('-')[0]
 
@@ -32,35 +32,33 @@ def wrap(draw, text, font, maxw):
     return out
 
 def slide(raw, caption, bg, big=False):
+    """Full-bleed: a coloured caption band with a slanted edge, the real screen edge to edge below it.
+    The phone's status bar is cropped off; nothing is framed or mocked up."""
     img = Image.new('RGB', (W, H), bg)
-    # soft light from the top
-    glow = Image.new('L', (W, H), 0); gd = ImageDraw.Draw(glow); gd.ellipse((-300, -700, W + 300, 700), fill=90)
-    img = Image.composite(Image.new('RGB', (W, H), (255, 255, 255)), img, glow.filter(ImageFilter.GaussianBlur(120)))
-    d = ImageDraw.Draw(img)
-    size = 112 if big else 84
-    f = ImageFont.truetype(FONT, size)
-    lines = wrap(d, caption, f, W - 120)
-    while len(lines) > (3 if big else 2) or any(d.textlength(l, font=f) > W - 120 for l in lines):
-        size -= 4; f = ImageFont.truetype(FONT, size); lines = wrap(d, caption, f, W - 120)
-    lh = int(size * 1.12)
-    top = 90 if not big else 160
-    for i, l in enumerate(lines):
-        d.text((W / 2, top + i * lh), l, font=f, fill='white', anchor='ma')
-    cap_bottom = top + len(lines) * lh
-    # the phone screen, rounded, with a shadow; cropped at the bottom edge like a device rising into view
     shot = Image.open(raw).convert('RGB')
-    sw = 860 if not big else 760
-    sh = int(shot.height * sw / shot.width)
-    shot = shot.resize((sw, sh), Image.LANCZOS)
-    y = cap_bottom + (50 if not big else 90)
-    x = (W - sw) // 2
-    mask = Image.new('L', (sw, sh), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, sw, sh), 48, fill=255)
-    shadow = Image.new('L', (W, H), 0); ImageDraw.Draw(shadow).rounded_rectangle((x, y + 18, x + sw, y + sh + 18), 48, fill=110)
-    img = Image.composite(Image.new('RGB', (W, H), (0, 0, 0)), img, shadow.filter(ImageFilter.GaussianBlur(28)))
-    frame = Image.new('RGB', (sw + 24, sh + 24), (18, 18, 22)); fm = Image.new('L', frame.size, 0)
-    ImageDraw.Draw(fm).rounded_rectangle((0, 0, sw + 24, sh + 24), 60, fill=255)
-    img.paste(frame, (x - 12, y - 12), fm)
-    img.paste(shot, (x, y), mask)
+    sw, sh = shot.size
+    shot = shot.crop((0, int(sh * 0.035), sw, sh))            # no status bar
+    shot = shot.resize((W, int(shot.height * W / sw)), Image.LANCZOS)
+    band = 520 if big else 400
+    img.paste(shot, (0, band - 70))
+    # the band: solid colour, a soft light, a slanted lower edge
+    bandimg = Image.new('RGB', (W, band), bg)
+    light = Image.new('L', (W, band), 0); ImageDraw.Draw(light).ellipse((-200, -band, W + 200, band), fill=60)
+    bandimg = Image.composite(Image.new('RGB', (W, band), (255, 255, 255)), bandimg, light.filter(ImageFilter.GaussianBlur(80)))
+    mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
+    img.paste(bandimg, (0, 0), mask)
+    d = ImageDraw.Draw(img)
+    d.line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
+    size = 120 if big else 92
+    f = ImageFont.truetype(FONT, size)
+    lines = wrap(d, caption, f, W - 110)
+    while len(lines) > (3 if big else 2) or any(d.textlength(l, font=f) > W - 110 for l in lines):
+        size -= 4; f = ImageFont.truetype(FONT, size); lines = wrap(d, caption, f, W - 110)
+    lh = int(size * 1.1)
+    top = max(30, (band - 70 - len(lines) * lh) // 2 + 6)
+    for i, l in enumerate(lines):
+        d.text((W / 2 + 4, top + i * lh + 5), l, font=f, fill=(0, 0, 0), anchor='ma')
+        d.text((W / 2, top + i * lh), l, font=f, fill='white', anchor='ma')
     return img
 
 def main():
