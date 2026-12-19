@@ -78,7 +78,7 @@ fun DailyCard(engine: CareerEngine, s: GameState, onPlay: () -> Unit) {
                 SectionLabel(Tr.f("Daily shot #{0}", Daily.number(day)), color = Pb.Amber)
                 Text(if (done) (if (Daily.lastResult(ctx)) Tr.t("Scored today. Back tomorrow for a new one.") else Tr.t("Missed today. Back tomorrow for a new one."))
                     else sc.options.first().label + " · " + pct(engine.dailyOdds(s, sc)), color = Pb.Chalk, fontWeight = FontWeight.Bold)
-                Text(Tr.f("Streak: {0} days", streak), color = Pb.ChalkDim, fontSize = 13.sp)
+                Text(if (streak == 0) Tr.t("Shoot today to start a streak") else Tr.f("Streak: {0} days", streak), color = Pb.ChalkDim, fontSize = 13.sp)
             }
             if (!done) Text(Tr.t("SHOOT"), color = Color(0xFF10200F), fontWeight = FontWeight.Black,
                 modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Pb.Amber).clickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 12.dp).testTag("daily_play"))

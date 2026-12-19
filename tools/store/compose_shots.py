@@ -31,34 +31,50 @@ def wrap(draw, text, font, maxw):
         out.append(line)
     return out
 
-def slide(raw, caption, bg, big=False):
-    """Full-bleed: a coloured caption band with a slanted edge, the real screen edge to edge below it.
-    The phone's status bar is cropped off; nothing is framed or mocked up."""
-    img = Image.new('RGB', (W, H), bg)
-    shot = Image.open(raw).convert('RGB')
-    sw, sh = shot.size
-    shot = shot.crop((0, int(sh * 0.035), sw, sh))            # no status bar
-    shot = shot.resize((W, int(shot.height * W / sw)), Image.LANCZOS)
-    band = 520 if big else 400
-    img.paste(shot, (0, band - 70))
-    # the band: solid colour, a soft light, a slanted lower edge
-    bandimg = Image.new('RGB', (W, band), bg)
-    light = Image.new('L', (W, band), 0); ImageDraw.Draw(light).ellipse((-200, -band, W + 200, band), fill=60)
-    bandimg = Image.composite(Image.new('RGB', (W, band), (255, 255, 255)), bandimg, light.filter(ImageFilter.GaussianBlur(80)))
-    mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
-    img.paste(bandimg, (0, 0), mask)
+def caption_text(img, caption, top_y, band_h, big):
     d = ImageDraw.Draw(img)
-    d.line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
     size = 120 if big else 92
     f = ImageFont.truetype(FONT, size)
     lines = wrap(d, caption, f, W - 110)
     while len(lines) > (3 if big else 2) or any(d.textlength(l, font=f) > W - 110 for l in lines):
         size -= 4; f = ImageFont.truetype(FONT, size); lines = wrap(d, caption, f, W - 110)
     lh = int(size * 1.1)
-    top = max(30, (band - 70 - len(lines) * lh) // 2 + 6)
+    top = top_y + max(20, (band_h - 70 - len(lines) * lh) // 2 + 6)
     for i, l in enumerate(lines):
         d.text((W / 2 + 4, top + i * lh + 5), l, font=f, fill=(0, 0, 0), anchor='ma')
         d.text((W / 2, top + i * lh), l, font=f, fill='white', anchor='ma')
+
+
+def band_img(bg, band):
+    bandimg = Image.new('RGB', (W, band), bg)
+    light = Image.new('L', (W, band), 0); ImageDraw.Draw(light).ellipse((-200, -band, W + 200, band), fill=60)
+    return Image.composite(Image.new('RGB', (W, band), (255, 255, 255)), bandimg, light.filter(ImageFilter.GaussianBlur(80)))
+
+
+def slide(raw, caption, bg, big=False, moment=False):
+    """Full-bleed real screens, no device frame, status bar cropped off.
+    Screens: a coloured caption band with a slanted edge on top, the screen below.
+    Moments: the screen fills the slide from the top (score and odds stay visible) and the caption sits on a
+    slanted ribbon over the crowd, where nothing of the game is hidden."""
+    img = Image.new('RGB', (W, H), bg)
+    shot = Image.open(raw).convert('RGB')
+    sw, sh = shot.size
+    shot = shot.crop((0, int(sh * 0.035), sw, sh))
+    shot = shot.resize((W, int(shot.height * W / sw)), Image.LANCZOS)
+    if moment:
+        # the crowd between the score band and the action is cut out (a seamless strip of fans), so the
+        # score, the odds or the verdict, the goal and the player all fit under the caption band
+        a, b = moment
+        s0 = int(shot.height * a); s1 = int(shot.height * b)
+        cut = Image.new('RGB', (W, shot.height - (s1 - s0)))
+        cut.paste(shot.crop((0, 0, W, s0)), (0, 0)); cut.paste(shot.crop((0, s1, W, shot.height)), (0, s0))
+        shot = cut
+    band = 520 if big else 400
+    img.paste(shot, (0, band - 70))
+    mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
+    img.paste(band_img(bg, band), (0, 0), mask)
+    ImageDraw.Draw(img).line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
+    caption_text(img, caption, 0, band, big)
     return img
 
 def main():
@@ -77,7 +93,7 @@ def main():
         missing = []
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
-            slide(raw, cap[i], BG[i], big=(i == 7)).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
+            slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if i == 0 else (0.185, 0.315)) if i < 3 else None).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')
 
 if __name__ == '__main__':
