@@ -12,7 +12,8 @@ import online.vibeskill.pitchbound.R
  */
 object Sfx {
     private var pool: SoundPool? = null
-    private val ids = IntArray(5)
+    private val ids = IntArray(6)
+    private var ambienceStream = 0
     private var prefs: android.content.SharedPreferences? = null
 
     var enabled: Boolean
@@ -31,6 +32,7 @@ object Sfx {
             ids[2] = p.load(context, R.raw.pb_goal, 1)
             ids[3] = p.load(context, R.raw.pb_cheer, 1)
             ids[4] = p.load(context, R.raw.pb_groan, 1)
+            ids[5] = p.load(context, R.raw.pb_crowd, 1)
             pool = p
         }
     }
@@ -45,4 +47,11 @@ object Sfx {
     fun goal() = play(2, 0.9f)
     fun cheer() = play(3, 0.7f)
     fun groan() = play(4, 0.7f)
+
+    /** The crowd murmur under a moment, looping until [stopAmbience]. */
+    fun ambience() {
+        if (!enabled || ambienceStream != 0) return
+        runCatching { ambienceStream = pool?.play(ids[5], 0.35f, 0.35f, 0, -1, 1f) ?: 0 }
+    }
+    fun stopAmbience() { runCatching { if (ambienceStream != 0) pool?.stop(ambienceStream) }; ambienceStream = 0 }
 }

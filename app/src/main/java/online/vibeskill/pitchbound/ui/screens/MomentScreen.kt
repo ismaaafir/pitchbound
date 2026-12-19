@@ -50,6 +50,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
     val colors = sceneColorsFor(engine, s, r.opponentId)
     val shot = cb.replay?.takeIf { it.key.startsWith(GameViewModel.matchKey(s) + ":") }
+    DisposableEffect(Unit) { online.vibeskill.pitchbound.audio.Sfx.ambience(); onDispose { online.vibeskill.pitchbound.audio.Sfx.stopAmbience() } }
     Box(Modifier.fillMaxSize().background(Pb.Night)) {
         if (shot != null) {
             val idx = shot.key.substringAfterLast(':').toIntOrNull() ?: 0
