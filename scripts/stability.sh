@@ -6,8 +6,10 @@
 # process kill mid-match, and a monkey run. Crashes and ANRs are read from logcat's crash buffer and
 # dropbox, not guessed from screens. Writes stability-out/<api>-<ram>/REPORT.md; exit 1 on any failure.
 set -uo pipefail
-PKG=online.vibeskill.footballcareer
+# Package comes from each APK (the shipped 0.x builds are online.vibeskill.footballcareer, 1.0 is the new app).
+PKG=online.vibeskill.football.career
 ACT=$PKG/online.vibeskill.pitchbound.MainActivity
+apk_pkg() { local a; a=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1); "$a" dump packagename "$1" 2>/dev/null | tr -d '\r'; }
 COLD=${COLD_STARTS:-50}
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 RAMKB=$(adb shell cat /proc/meminfo | head -1 | tr -s ' ' | cut -d' ' -f2)
@@ -60,6 +62,8 @@ echo "" >> "$R"
 for pair in "$@"; do
   L=${pair%%=*}; APK=${pair#*=}; D=$OUT/$L; mkdir -p "$D"
   echo "## $L" >> "$R"
+  P=$(apk_pkg "$APK"); [ -n "$P" ] && PKG=$P && ACT=$PKG/online.vibeskill.pitchbound.MainActivity
+  note "$L package: $PKG"
   adb uninstall $PKG > /dev/null 2>&1
   adb install -r "$APK" > "$D/install.txt" 2>&1 || { fail "$L install: $(tail -1 "$D/install.txt")"; continue; }
   net_on

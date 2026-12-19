@@ -23,7 +23,7 @@ import online.vibeskill.pitchbound.ui.theme.PitchboundTheme
 
 /**
  * Debug-only: plays the animated key moments one after another, the same composable the game uses.
- *   adb shell am start -n online.vibeskill.footballcareer.debug/online.vibeskill.pitchbound.MomentDemoActivity [--es only goal|penalty]
+ *   adb shell am start -n online.vibeskill.football.career.debug/online.vibeskill.pitchbound.MomentDemoActivity [--es only goal|penalty]
  */
 class MomentDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

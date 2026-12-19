@@ -34,7 +34,18 @@ data class UiState(
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     val engine = CareerEngine(GameData.loadDefault())
     private val repo = SaveRepository(app)
-    private val policy = InterstitialPolicy(engine.data.tuning)
+    // Caps come from Remote Config when Firebase is present (defaults = tuning.json), so they can be tuned without an update.
+    private val policy = engine.data.tuning.let { t ->
+        fun rc(key: String, fallback: Int) = online.vibeskill.pitchbound.diag.Fb.long(key)?.toInt()?.takeIf { it >= 0 } ?: fallback
+        InterstitialPolicy(
+            everyWeeks = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_EVERY_WEEKS, t.interstitialEveryWeeks),
+            minSeconds = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_MIN_SECONDS, t.interstitialMinSeconds).coerceAtLeast(100),
+            graceWeeks = t.interstitialGraceWeeks,
+            maxPerSession = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_MAX_PER_SESSION, t.interstitialMaxPerSession).coerceAtMost(5),
+            firstSessionGraceSeconds = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_FIRST_SESSION_GRACE, t.interstitialFirstSessionGraceSeconds).coerceAtLeast(120),
+            afterRewardedSeconds = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_AFTER_REWARDED, t.interstitialAfterRewardedSeconds).coerceAtLeast(30),
+        )
+    }
     private val saveChannel = Channel<String>(Channel.CONFLATED)
 
     private val _ui = MutableStateFlow(UiState())

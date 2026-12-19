@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the emulator job: records the animated key moments from the debug-only MomentDemoActivity.
 set -uo pipefail
-PKG=online.vibeskill.footballcareer.debug
+PKG=online.vibeskill.football.career.debug
 ACT=$PKG/online.vibeskill.pitchbound.MomentDemoActivity
 OUT=demo-out; mkdir -p $OUT/stills
 adb install -r app/build/outputs/apk/debug/app-debug.apk

@@ -9,14 +9,21 @@ import online.vibeskill.pitchbound.data.AgePrefs
 import online.vibeskill.pitchbound.data.Connectivity
 
 class PitchboundApp : Application() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        // First line of our code in the process: from here on every crash is written down.
+        online.vibeskill.pitchbound.diag.CrashLog.install(base, BuildConfig.VERSION_NAME)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        online.vibeskill.pitchbound.diag.Fb.start(this)
         // In-game language: Turkish, Portuguese, Spanish, Indonesian (0.3.0); French, Italian, German, Vietnamese (1.0.0). Others: English.
         Tr.load(resources.configuration.locales[0].language)
         online.vibeskill.pitchbound.audio.Sfx.init(this)
     }
 
-    /** Internet is required to play (owner decision); one watcher for the whole process. */
+    /** One connectivity watcher for the whole process (the game plays offline; ads only show online). */
     val connectivity: Connectivity by lazy { Connectivity(this) }
     val agePrefs: AgePrefs by lazy { AgePrefs(this) }
 

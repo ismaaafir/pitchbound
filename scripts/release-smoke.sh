@@ -3,7 +3,7 @@
 # test devices) the way a player would: cold start, wait, tap around with monkey, relaunch.
 # Usage: release-smoke.sh <label>=<apk> [<label>=<apk> ...]
 set -uo pipefail
-PKG=online.vibeskill.footballcareer
+PKG=online.vibeskill.football.career
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 OUT=smoke-out/api$API; mkdir -p "$OUT"
 R=$OUT/REPORT.md

@@ -1,9 +1,6 @@
 name: Store screenshots per language
 
 on:
-  push:
-    branches: ['relaunch/**']
-    paths: ['.github/workflows/store-shots.yml', 'scripts/store-shots.sh']
   workflow_dispatch:
     inputs:
       locales:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the emulator job. Every step appends to device-out/REPORT.md; any failure fails the job.
 set -uo pipefail
-APP=online.vibeskill.footballcareer.debug
+APP=online.vibeskill.football.career.debug
 OUT=device-out; mkdir -p $OUT
 R=$OUT/REPORT.md
 FAIL=0

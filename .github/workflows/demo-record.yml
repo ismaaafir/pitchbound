@@ -3,9 +3,6 @@ name: Record animated key moments
 # Builds the debug app and records the animated key moments (MomentDemoActivity) on an emulator with
 # animations ON: a 30-second clip of two moments plus still frames for the store screenshots.
 on:
-  push:
-    branches: ['relaunch/**']
-    paths: ['app/src/main/java/online/vibeskill/pitchbound/ui/MomentReplay.kt', 'app/src/debug/**', '.github/workflows/demo-record.yml']
   workflow_dispatch:
     inputs:
       locales:

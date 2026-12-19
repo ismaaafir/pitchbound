@@ -4,9 +4,6 @@ name: Stability gate (Phase 1)
 # 50 cold starts, network off, ads blocked, consent declined, forced kill mid-match, monkey.
 # Also reproduces the 0.1.1 launch crash from the shipped APK (expected to crash) as the regression baseline.
 on:
-  push:
-    branches: ['relaunch/**']
-    paths: ['.github/workflows/stability.yml', 'scripts/stability.sh', 'scripts/check-r8-startup.sh', 'app/**', 'core/**']
   workflow_dispatch:
     inputs:
       shipped_tag:

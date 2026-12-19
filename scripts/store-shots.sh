@@ -2,7 +2,7 @@
 # Runs inside an emulator job: plays to a mid-career state in each listing language and captures the store
 # screens (in-game text in that language). Output: store-out/<locale>/*.png
 set -uo pipefail
-APP=online.vibeskill.footballcareer.debug
+APP=online.vibeskill.football.career.debug
 OUT=store-out; mkdir -p $OUT
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

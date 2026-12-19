@@ -5,14 +5,23 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// Real AdMob ids (Vibeskill account, app "Pitchbound: Football Career", created 5 Nov 2026). Public ids, not secrets.
-val admobAppId = "ca-app-pub-5310224633216220~4889793113"
-val admobRewarded = "ca-app-pub-5310224633216220/3277328544"
-val admobInterstitial = "ca-app-pub-5310224633216220/7324384767"
+// Firebase is wired only when the new app's google-services.json is present (CI writes it from the
+// GOOGLE_SERVICES_JSON secret). Without it the app still builds and runs; the crash log stays local.
+val hasFirebase = file("google-services.json").exists()
+if (hasFirebase) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
+// AdMob ids of the NEW app (Football Career: Pitchbound) come from repo variables PITCHBOUND_ADMOB_*.
+// Until the owner creates that AdMob app, release builds fall back to Google's test ids and say so
+// (BuildConfig.ADS_IDS_PENDING); the release workflow refuses to publish a production AAB in that state.
+// The old app's ids (~4889793113) must not be reused: they belong to online.vibeskill.footballcareer.
 // Test ids are Google's public AdMob test ids (https://developers.google.com/admob/android/test-ads).
 val testAppId = "ca-app-pub-3940256099942544~3347511713"
 val testRewarded = "ca-app-pub-3940256099942544/5224354917"
 val testInterstitial = "ca-app-pub-3940256099942544/1033173712"
+val testBanner = "ca-app-pub-3940256099942544/9214589741"
 fun prop(name: String): String? = (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
 
 // Signing comes from CI (env vars set by the workflow) or a local, git-ignored signing.properties.
@@ -30,11 +39,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "online.vibeskill.footballcareer"
+        applicationId = "online.vibeskill.football.career"
         minSdk = 24
         targetSdk = 36
         versionCode = prop("PITCHBOUND_VERSION_CODE")?.toInt() ?: 1
-        versionName = prop("PITCHBOUND_VERSION_NAME") ?: "0.1.0"
+        versionName = prop("PITCHBOUND_VERSION_NAME") ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -55,17 +64,23 @@ android {
             manifestPlaceholders["admobAppId"] = testAppId
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"$testRewarded\"")
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$testInterstitial\"")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"$testBanner\"")
             buildConfigField("boolean", "ADS_TEST_MODE", "true")
+            buildConfigField("boolean", "ADS_IDS_PENDING", "true")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Release = real ads. Debug builds (and the emulator tests) never request real ads.
-            manifestPlaceholders["admobAppId"] = prop("PITCHBOUND_ADMOB_APP_ID") ?: admobAppId
-            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("PITCHBOUND_ADMOB_REWARDED_ID") ?: admobRewarded}\"")
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${prop("PITCHBOUND_ADMOB_INTERSTITIAL_ID") ?: admobInterstitial}\"")
-            buildConfigField("boolean", "ADS_TEST_MODE", "false")
+            val realApp = prop("PITCHBOUND_ADMOB_APP_ID")
+            val idsPending = realApp == null
+            manifestPlaceholders["admobAppId"] = realApp ?: testAppId
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("PITCHBOUND_ADMOB_REWARDED_ID") ?: testRewarded}\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${prop("PITCHBOUND_ADMOB_INTERSTITIAL_ID") ?: testInterstitial}\"")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"${prop("PITCHBOUND_ADMOB_BANNER_ID") ?: testBanner}\"")
+            buildConfigField("boolean", "ADS_TEST_MODE", "$idsPending")
+            buildConfigField("boolean", "ADS_IDS_PENDING", "$idsPending")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
@@ -74,6 +89,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    defaultConfig { buildConfigField("boolean", "HAS_FIREBASE", "$hasFirebase") }
 
     buildFeatures {
         compose = true
@@ -98,6 +115,9 @@ dependencies {
     implementation(libs.unity.ads)
     implementation(libs.unity.mediation.adapter)
     implementation(libs.play.review)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.config)
     // Override the old versions the ads SDK brings in (see libs.versions.toml).
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.fragment)
