@@ -75,6 +75,8 @@ private fun RewardButton(label: String, ready: Boolean, tag: String, onClick: ()
 
 @Composable
 fun WeekScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks, contentPadding: PaddingValues, listState: LazyListState) {
+    // The drill is a dialog: kept outside the list so it opens wherever the tapped row was scrolled to.
+    if (s.phase == Phase.TRAINING) cb.drilling?.let { a -> TimingDrill(a.label) { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) } }
     LazyColumn(
         Modifier.fillMaxSize(),
         state = listState,
@@ -150,7 +152,6 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
             leading = { Glyph(attrGlyph.getValue(a), key) },
         ) { cb.drill(a) }
     }
-    cb.drilling?.let { a -> item { TimingDrill(a.label) { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) } } }
     item { SectionLabel(Tr.t("Or"), Modifier.padding(top = 4.dp)) }
     item {
         ChoiceRow(Tr.t("Rest"), tag = "rest", detail = Tr.f("+{0} fitness, +{1} morale (fitness now {2})", engine.data.tuning.restFitness, engine.data.tuning.restMorale, p.fitness),

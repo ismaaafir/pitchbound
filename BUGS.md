@@ -14,6 +14,7 @@ Found while building and testing the new app. Status: FIXED (commit on `newapp/1
 | 8 | language check | Bundled Inter fonts were subset to basic Latin: Turkish ğ ı ş İ, all Vietnamese tone marks and all Cyrillic fell back to the system font mid-word | FIXED: Inter 4.0 subset now covers Latin Extended, Vietnamese and Cyrillic |
 | 9 | CI R8 | Release build failed on OkHttp optional TLS providers pulled in by mediation adapters | FIXED: `-dontwarn` rules |
 | 10 | club data | A Mexican town name read "Real de Plata" (banned word) | FIXED: "Valle de Plata" |
+| 13 | device test (phone 1080x2400) | Tapping a training row low on the screen opened nothing: the timing-drill dialog was an item of the lazy list and was never composed when off-screen (tablets passed) | FIXED: drill dialog moved outside the list |
 | 11 | ads | UMP consent form not shown in tests | OPEN until the new AdMob app exists (Google test ids show no form) |
 | 12 | ads, RU | Unity waterfall for Russia has no real fill expected (Google paused ads in Russia in 2022; Unity stopped business there) | WONTFIX: game is fully playable without ads |
 
