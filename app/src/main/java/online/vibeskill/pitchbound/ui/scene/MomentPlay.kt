@@ -1,0 +1,197 @@
+package online.vibeskill.pitchbound.ui.scene
+
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import online.vibeskill.pitchbound.core.i18n.Tr
+import online.vibeskill.pitchbound.core.scene.*
+import online.vibeskill.pitchbound.ui.theme.Numbers
+import online.vibeskill.pitchbound.ui.theme.Pb
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+/** Shape of the pitch view on every screen (portrait phones). */
+const val SCENE_ASPECT = 0.78f
+
+/**
+ * The moment before the strike, on the angled pitch. One gesture does it all:
+ * put your finger where you want the ball (drag to aim), keep it down to build power (the bar fills and
+ * drains, so timing matters), and let go with a sideways flick to bend it. The odds update live.
+ * Passing moments use power only; defensive moments don't come here (the call alone decides).
+ */
+@Composable
+fun MomentPlay(
+    scenarioId: String,
+    kind: String,
+    optionIndex: Int,
+    assist: Boolean,
+    baseOdds: Double,
+    oddsFor: (ShotInput) -> Double,
+    colors: SceneColors,
+    seed: Long,
+    onShot: (ShotInput) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, assist, false, true, ShotInput.NONE, seed) }
+    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
+    val haptics = LocalHapticFeedback.current
+    val aims = ShotModel.aims(kind, assist, false)
+    var target by remember { mutableStateOf(Offset(0.55f, 0.3f)) }   // goal-mouth coords (x -1..1, y 0..1)
+    var holding by remember { mutableStateOf(false) }
+    var holdMs by remember { mutableLongStateOf(0L) }
+    var curve by remember { mutableFloatStateOf(0f) }
+    var fired by remember { mutableStateOf(false) }
+    val power = powerAt(holdMs)
+    val input = ShotInput(target.x.toDouble(), target.y.toDouble(), if (holding || fired) power else 0.62, curve.toDouble())
+    val odds = oddsFor(input)
+
+    // the power bar fills while the finger is down
+    LaunchedEffect(holding) {
+        if (!holding) return@LaunchedEffect
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (holding) { withInfiniteAnimationFrameMillis { holdMs = it - start } }
+    }
+    // idle breathing of the scene before the strike
+    var idle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(scene) {
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (true) withInfiniteAnimationFrameMillis { idle = ((it - start) % 4000) / 4000f }
+    }
+
+    Box(modifier.fillMaxWidth().aspectRatio(SCENE_ASPECT).clip(RoundedCornerShape(20.dp)).testTag("moment_play")) {
+        Canvas(Modifier.fillMaxSize().pointerInput(scene) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                if (fired) return@awaitEachGesture
+                val cam = Camera.forBallDistance(scene.ballStart.y, size.width.toDouble() / size.height, ballX = scene.ballStart.x)
+                fun aimAt(p: Offset) {
+                    if (!aims) return
+                    val (x, y) = cam.unprojectGoal(p.x.toDouble() / size.width, p.y.toDouble() / size.height)
+                    target = Offset(x.toFloat().coerceIn(-1.6f, 1.6f), y.toFloat().coerceIn(-0.1f, 1.5f))
+                }
+                aimAt(down.position)
+                holdMs = 0; curve = 0f; holding = true
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                val recent = ArrayDeque<Pair<Long, Float>>()
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!ch.pressed) {
+                        // sideways speed over the last 120 ms = curve
+                        val now = ch.uptimeMillis
+                        val old = recent.firstOrNull { now - it.first <= 120 }
+                        val vx = if (old != null && now > old.first) (ch.position.x - old.second) / (now - old.first) else 0f
+                        curve = (vx / (size.width / 900f)).coerceIn(-1f, 1f)
+                        holding = false; fired = true
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onShot(ShotInput(target.x.toDouble(), target.y.toDouble(), powerAt(holdMs), curve.toDouble()))
+                        break
+                    }
+                    recent.addLast(ch.uptimeMillis to ch.position.x)
+                    while (recent.size > 12) recent.removeFirst()
+                    // big moves aim; small wobbles while holding do not
+                    if (ch.positionChange().getDistance() > 1.5f) aimAt(ch.position)
+                    ch.consume()
+                }
+            }
+        }) {
+            val tStill = (scene.tStrike - 0.12).coerceAtLeast(0.05) + 0.02 * sin(idle * 2 * PI)
+            renderer.draw(ComposeCanvas2D(this), tStill)
+            val w = size.width; val h = size.height
+            val cam = Camera.forBallDistance(scene.ballStart.y, (w / h).toDouble(), ballX = scene.ballStart.x)
+            if (aims) {
+                // crosshair on the goal mouth
+                val (sx, sy, sc) = cam.project(V3(target.x.toDouble() * GOAL_HALF, 0.0, target.y.toDouble() * GOAL_H))
+                val c = Offset((sx * w).toFloat(), (sy * h).toFloat())
+                val r = (0.45 * sc * h).toFloat().coerceAtLeast(14f)
+                val col = if (abs(target.x) > 1f || target.y > 1f) Pb.Loss else Pb.Amber
+                drawCircle(col, r, c, style = Stroke(4f))
+                drawLine(col, c - Offset(r * 1.4f, 0f), c + Offset(r * 1.4f, 0f), 3f)
+                drawLine(col, c - Offset(0f, r * 1.4f), c + Offset(0f, r * 1.4f), 3f)
+                // the line of the shot, bending with the curve
+                val (bx, by, _) = cam.project(scene.ballStart)
+                val b = Offset((bx * w).toFloat(), (by * h).toFloat())
+                val steps = 16
+                var prev = b
+                for (i in 1..steps) {
+                    val u = i / steps.toFloat()
+                    val p = Offset(b.x + (c.x - b.x) * u + sin(PI * u).toFloat() * curve * w * 0.08f, b.y + (c.y - b.y) * u - sin(PI * u).toFloat() * h * 0.04f)
+                    if (i % 2 == 0) drawLine(col.copy(alpha = 0.7f), prev, p, 4f, StrokeCap.Round)
+                    prev = p
+                }
+            }
+            // power bar on the right
+            val bw = w * 0.05f; val bh = h * 0.42f; val bxp = w * 0.91f; val byp = h * 0.38f
+            drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(bxp, byp), Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(bw / 2))
+            val band = ShotModel.powerBand(kind, assist)
+            val by0 = byp + bh * (1 - band.endInclusive.toFloat()); val by1 = byp + bh * (1 - band.start.toFloat())
+            drawRect(Pb.Win.copy(alpha = 0.45f), Offset(bxp, by0), Size(bw, by1 - by0))
+            val pv = input.power.toFloat()
+            drawRoundRect(if (input.power in band) Pb.Amber else Pb.Loss, Offset(bxp, byp + bh * (1 - pv)), Size(bw, bh * pv), androidx.compose.ui.geometry.CornerRadius(bw / 2))
+        }
+        // live odds
+        Column(Modifier.align(Alignment.TopCenter).padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("${(odds * 100).toInt()}%", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
+                color = if (odds >= baseOdds) Pb.Win else Pb.Loss, modifier = Modifier.testTag("live_odds"))
+            Text(Tr.t("chance"), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+        }
+        Text(
+            when {
+                fired -> ""
+                !aims -> Tr.t("Hold to weight the pass. Let go in the green.")
+                holding -> Tr.t("Let go in the green. Flick sideways to bend it.")
+                else -> Tr.t("Touch where you want the ball. Hold for power.")
+            },
+            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).clip(RoundedCornerShape(12.dp))
+                .background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Power 0..1 from how long the finger has been down: fills in 1.1 s, then drains, then fills again. */
+fun powerAt(ms: Long): Double {
+    val period = 2200.0
+    val x = (ms % period.toLong()) / period
+    return if (x < 0.5) x * 2 else 2 - x * 2
+}
+
+/** The moment frozen just before the strike, while the player picks a technique. */
+@Composable
+fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier) {
+    val scene = remember(scenarioId, seed) { MomentScene(scenarioId, kind, 0, false, defensive, true, ShotInput.NONE, seed) }
+    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
+    var idle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(scene) {
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (true) withInfiniteAnimationFrameMillis { idle = ((it - start) % 3000) / 3000f }
+    }
+    Canvas(modifier.fillMaxWidth().aspectRatio(SCENE_ASPECT).clip(RoundedCornerShape(20.dp)).testTag("moment_still")) {
+        // a short loop of the build-up
+        val t = (scene.tStrike - 0.2).coerceAtLeast(0.02) + 0.12 * idle
+        renderer.draw(ComposeCanvas2D(this), t)
+    }
+}

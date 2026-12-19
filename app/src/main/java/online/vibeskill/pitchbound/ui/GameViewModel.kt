@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import online.vibeskill.pitchbound.analytics.Analytics
 import online.vibeskill.pitchbound.core.ads.InterstitialPolicy
+import online.vibeskill.pitchbound.core.scene.ShotInput
+import online.vibeskill.pitchbound.core.scene.ShotModel
+import online.vibeskill.pitchbound.ui.scene.Shot
 import online.vibeskill.pitchbound.core.data.GameData
 import online.vibeskill.pitchbound.core.engine.Action
 import online.vibeskill.pitchbound.core.engine.CareerEngine
@@ -150,17 +153,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         refreshInterstitialWanted()
     }
 
-    /** Takes the key moment with option [index] and aim (-1..1), then queues the animated replay of it. */
-    fun takeKeyMoment(index: Int, aim: Double) {
+    /**
+     * Takes the key moment with option [index] and the player's shot [input] (null = no aiming: the base odds),
+     * then queues the film of it.
+     */
+    fun takeKeyMoment(index: Int, input: ShotInput?) {
         val g = game ?: return
-        val km = g.lastReport?.keyMoment ?: return
+        val r0 = g.lastReport ?: return
+        val km = r0.keyMoment ?: return
         val o = km.options.getOrNull(index) ?: return
-        val defensive = engine.data.keyMoments.scenarios.firstOrNull { it.id == km.scenarioId }?.defensive == true
-        val n = g.lastReport?.moments?.size ?: 0
-        act(Action.KeyMomentChoice(o.id, aim))
-        val done = g.lastReport?.moments?.getOrNull(n) ?: return
-        // every moment gets its replay, between moments too
-        replay.value = Shot(matchKey(g) + ":$n", km.scenarioId, index, aim, done.scored, defensive)
+        val sc = engine.data.keyMoments.byId[km.scenarioId] ?: return
+        val quality = if (input == null) 0.0 else ShotModel.quality(sc.kind, o.assist, sc.defensive, input)
+        val n = r0.moments.size
+        act(Action.KeyMomentChoice(o.id, quality))
+        val r = g.lastReport ?: return
+        val done = r.moments.getOrNull(n) ?: return
+        val (f, a) = r.scoreBefore(done.minute + 1)
+        val us = engine.rules.clubName(g.player.clubId); val them = engine.rules.clubName(r.opponentId)
+        val caption = "${done.minute}' · " + if (r.home) "$us $f–$a $them" else "$them $a–$f $us"
+        // every moment gets its film, between moments too
+        replay.value = Shot(matchKey(g) + ":$n", km.scenarioId, sc.kind, index, o.assist, sc.defensive, done.scored, input ?: ShotInput.NONE, caption)
         Analytics.log(Analytics.KEY_MOMENT_REPLAY, "scenario" to km.scenarioId)
     }
 

@@ -10,52 +10,65 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import online.vibeskill.pitchbound.audio.Sfx
+import online.vibeskill.pitchbound.core.data.GameData
 import online.vibeskill.pitchbound.core.i18n.Tr
-import online.vibeskill.pitchbound.ui.MomentReplay
+import online.vibeskill.pitchbound.core.scene.ShotInput
 import online.vibeskill.pitchbound.ui.PbCard
 import online.vibeskill.pitchbound.ui.SectionLabel
-import online.vibeskill.pitchbound.ui.Shot
+import online.vibeskill.pitchbound.ui.scene.MomentFilm
+import online.vibeskill.pitchbound.ui.scene.Shot
+import online.vibeskill.pitchbound.ui.scene.matchColors
 import online.vibeskill.pitchbound.ui.theme.Pb
 import online.vibeskill.pitchbound.ui.theme.PitchboundTheme
 
 /**
- * Debug-only: plays the animated key moments one after another, the same composable the game uses.
- *   adb shell am start -n online.vibeskill.football.career.debug/online.vibeskill.pitchbound.MomentDemoActivity [--es only goal|penalty]
+ * Debug-only: plays the moment films one after another, the same composable the game uses (for the
+ * store trailer and the 45-second recording).
+ *   adb shell am start -n online.vibeskill.football.career.debug/online.vibeskill.pitchbound.MomentDemoActivity [--es only goal|penalty|two|reel]
  */
 class MomentDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Sfx.init(this)
+        val data = GameData.loadDefault()
         val only = intent?.getStringExtra("only")
-        val all = listOf(
-            Triple("one_on_one", 1, true) to Tr.t("Through on goal against {opponent}. The keeper rushes out.").replace("{opponent}", "Valemont"),
-            Triple("penalty", 0, true) to Tr.t("Penalty! You pick up the ball. Their keeper bounces on the line."),
-            Triple("free_kick", 0, true) to Tr.t("Free kick, twenty-five metres out. The captain hands you the ball."),
-            Triple("edge_of_box", 1, false) to Tr.t("The ball drops to you on the edge of the box. Defenders are closing."),
-            Triple("corner_header", 0, true) to Tr.t("Corner kick. You lose your marker at the back post."),
-            Triple("last_ditch", 0, true) to Tr.t("Last minute. Their striker breaks clear. Only you can stop this."),
+        // scenario, option, success, input
+        val reel = listOf(
+            Triple("one_on_one", 1, true) to ShotInput(0.72, 0.15, 0.62, 0.1),
+            Triple("free_kick", 0, true) to ShotInput(0.7, 0.8, 0.66, 0.65),
+            Triple("corner_header", 0, true) to ShotInput(-0.6, 0.5, 0.6, 0.0),
+            Triple("two_v_one", 1, true) to ShotInput(0.0, 0.3, 0.5, 0.0),
+            Triple("penalty", 0, false) to ShotInput(-0.8, 0.2, 0.7, 0.0),
+            Triple("long_shot", 0, true) to ShotInput(0.8, 0.85, 0.75, 0.0),
+            Triple("last_ditch", 0, true) to ShotInput.NONE,
+            Triple("volley", 0, true) to ShotInput(-0.7, 0.3, 0.6, 0.0),
+            Triple("dribble", 2, true) to ShotInput(0.6, 0.2, 0.6, 0.0),
+            Triple("rebound", 0, true) to ShotInput(0.3, 0.1, 0.5, 0.0),
+            Triple("through_ball", 0, true) to ShotInput(0.0, 0.3, 0.6, 0.0),
+            Triple("edge_of_box", 0, false) to ShotInput(0.9, 0.9, 0.95, 0.0),
         )
-        val list = when (only) { "goal" -> all.take(1); "penalty" -> all.drop(1).take(1); "two" -> all.take(2); else -> all }
+        val list = when (only) { "goal" -> reel.take(1); "penalty" -> reel.drop(4).take(1); "two" -> reel.take(2); "reel" -> reel.take(6); else -> reel }
+        val colors = matchColors("#1565C0", "#C62828")
         setContent {
             PitchboundTheme {
                 var i by remember { mutableIntStateOf(0) }
-                val (spec, text) = list[i % list.size]
+                val (spec, input) = list[i % list.size]
+                val sc = data.keyMoments.byId.getValue(spec.first)
+                val o = sc.options[spec.second]
                 Surface(Modifier.fillMaxSize(), color = Pb.Night) {
                     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.Center) {
                         PbCard(highlight = true) {
-                            SectionLabel(Tr.t("Key moment"), color = Pb.Amber)
+                            SectionLabel(Tr.f("Key moment · {0}'", 12 + (i * 17) % 78), color = Pb.Amber)
                             Spacer(Modifier.height(6.dp))
-                            Text(text, style = MaterialTheme.typography.titleLarge)
+                            Text(Tr.t(sc.text).replace("{opponent}", "Valemont"), style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(10.dp))
                             key(i) {
-                                MomentReplay(
-                                    Shot("demo:$i", spec.first, spec.second, 0.8, spec.third, spec.first == "last_ditch"),
-                                    ourColor = Color(0xFF1565C0), theirColor = Color(0xFFC62828),
-                                    onDone = { i++ }, showSkipHint = false,
+                                MomentFilm(
+                                    Shot("demo:$i", sc.id, sc.kind, spec.second, o.assist, sc.defensive, spec.third, input),
+                                    colors, onDone = { i++ }, showSkipHint = false, shareable = false,
                                 )
                             }
                         }

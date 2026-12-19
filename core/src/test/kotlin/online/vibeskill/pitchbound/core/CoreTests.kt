@@ -44,7 +44,62 @@ object CoreTests {
         "12 countries: a career can start in any of them; renamed clubs survive a save" to ::countriesAndRename,
         "12 moment types; shown odds match outcomes within 2 points for every type" to ::oddsMatchOutcomes,
         "quick match has 3 moments, full match 5, with assists counted" to ::matchLengths,
+        "moment scenes: every type, option and outcome animates sanely and ends where the result says" to ::scenesSane,
+        "shot input: aim, power and curve move the odds the right way" to ::shotInput,
     )
+
+    fun scenesSane() {
+        val rnd = java.util.Random(3)
+        for (sc in data.keyMoments.scenarios) for (opt in sc.options.indices) for (ok in listOf(true, false)) repeat(12) {
+            val o = sc.options[opt]
+            val input = online.vibeskill.pitchbound.core.scene.ShotInput(rnd.nextDouble() * 2.4 - 1.2, rnd.nextDouble() * 1.2, rnd.nextDouble(), rnd.nextDouble() * 2 - 1)
+            val scene = online.vibeskill.pitchbound.core.scene.MomentScene(sc.id, sc.kind, opt, o.assist, sc.defensive, ok, input, rnd.nextLong())
+            for (i in 0..60) {
+                val f = scene.frame(i / 60.0)
+                val all = f.actors.flatMap { listOf(it.pos.x, it.pos.y, it.pos.z, it.phase) } + listOf(f.ball.x, f.ball.y, f.ball.z)
+                assertTrue(all.all { it.isFinite() }, "${sc.id} $opt $ok t=$i")
+                assertTrue(f.actors.count { it.hero } == 1)
+                assertTrue(f.ball.y > -2 && f.ball.y < 45 && f.ball.z > -0.5 && f.ball.z < 12, "${sc.id} ball ${f.ball}")
+            }
+            val v = scene.verdict()
+            val end = scene.frame(1.0).ball
+            if (sc.defensive) assertEquals(if (ok) online.vibeskill.pitchbound.core.scene.Verdict.TACKLE_WON else online.vibeskill.pitchbound.core.scene.Verdict.THEY_SCORE, v)
+            else if (ok) {
+                assertTrue(v == online.vibeskill.pitchbound.core.scene.Verdict.GOAL || v == online.vibeskill.pitchbound.core.scene.Verdict.ASSIST, "${sc.id} success -> $v")
+                assertTrue(kotlin.math.abs(end.x) < online.vibeskill.pitchbound.core.scene.GOAL_HALF && end.y < 0 && end.z < online.vibeskill.pitchbound.core.scene.GOAL_H, "${sc.id} goal ends in the net: $end")
+            } else assertTrue(v != online.vibeskill.pitchbound.core.scene.Verdict.GOAL && v != online.vibeskill.pitchbound.core.scene.Verdict.ASSIST, "${sc.id} miss -> $v")
+            // camera keeps the goal and the ball on screen at the start
+            val cam = online.vibeskill.pitchbound.core.scene.Camera.forBallDistance(scene.ballStart.y, 0.75, ballX = scene.ballStart.x)
+            val (gx, gy, _) = cam.project(online.vibeskill.pitchbound.core.scene.V3(0.0, 0.0, 0.0))
+            val (bx, by, _) = cam.project(scene.ballStart)
+            val corner = cam.project(online.vibeskill.pitchbound.core.scene.V3(online.vibeskill.pitchbound.core.scene.GOAL_HALF * 0.5, 0.0, online.vibeskill.pitchbound.core.scene.GOAL_H * 0.25))
+            val back = cam.unprojectGoal(corner.first, corner.second)
+            assertEquals(0.5, back.first, 1e-9); assertEquals(0.25, back.second, 1e-9)
+            assertTrue(gy in 0.1..0.5 && by in 0.6..0.95 && bx in 0.0..1.0 && gx in 0.2..0.8, "${sc.id} framing $gy $by $bx")
+        }
+    }
+
+    fun shotInput() {
+        val q = online.vibeskill.pitchbound.core.scene.ShotModel
+        val corner = online.vibeskill.pitchbound.core.scene.ShotInput(0.75, 0.15, 0.65, 0.0)
+        val middle = online.vibeskill.pitchbound.core.scene.ShotInput(0.0, 0.4, 0.65, 0.0)
+        val wide = online.vibeskill.pitchbound.core.scene.ShotInput(1.3, 0.2, 0.65, 0.0)
+        val tooHard = online.vibeskill.pitchbound.core.scene.ShotInput(0.75, 0.15, 1.0, 0.0)
+        assertTrue(q.quality("shot", false, false, corner) > q.quality("shot", false, false, middle))
+        assertTrue(q.quality("shot", false, false, middle) > q.quality("shot", false, false, wide))
+        assertTrue(q.quality("shot", false, false, corner) > q.quality("shot", false, false, tooHard))
+        // free kicks need curve
+        val bent = online.vibeskill.pitchbound.core.scene.ShotInput(0.7, 0.7, 0.65, 0.6)
+        assertTrue(q.quality("free_kick", false, false, bent) > q.quality("free_kick", false, false, bent.copy(curve = 0.0)))
+        // passes ignore aim, use weight; tackles ignore input
+        assertEquals(q.quality("pass", true, false, corner), q.quality("pass", true, false, middle))
+        assertEquals(0.0, q.quality("tackle", false, true, corner))
+        for (i in 0..2000) {
+            val r = java.util.Random(i.toLong())
+            val inp = online.vibeskill.pitchbound.core.scene.ShotInput(r.nextDouble() * 3 - 1.5, r.nextDouble() * 1.5, r.nextDouble(), r.nextDouble() * 2 - 1)
+            for (k in listOf("shot", "free_kick", "penalty", "header", "volley", "pass")) assertTrue(q.quality(k, false, false, inp) in -1.0..1.0)
+        }
+    }
 
     /** Quality gate: over a large automated sample the odds shown before each moment equal how often it succeeds. */
     fun oddsMatchOutcomes() {

@@ -25,6 +25,9 @@ import online.vibeskill.pitchbound.core.engine.Action
 import online.vibeskill.pitchbound.core.engine.CareerEngine
 import online.vibeskill.pitchbound.core.model.*
 import online.vibeskill.pitchbound.ui.*
+import online.vibeskill.pitchbound.ui.scene.*
+import online.vibeskill.pitchbound.core.scene.ShotInput
+import online.vibeskill.pitchbound.core.scene.ShotModel
 import online.vibeskill.pitchbound.ui.theme.Numbers
 import online.vibeskill.pitchbound.ui.theme.Pb
 import kotlin.math.roundToInt
@@ -35,8 +38,8 @@ class WeekCallbacks(
     val rewardedReady: Boolean,
     val watchRewarded: (token: String) -> Unit,
     val newCareer: () -> Unit,
-    /** Takes key-moment option (index) with an aim quality -1..1 (0 = not aimed); the view model queues the replay. */
-    val takeKeyMoment: (Int, Double) -> Unit = { _, _ -> },
+    /** Takes key-moment option (index) with the shot input (null = no aiming); the view model queues the film. */
+    val takeKeyMoment: (Int, ShotInput?) -> Unit = { _, _ -> },
     /** The replay waiting to be shown before this match's result, if any. */
     val replay: Shot? = null,
     val replayShown: () -> Unit = {},
@@ -192,8 +195,7 @@ private fun LazyListScope.replayCard(engine: CareerEngine, s: GameState, cb: Wee
     val r = s.lastReport ?: return false
     val shot = cb.replay ?: return false
     if (!shot.key.startsWith(GameViewModel.matchKey(s) + ":")) return false
-    val ours = clubColor(engine.data.clubById[s.player.clubId]?.color, Pb.Amber)
-    val theirs = clubColor(engine.data.clubById[r.opponentId]?.color, Pb.Loss).let { if (closeColors(it, ours)) Pb.Chalk else it }
+    val colors = matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[r.opponentId]?.color)
     val idx = shot.key.substringAfterLast(':').toIntOrNull() ?: 0
     val minute = r.moments.getOrNull(idx)?.minute ?: 0
     item {
@@ -204,7 +206,7 @@ private fun LazyListScope.replayCard(engine: CareerEngine, s: GameState, cb: Wee
                 Text("$f – $a", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
             }
             Spacer(Modifier.height(8.dp))
-            MomentReplay(shot, ours, theirs, onDone = cb.replayShown)
+            MomentFilm(shot, colors, onDone = cb.replayShown)
         }
     }
     return true
@@ -243,7 +245,11 @@ private fun MatchTicker(engine: CareerEngine, s: GameState, r: MatchReport, minu
 
 @Composable
 private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, defensive: Boolean, cb: WeekCallbacks) {
-    var picked by remember { mutableStateOf<Int?>(null) }
+    var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
+    val r = s.lastReport!!
+    val sc = engine.data.keyMoments.byId.getValue(km.scenarioId)
+    val colors = matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[r.opponentId]?.color)
+    val seed = (GameViewModel.matchKey(s) + ":" + r.moments.size).hashCode().toLong()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PbCard(highlight = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -254,25 +260,27 @@ private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, de
             Spacer(Modifier.height(12.dp))
             val i = picked
             if (i == null) {
-                KeyMomentPitch(km.scenarioId, km.options)
+                MomentStill(sc.id, sc.kind, sc.defensive, colors, seed)
                 Spacer(Modifier.height(8.dp))
                 Text(if (defensive) Tr.t("Your odds come from your skills. Make your call.") else Tr.t("Your odds come from your skills. Pick your shot, then aim it."),
                     style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             } else {
                 val o = km.options[i]
-                AimPitch(km.scenarioId, i, chanceFor = { q -> engine.aimedOdds(o.odds, q) }) { q -> cb.takeKeyMoment(i, q) }
+                MomentPlay(sc.id, sc.kind, i, o.assist, o.odds,
+                    oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp)) },
+                    colors = colors, seed = seed) { inp -> cb.takeKeyMoment(i, inp) }
             }
         }
         val i = picked
         if (i == null) km.options.forEachIndexed { idx, o ->
             ChoiceRow(o.label, Tr.t("Uses ") + o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" },
                 badge = pct(o.odds), badgeColor = oddsColor(o.odds), tag = "km_${o.id}") {
-                if (defensive) cb.takeKeyMoment(idx, 0.0) else picked = idx
+                if (defensive) cb.takeKeyMoment(idx, null) else picked = idx
             }
         } else {
             val o = km.options[i]
-            OutlinedButton(onClick = { cb.takeKeyMoment(i, 0.0) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("km_shoot")) {
-                Text(Tr.f("Shoot without aiming ({0})", pct(o.odds)), color = Pb.ChalkDim)
+            OutlinedButton(onClick = { cb.takeKeyMoment(i, null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("km_shoot")) {
+                Text(if (o.assist) Tr.f("Play it without timing ({0})", pct(o.odds)) else Tr.f("Shoot without aiming ({0})", pct(o.odds)), color = Pb.ChalkDim)
             }
             TextButton(onClick = { picked = null }, modifier = Modifier.fillMaxWidth().testTag("km_back")) { Text(Tr.t("Change shot"), color = Pb.ChalkDim) }
         }

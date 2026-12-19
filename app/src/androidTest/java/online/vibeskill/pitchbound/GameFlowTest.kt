@@ -42,6 +42,12 @@ class GameFlowTest {
         if (phase() == Phase.KEY_MOMENT && exists("km_shoot")) click("km_shoot")
     }
 
+    /** Waits for the match result, skipping a moment film that is still showing. */
+    private fun waitResult() {
+        rule.waitUntil(20_000) { exists("continue") || exists("moment_replay") }
+        if (!exists("continue")) { rule.onNodeWithTag("moment_replay").performClick(); rule.waitUntil(15_000) { exists("continue") } }
+    }
+
     /** Plays every moment of the current match (3 or 5), skipping the replay between them. */
     private fun playMoments(onFirst: (() -> Unit)? = null, best: Boolean = true) {
         var g = 0; var first = true
@@ -103,7 +109,7 @@ class GameFlowTest {
         if (firstMatch) assertEquals("the first match always has a key moment", Phase.KEY_MOMENT, phase())
         if (phase() == Phase.KEY_MOMENT) playMoments(onFirst = { if (takeShots) shot("x02-key-moment-season1") }, best = false)
         waitPhase(Phase.POST_MATCH)
-        rule.waitUntil(15_000) { exists("continue") } // the animated replay plays first
+        waitResult() // the moment film plays first
         if (takeShots) shot("x03-match-result-season1")
         click("continue")
         waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.RETIRED)
@@ -218,7 +224,7 @@ class GameFlowTest {
             when (phase()) {
                 Phase.PRE_MATCH -> click("kickoff")
                 Phase.KEY_MOMENT -> playMoments()
-                Phase.POST_MATCH -> { rule.waitUntil(15_000) { exists("continue") }; click("continue") }
+                Phase.POST_MATCH -> { waitResult(); click("continue") }
                 Phase.EVENT -> click("event_0")
                 Phase.EVENT_OUTCOME -> click("next_week")
                 Phase.SEASON_END -> click("offer_0")
@@ -241,7 +247,7 @@ class GameFlowTest {
                 playMoments()
             }
             waitPhase(Phase.POST_MATCH)
-            rule.waitUntil(15_000) { exists("continue") }
+            waitResult()
             val r = game().lastReport!!
             if (!gotWin && r.played && r.goalsFor > r.goalsAgainst && r.goals > 0) { shot("03-match-result"); gotWin = true }
             click("continue")
