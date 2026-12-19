@@ -106,7 +106,8 @@ fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Mo
             val tv = t.value.toDouble()
             // camera pushes in while the ball flies and shakes on a goal
             val push = seg(tv, scene.tStrike - 0.05, scene.tArrive)
-            val zoom = 1.0 + (if (replay) 0.55 else 0.35) * easeInOut(push)
+            // a tall full screen is already close to the goal: push in less so the posts stay in the picture
+            val zoom = 1.0 + (if (replay) 0.55 else 0.35) * easeInOut(push) * (if (fullScreen) 0.4 else 1.0)
             val shake = if (good && tv > scene.tArrive) (1 - seg(tv, scene.tArrive, scene.tArrive + 0.2)) * 1.6 else 0.0
             renderer.draw(ComposeCanvas2D(this), tv, zoom, shake, replay)
         }
