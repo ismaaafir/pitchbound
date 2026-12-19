@@ -167,7 +167,8 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
     if (p.fitness < engine.data.tuning.lowFitnessPenalty) item { Tip(Tr.f("Fitness {0}: below {1} you play worse and train slower. Rest, or watch a video for full fitness.", p.fitness, engine.data.tuning.lowFitnessPenalty)) }
     engine.fitnessBoostAvailable(s)?.let { tok ->
         item { RewardButton(Tr.f("WATCH A VIDEO: FULL FITNESS ({0} → 100)", p.fitness), cb.rewardedReady, "rw_fitness") { cb.watchRewarded(tok) } }
-    }    if (s.tutorialStep >= 3) item { ObjectivesCard(engine, s) }
+    }
+    if (s.tutorialStep >= 3) item { ObjectivesCard(engine, s) }
 }
 
 private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
