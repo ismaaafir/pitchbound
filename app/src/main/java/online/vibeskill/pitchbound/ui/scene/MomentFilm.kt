@@ -60,7 +60,7 @@ private const val SLOW = 0.33
 @Composable
 fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Modifier = Modifier, showSkipHint: Boolean = true, shareable: Boolean = true, fullScreen: Boolean = false) {
     val scene = remember(shot) { shot.scene() }
-    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
+    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels().withScorer(shot.caption)) }
     val t = remember(shot) { Animatable(0f) }
     var replay by remember(shot) { mutableStateOf(false) }
     var finished by remember(shot) { mutableStateOf(false) }

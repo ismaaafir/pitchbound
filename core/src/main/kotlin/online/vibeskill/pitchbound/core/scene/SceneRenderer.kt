@@ -55,7 +55,9 @@ class SceneColors(
 }
 
 /** Text shown on the pitch, already translated by the app. */
-class SceneLabels(val verdicts: Map<Verdict, String>, val replay: String = "REPLAY")
+class SceneLabels(val verdicts: Map<Verdict, String>, val replay: String = "REPLAY", val scorer: String = "") {
+    fun withScorer(line: String) = SceneLabels(verdicts, replay, line)
+}
 
 /**
  * Draws a [MomentScene] frame: stands, an angled pitch with stripes and markings, the goal and net, the players
@@ -81,43 +83,71 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         // --- stands and crowd
         c.fillRect(0.0, 0.0, w, h, 0xFF0E1A13.toInt())
         val (_, horizonY, _) = P(V3(0.0, -6.0, 0.0))
-        // the stand rises to the top of the screen: tiers of fans, a roof edge and floodlights
-        val px = w / 560.0                                  // crowd sizes scale with the canvas
-        val rowH = 11.0 * zoom * px
-        c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF17251D.toInt())
-        val rnd = java.util.Random(crowdSeed)
+        // --- the stadium: three tiers of fans under a roof with floodlights, darker the higher they sit;
+        // ad boards with invented sponsors at pitch level. Sizes follow the canvas, not the camera.
+        val px = w / 400.0
         val cheering = f.verdict == Verdict.GOAL || f.verdict == Verdict.ASSIST
         val gloom = f.verdict == Verdict.THEY_SCORE
-        var y = horizonY - rowH * 0.6
+        c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF0C1510.toInt())
+        val rnd = java.util.Random(crowdSeed)
+        val tierH = 0.36 * horizonY.coerceAtLeast(h * 0.2)
+        val fanR = 5.2 * px * zoom.coerceAtMost(1.3)
+        var y = horizonY - 16 * px * zoom - fanR
         var row = 0
-        while (y > -rowH) {
-            if (row % 9 == 8) { c.fillRect(0.0, y - rowH * 0.5, w, rowH * 0.7, 0xFF0F1A14.toInt()) } // gangway
-            else {
-                val far = row / 30.0
-                var x = -10.0 + (row % 2) * 3.5 * px
-                while (x < w + 10) {
-                    val dim = 0.95 - far * 0.35
-                    val pick = rnd.nextInt(9); val away = pick == 6
-                    val col = shade(when (pick) { 0, 1, 2 -> colors.ours; 3 -> shade(colors.ours, 0.6); 4 -> 0xFF3A4A40.toInt(); 5 -> 0xFF2A332E.toInt(); 6 -> colors.theirs; 7 -> 0xFFE8D9C0.toInt(); else -> shade(colors.ours, 0.75) }, dim.coerceAtLeast(0.55))
-                    val bounce = (if (cheering && !away) abs(sin(t * 40 + x * 0.3 / px + row)) * 5
-                        else if (gloom && away) abs(sin(t * 40 + x * 0.3 / px)) * 4 else 0.0) * zoom * px * f.verdictIn
-                    val r = (3.3 - far).coerceAtLeast(1.6) * zoom * px
-                    // a fan: shirt, then head
-                    c.fillEllipse(x, y - bounce + r * 0.55, r * 1.05, r * 0.75, col)
-                    c.fillEllipse(x, y - bounce - r * 0.45, r * 0.55, r * 0.6, shade(CROWD_SKIN[(x / px).toInt() and 3], dim.coerceAtLeast(0.55)))
-                    if (cheering && rnd.nextInt(10) == 0) c.fillEllipse(x + r * 0.6, y - bounce - r * 1.4, r * 0.25, r * 0.7, shade(CROWD_SKIN[row and 3], 0.9)) // arm up
-                    x += ((7.5 - far * 2).coerceAtLeast(4.5) + rnd.nextInt(3)) * zoom * px
-                }
+        val swayT = t * 30
+        while (y > -fanR * 2) {
+            val tier = ((horizonY - y) / tierH).toInt()
+            if (row > 0 && ((horizonY - y) % tierH) < fanR * 2.6 && tier >= 1) {
+                // concrete band between tiers
+                c.fillRect(0.0, y - fanR * 0.4, w, fanR * 1.6, 0xFF1C2620.toInt()); y -= fanR * 2.0; row++; continue
             }
-            y -= rowH * (1 - (row / 60.0).coerceAtMost(0.4)); row++
+            val dim = (1.0 - tier * 0.22 - row * 0.008).coerceAtLeast(0.32)
+            var x = -fanR + (row % 2) * fanR * 1.1
+            while (x < w + fanR) {
+                val pick = rnd.nextInt(10); val away = pick == 7
+                val shirt = shade(when (pick) { 0, 1, 2, 3 -> colors.ours; 4 -> colors.oursTrim; 5 -> shade(colors.ours, 0.7); 6 -> 0xFF39443E.toInt(); 7 -> colors.theirs; else -> shade(colors.ours, 0.85) }, dim)
+                val skin = shade(CROWD_SKIN[rnd.nextInt(4)], dim)
+                val jump = when {
+                    cheering && !away -> abs(sin(swayT + x * 0.05 + row)) * 7 * px
+                    gloom && away -> abs(sin(swayT + x * 0.05)) * 6 * px
+                    else -> abs(sin(t * 6 + x * 0.3 + row)) * 0.8 * px      // a crowd is never perfectly still
+                } * (if (cheering || gloom) f.verdictIn else 1.0)
+                val fy = y - jump
+                c.fillEllipse(x, fy + fanR * 1.05, fanR * 1.05, fanR * 0.95, shirt)
+                c.fillEllipse(x, fy - fanR * 0.2, fanR * 0.62, fanR * 0.7, skin)
+                if (cheering && !away && rnd.nextInt(4) == 0) { // arms up
+                    c.line(x - fanR * 0.7, fy + fanR * 0.5, x - fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
+                    c.line(x + fanR * 0.7, fy + fanR * 0.5, x + fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
+                } else if (rnd.nextInt(9) == 0) c.fillRect(x - fanR * 0.9, fy + fanR * 0.6, fanR * 1.8, fanR * 0.35, shade(colors.oursTrim, dim)) // scarf
+                x += fanR * 2.1 + rnd.nextInt(3) * px
+            }
+            y -= fanR * 2.05; row++
+        }
+        // roof edge and floodlight glow at the very top
+        c.fillRect(0.0, 0.0, w, 10 * px, 0xFF050807.toInt())
+        for (k in 0..3) {
+            val lx = w * (0.12 + k * 0.25)
+            for (g in 4 downTo 1) c.fillEllipse(lx, 6 * px, g * 16 * px, g * 9 * px, ((14 + (4 - g) * 10) shl 24) or 0xFFF6D8)
+            c.fillEllipse(lx, 6 * px, 7 * px, 4 * px, 0xFFFFFDF0.toInt())
         }
         // camera flashes after a goal
         if (cheering) {
             val fr = java.util.Random((t * 30).toLong() xor crowdSeed.toLong())
-            repeat(10) { c.fillEllipse(fr.nextDouble() * w, fr.nextDouble() * horizonY, 2.5 * zoom * px, 2.5 * zoom * px, 0xEEFFFFFF.toInt()) }
+            repeat(14) { c.fillEllipse(fr.nextDouble() * w, fr.nextDouble() * horizonY, 3 * px, 3 * px, 0xEEFFFFFF.toInt()) }
         }
-        // ad boards (plain colours, no brands)
-        c.fillRect(0.0, horizonY - 6 * zoom, w, 6 * zoom, 0xFF13241B.toInt())
+        // ad boards: invented sponsors on alternating panels
+        val boardTop = horizonY - 15 * px * zoom
+        c.fillRect(0.0, boardTop, w, 15 * px * zoom, 0xFF0F1A14.toInt())
+        val panels = listOf("VOLTA COLA" to 0xFF1E4FD8.toInt(), "KESTREL AIR" to 0xFFC62828.toInt(), "HALDEN BANK" to 0xFF00897B.toInt(), "PITCHBOUND" to 0xFF1D2733.toInt(), "BRISKA" to 0xFFF2A900.toInt())
+        val pw = w / 2.6
+        var bx = -((t * 0.0) % 1.0) * pw - (crowdSeed and 0xFF) / 255.0 * pw
+        var bi = (crowdSeed and 7).toInt()
+        while (bx < w) {
+            val (txt, col) = panels[bi % panels.size]
+            c.fillRect(bx + px, boardTop + px, pw - 2 * px, 13 * px * zoom, col)
+            c.text(txt, bx + pw / 2, boardTop + 7.5 * px * zoom, 8.5 * px * zoom, 0xF2FFFFFF.toInt())
+            bx += pw; bi++
+        }
 
         // --- pitch: stripes every 4 m, drawn as perspective quads
         val left = -26.0; val right = 26.0
@@ -146,7 +176,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
 
         // --- shadows first, then the goal frame behind the players, then players far to near
         for (a in f.actors) { val p = P(a.pos.copy(z = 0.0)); c.fillEllipse(p.first, p.second, 0.42 * p.third, 0.12 * p.third, 0x55000000) }
-        val bp = P(f.ball.copy(z = 0.0)); c.fillEllipse(bp.first, bp.second, 0.16 * bp.third, 0.05 * bp.third, 0x66000000)
+        val bp = P(f.ball.copy(z = 0.0)); val hk = (1.0 - f.ball.z / 4.0).coerceIn(0.35, 1.0)
+        c.fillEllipse(bp.first, bp.second, 0.16 * bp.third * (1.4 - hk * 0.4), 0.05 * bp.third, (((0x66 * hk).toInt()) shl 24))
         drawGoal(c, ::P, f)
 
         val ballDrawn = BooleanArray(1)
@@ -179,17 +210,40 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 if (flash > 0) c.fillRect(0.0, 0.0, w, h, ((flash * 110).toInt() shl 24) or 0xFFFFFF)
                 confetti(c, t, w, h)
             }
-            // overshoot pop: 0 -> 1.18 -> 1
             val pop = if (k < 0.7) easeOut(k / 0.7) * 1.18 else 1.18 - 0.18 * seg(k, 0.7, 1.0)
-            val size = min(h * 0.10, w * 0.9 / (text.length * 0.62)) * pop
-            val cy = h * 0.30 + (1 - k) * h * 0.03
+            val size = min(h * 0.095, w * 0.86 / (text.length * 0.62)) * pop
+            val cy = h * 0.30
+            if (big || f.verdict == Verdict.TACKLE_WON) {
+                // a ribbon in the club colour sweeps across, slanted, with a light edge
+                val sweep = easeOut(seg(k, 0.0, 0.6))
+                val bh = size * 1.45; val sl = bh * 0.35
+                val x1 = -w * 0.1 + (w * 1.2) * sweep
+                c.fillPoly(doubleArrayOf(-w * 0.1, x1 + sl, x1 - sl, -w * 0.1), doubleArrayOf(cy - bh / 2 - sl * 0.3, cy - bh / 2 - sl * 0.3, cy + bh / 2 + sl * 0.3, cy + bh / 2 + sl * 0.3), 4, 0x66000000)
+                c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 2, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy + bh / 2, cy + bh / 2), 4, (colors.ours and 0x00FFFFFF) or 0xEE000000.toInt())
+                c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 0.15, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy - bh / 2 + bh * 0.07, cy - bh / 2 + bh * 0.07), 4, 0x55FFFFFF)
+            }
             val fill = if (good) 0xFFFFD54A.toInt() else 0xFFFFFFFF.toInt()
             val edge = if (good) 0xFF12210F.toInt() else 0xFFB3261E.toInt()
-            c.fillEllipse(w / 2, cy, size * text.length * 0.42, size * 0.85, if (good) 0x55000000 else 0x66B3261E)
             val o = max(2.0, size * 0.06)
             for ((dx, dy) in listOf(-o to 0.0, o to 0.0, 0.0 to -o, 0.0 to o, -o to -o, o to o, -o to o, o to -o)) c.text(text, w / 2 + dx, cy + dy, size, edge)
             c.text(text, w / 2, cy + o * 0.9, size, 0x66000000)
             c.text(text, w / 2, cy, size, fill)
+            // the scorer's card under the word
+            if (big && labels.scorer.isNotEmpty()) {
+                val ck = seg(k, 0.5, 1.0)
+                if (ck > 0) {
+                    val cw = min(w * 0.8, labels.scorer.length * h * 0.017 + w * 0.12); val ch = h * 0.045
+                    val cx = w / 2; val ccy = cy + size * 0.95 + ch * 0.6
+                    c.fillRect(cx - cw / 2, ccy - ch / 2, cw * easeOut(ck), ch, 0xE60B140F.toInt())
+                    c.fillRect(cx - cw / 2, ccy - ch / 2, ch * 0.18, ch, colors.ours)
+                    if (ck > 0.6) c.text(labels.scorer, cx + ch * 0.1, ccy, ch * 0.5, 0xFFFFFFFF.toInt())
+                }
+            }
+        }
+        // soft vignette towards the edges of the screen
+        for (k in 1..5) {
+            val a = (k * 8) shl 24
+            c.fillRect(0.0, 0.0, w * 0.022 * k, h, a); c.fillRect(w - w * 0.022 * k, 0.0, w * 0.022 * k, h, a)
         }
         if (replay) {
             c.fillRect(w * 0.04, h * 0.04, w * 0.27, h * 0.06, 0xCCB3261E.toInt())
@@ -254,7 +308,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val skinIdx = if (a.hero && colors.heroSkin >= 0) colors.heroSkin else (hash and 0x7fffffff) % SKINS.size
         val skin = SKINS[skinIdx % SKINS.size]
         val hairStyle = if (a.hero && colors.heroHair >= 0) colors.heroHair else ((hash ushr 4) and 0x7fffffff) % 6
-        val hair = HAIRS[((hash ushr 8) and 0x7fffffff) % HAIRS.size].let { if (skinIdx >= 4 && it == 0xFFD9B26A.toInt()) 0xFF1E1A16.toInt() else it }
+        val hair = (if (a.hero && colors.heroHair >= 0) HAIRS[(skinIdx * 7 + hairStyle) % HAIRS.size] else HAIRS[((hash ushr 8) and 0x7fffffff) % HAIRS.size])
+            .let { if (skinIdx >= 4 && it == 0xFFD9B26A.toInt()) 0xFF1E1A16.toInt() else it }
         val boots = if (a.hero) colors.heroBoots else 0xFF111111.toInt()
         val detail = s > 34                           // faces, outlines and patterns only when big enough to see
         val ol = if (detail) max(1.2, s * 0.022) else 0.0
@@ -278,9 +333,13 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             seg2(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
             if (ol > 0) c.fillEllipse(ft.first, ft.second, limb * 0.78 + ol, limb * 0.5 + ol, ink)
             c.fillEllipse(ft.first, ft.second, limb * 0.78, limb * 0.5, boots)
-            // shorts leg over the top of the thigh
+            // shorts leg over the top of the thigh: a flat-ended block, not a rounded pill
             val mx = h.first + (k.first - h.first) * 0.45; val my = h.second + (k.second - h.second) * 0.45
-            seg2(h.first, h.second, mx, my, limb * 1.5, if (near) shorts else shade(shorts, 0.88))
+            val dx = mx - h.first; val dy = my - h.second; val dl = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001)
+            val nx = -dy / dl * limb * 0.78; val ny = dx / dl * limb * 0.78
+            val sxs = doubleArrayOf(h.first + nx, h.first - nx, mx - nx, mx + nx); val sys = doubleArrayOf(h.second + ny - limb * 0.2, h.second - ny - limb * 0.2, my - ny, my + ny)
+            if (ol > 0) c.fillPoly(doubleArrayOf(sxs[0] + nx * 0.15, sxs[1] - nx * 0.15, sxs[2] - nx * 0.15, sxs[3] + nx * 0.15), doubleArrayOf(sys[0], sys[1], sys[2] + ol, sys[3] + ol), 4, ink)
+            c.fillPoly(sxs, sys, 4, if (near) shorts else shade(shorts, 0.88))
         }
         fun arm(e: Pair<Double, Double>, hand: Pair<Double, Double>, near: Boolean, side: Double) {
             val n0 = pt(pose.neck.first to pose.neck.second - 0.06)
@@ -371,15 +430,25 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val u = seg(t, scene.tArrive, 1.0)
         if (u <= 0) return
         val rnd = java.util.Random(crowdSeed.toLong() * 31)
-        val cols = intArrayOf(colors.ours, colors.oursTrim, 0xFFFFD54A.toInt(), 0xFFFFFFFF.toInt())
-        repeat(70) { i ->
-            val x0 = rnd.nextDouble() * w; val sp = 0.5 + rnd.nextDouble()
-            val y = -h * 0.1 + (u * sp * 1.3 + rnd.nextDouble() * 0.2) * h
-            if (y > h) return@repeat
-            val sway = sin(u * 12 * sp + i) * w * 0.03
-            val sz = (4 + rnd.nextInt(5)) * (w / 400)
-            val flip = abs(cos(u * 20 * sp + i))
-            c.fillRect(x0 + sway, y, sz, sz * (0.3 + 0.7 * flip), cols[i % cols.size])
+        val cols = intArrayOf(colors.ours, colors.oursTrim, 0xFFFFD54A.toInt(), 0xFFFFFFFF.toInt(), shade(colors.ours, 0.7))
+        val secs = u * 2.4                                           // the rest of the film is about 2.4 s
+        repeat(160) { i ->
+            // fired up from both lower corners, then falling and fluttering
+            val left = i % 2 == 0
+            val x0 = if (left) -w * 0.02 else w * 1.02
+            val vx = (if (left) 1 else -1) * (0.25 + rnd.nextDouble() * 0.55) * w
+            val vy = -(0.9 + rnd.nextDouble() * 0.7) * h
+            val g = 1.25 * h
+            val tt = (secs - rnd.nextDouble() * 0.25).coerceAtLeast(0.0)
+            val drag = 1 - min(0.75, tt * 0.35)
+            val x = x0 + vx * tt * drag + sin(tt * 6 + i) * w * 0.02
+            val y = h * 0.95 + vy * tt + 0.5 * g * tt * tt
+            if (tt <= 0 || y > h || y < -h * 0.1) return@repeat
+            val sz = (5 + rnd.nextInt(6)) * (w / 400)
+            val ang = tt * (6 + rnd.nextDouble() * 10) + i
+            val ca = cos(ang); val sa = sin(ang); val hw = sz / 2; val hh = sz * (0.25 + 0.3 * abs(sin(ang * 1.7)))
+            c.fillPoly(doubleArrayOf(x - hw * ca + hh * sa, x + hw * ca + hh * sa, x + hw * ca - hh * sa, x - hw * ca - hh * sa),
+                doubleArrayOf(y - hw * sa - hh * ca, y + hw * sa - hh * ca, y + hw * sa + hh * ca, y - hw * sa + hh * ca), 4, cols[i % cols.size])
         }
     }
 

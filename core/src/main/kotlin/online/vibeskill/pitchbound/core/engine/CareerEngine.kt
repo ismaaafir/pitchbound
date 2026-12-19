@@ -470,8 +470,8 @@ class CareerEngine(val data: GameData) {
             val main = t.overallWeights.getValue(p.position).maxByOrNull { it.value }!!.key
             addProgress(p, main, t.matchProgress)
             // fame grows with the stage: a star of a lower league is only known so far
-            val gain = (r.rating - 6.5).roundToInt().coerceIn(-1, 2) + (if (nations || r.comp != "league") 1 else 0)
-            val cap = if (nations) 100 else repCapFor(levelOf(s, p.clubId))
+            val gain = (when { r.rating >= 8.5 -> 2; r.rating >= 7.3 -> 1; r.rating < 5.5 -> -1; else -> 0 }) + (if ((nations || r.comp != "league") && r.rating >= 7.0) 1 else 0)
+            val cap = ((if (nations) maxOf(repCapFor(levelOf(s, p.clubId)), 60) else repCapFor(levelOf(s, p.clubId))) * ageRepFactor(p.age)).roundToInt()
             p.reputation = if (gain > 0 && p.reputation >= cap) p.reputation else (p.reputation + gain).coerceIn(0, maxOf(cap, p.reputation))
         }
         p.morale = (p.morale + when {
@@ -956,19 +956,25 @@ class CareerEngine(val data: GameData) {
     /** Adds [delta] to a reputation without lifting it past what the player's league can give (losses always count). */
     fun cappedRep(s: GameState, rep: Int, delta: Int): Int {
         if (delta <= 0) return (rep + delta).coerceIn(0, 100)
-        val cap = maxOf(repCapFor(levelOf(s, s.player.clubId)), if (s.natCaps >= 10) 70 else 0)
+        val cap = (maxOf(repCapFor(levelOf(s, s.player.clubId)), if (s.natCaps >= 10) 60 else 0) * ageRepFactor(s.player.age)).roundToInt()
         return if (rep >= cap) rep else minOf(cap, rep + delta)
     }
 
     /** Highest reputation a player can reach from league games at this level (1 = top of the strongest leagues). */
-    fun repCapFor(level: Int) = when (level) { 1 -> 100; 2 -> 82; 3 -> 64; 4 -> 46; else -> 32 }
+    fun repCapFor(level: Int) = when (level) { 1 -> 100; 2 -> 72; 3 -> 56; 4 -> 40; else -> 28 }
+
+    /** Fame takes years: a teenager can be known, a household name comes in the late twenties. */
+    fun ageRepFactor(age: Int) = (0.62 + (age - 17) * 0.035).coerceIn(0.62, 1.0)
 
     private fun goalBonusFor(level: Int) = when (level) { 1 -> 100; 2 -> 45; 3 -> 20; 4 -> 10; else -> 5 }
 
     private fun offerFrom(s: GameState, id: String, ovr: Int, agent: Boolean, rng: Rng? = null): TransferOffer {
         val tr = levelOf(s, id)
         val role = rules.roleFor(ovr, s.clubStrength.getValue(id))
-        val wage = rules.baseWage(tr, role, agent)
+        // clubs pay differently: richer (stronger) clubs more, and every offer has its own figure
+        val str = s.clubStrength.getValue(id)
+        val spread = 0.82 + (str % 7) * 0.035 + (rng?.nextDouble() ?: 0.5) * 0.25
+        val wage = (rules.baseWage(tr, role, agent) * spread / 10).roundToInt() * 10
         val diff = wage - s.player.wage
         val sign = if (diff >= 0) "+$diff" else "−${-diff}"
         val years = 1 + (rng?.nextInt(4) ?: 1)

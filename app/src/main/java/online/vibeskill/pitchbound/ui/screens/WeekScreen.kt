@@ -115,7 +115,7 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
             Scoreboard(engine, ctx.home, ctx.away, null, null)
             Spacer(Modifier.height(10.dp))
             Text(if (tablePos > 0) Tr.f("{0}: {1} in the table · strength {2} vs your {3}", engine.comps.teamName(opp), ordinal(tablePos), oppStr, own)
-                else Tr.f("{0} · strength {1} vs your {2}", engine.comps.teamName(opp), oppStr, own),
+                else Tr.f("{0} · team strength {1} vs {2}", engine.comps.teamName(opp), oppStr, own),
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (ctx.knockout) Text(Tr.t("Knockout: a draw goes to penalties."), style = MaterialTheme.typography.bodyMedium, color = Pb.Amber, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))

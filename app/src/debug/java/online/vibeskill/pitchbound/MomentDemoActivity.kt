@@ -10,6 +10,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
 import online.vibeskill.pitchbound.audio.Sfx
 import online.vibeskill.pitchbound.core.data.GameData
@@ -58,21 +60,17 @@ class MomentDemoActivity : ComponentActivity() {
                 val (spec, input) = list[i % list.size]
                 val sc = data.keyMoments.byId.getValue(spec.first)
                 val o = sc.options[spec.second]
-                Surface(Modifier.fillMaxSize(), color = Pb.Night) {
-                    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.Center) {
-                        PbCard(highlight = true) {
-                            SectionLabel(Tr.f("Key moment · {0}'", 12 + (i * 17) % 78), color = Pb.Amber)
-                            Spacer(Modifier.height(6.dp))
-                            Text(Tr.t(sc.text).replace("{opponent}", "Valemont"), style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.height(10.dp))
-                            key(i) {
-                                MomentFilm(
-                                    Shot("demo:$i", sc.id, sc.kind, spec.second, o.assist, sc.defensive, spec.third, input),
-                                    colors, onDone = { i++ }, showSkipHint = false, shareable = false,
-                                )
-                            }
-                        }
+                // the same full-screen picture as the game
+                Box(Modifier.fillMaxSize()) {
+                    key(i) {
+                        MomentFilm(
+                            Shot("demo:$i", sc.id, sc.kind, spec.second, o.assist, sc.defensive, spec.third, input, "${12 + (i * 17) % 78}' · Kingsport 1–0 Valemont"),
+                            colors, onDone = { i++ }, showSkipHint = false, shareable = false, fullScreen = true,
+                        )
                     }
+                    Text(Tr.t(sc.text).replace("{opponent}", "Valemont"), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp)
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp))
                 }
             }
         }
