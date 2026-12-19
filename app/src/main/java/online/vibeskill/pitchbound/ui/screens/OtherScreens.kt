@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -139,7 +140,7 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
         item { SectionLabel(Tr.t("Trophy cabinet")) }
         if (s.trophies.isEmpty()) item { Text(Tr.t("Win a league, a cup or an award and it goes here."), color = Pb.ChalkDim) }
         else item {
-            PbCard {
+            PbCard(Modifier.testTag("trophy_list")) {
                 s.trophies.reversed().forEach { tr ->
                     Text((if (tr.kind == "award") "🏅 " else "🏆 ") + "${tr.name} · ${tr.year}", color = if (tr.kind == "award") Pb.Chalk else Pb.Amber, modifier = Modifier.padding(vertical = 2.dp))
                 }

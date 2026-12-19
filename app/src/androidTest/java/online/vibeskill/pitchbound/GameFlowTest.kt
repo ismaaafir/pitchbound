@@ -191,25 +191,12 @@ class GameFlowTest {
         Thread.sleep(800) // let the async save finish
     }
 
-    /**
-     * Store screenshots of a later career moment. The career is advanced with real game actions
-     * (same rules a player uses), so the screens show genuine states.
-     */
-    @Test
-    fun storeScreenshotsMidCareer() {
-        if (shotSet == null) return
-        rule.waitUntil(15_000) { !vm().ui.value.loading }
-        passAgeGate()
-        if (vm().ui.value.game == null || vm().ui.value.creating) {
-            rule.onNodeWithTag("name").performScrollTo().performTextReplacement("Sam Okafor")
-            click("pos_STRIKER"); click("to_clubs"); click("sign"); waitPhase(Phase.PRE_MATCH)
-        }
-        // advance with a sensible player strategy until age 23 (about 6 seasons): real game actions, applied
-        // straight to the engine so no snackbars pile up, then published once
+    /** Applies sensible player actions straight to the engine until [until] holds (no UI, published once). */
+    private fun advanceUntil(maxSteps: Int = 20_000, until: (online.vibeskill.pitchbound.core.engine.CareerEngine, GameState) -> Boolean) {
         rule.runOnUiThread {
             vm().applySilentlyForTest { e, s ->
                 var g = 0
-                while (s.player.age < 23 && g++ < 6000 && s.phase != Phase.RETIRED) {
+                while (!until(e, s) && g++ < maxSteps && s.phase != Phase.RETIRED) {
                     val p = s.player
                     val w = e.data.tuning.overallWeights.getValue(p.position)
                     val buy = e.availableActions(s).filterIsInstance<Action.BuyFacility>().firstOrNull()
@@ -229,48 +216,97 @@ class GameFlowTest {
             }
         }
         rule.waitForIdle()
-        // get to a fresh training week through the UI
-        var g = 0
-        while (phase() != Phase.TRAINING && g++ < 10) {
-            when (phase()) {
-                Phase.PRE_MATCH -> click("kickoff")
-                Phase.KEY_MOMENT -> playMoments()
-                Phase.POST_MATCH -> { waitResult(); click("continue") }
-                Phase.EVENT -> click("event_0")
-                Phase.EVENT_OUTCOME -> click("next_week")
-                Phase.SEASON_END -> click("offer_0")
-                else -> break
-            }
+    }
+
+    private fun scrollTo(tag: String) {
+        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag(tag)) }
+        rule.waitForIdle()
+    }
+
+    /**
+     * Store screenshots (raw, captions are added afterwards by tools/store/compose_shots.py). The career is
+     * advanced with real game actions (the rules a player uses), so every screen shows a genuine state.
+     *   m1..m3       three different key moments, aiming with live odds
+     *   goal-<ms>    frames of the first goal film (the compositor picks one)
+     *   04-offer     transfer offers at the end of a season
+     *   05-national  a national-team match
+     *   06-trophies  trophy cabinet
+     *   07-league    league table
+     *   08-week      the week screen (background of the "free career, offline" slide)
+     */
+    @Test
+    fun storeScreenshotsMidCareer() {
+        if (shotSet == null) return
+        rule.waitUntil(15_000) { !vm().ui.value.loading }
+        passAgeGate()
+        if (vm().ui.value.game == null || vm().ui.value.creating) {
+            rule.onNodeWithTag("name").performScrollTo().performTextReplacement(args.getString("player")?.replace('_', ' ') ?: "Sam Okafor")
+            click("pos_STRIKER"); click("start_career"); waitPhase(Phase.PRE_MATCH)
         }
-        // play weeks through the UI until we have captured a key moment and a win (mid-career, as a starter)
-        var gotKm = false; var gotWin = false; var gotAim = false; var gotEvent = false; var weeks = 0
-        while ((!gotKm || !gotWin || !gotAim || !gotEvent) && weeks++ < 14 && phase() == Phase.TRAINING) {
-            val p = game().player
-            click(if (p.fitness < 50) "rest" else "train_SHOOTING")
-            waitPhase(Phase.PRE_MATCH); click("kickoff")
+        advanceUntil { _, s -> s.player.age >= 21 && s.phase == Phase.TRAINING }
+
+        // key moments through the UI: aim screens of three kinds, and one goal film frame by frame
+        val kinds = mutableSetOf<String>(); var goalFilm = false; var weeks = 0
+        while ((kinds.size < 3 || !goalFilm) && weeks++ < 16) {
+            if (phase() == Phase.TRAINING) { click(if (game().player.fitness < 50) "rest" else "train_SHOOTING"); waitPhase(Phase.PRE_MATCH) }
+            if (phase() != Phase.PRE_MATCH) { advanceUntil { _, s -> s.phase == Phase.PRE_MATCH }; continue }
+            click("kickoff")
             waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
-            if (phase() == Phase.KEY_MOMENT) {
-                val best = "km_" + game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id
-                rule.waitUntil(10_000) { exists(best) } // the key-moment screen is really on screen, not the old frame
-                if (!gotKm) { shot("02-key-moment"); gotKm = true }
-                click(best); rule.waitForIdle()
-                if (exists("km_shoot")) { if (!gotAim) { shot("02b-aim"); gotAim = true }; click("km_shoot") }
-                playMoments()
+            var g = 0
+            while (phase() == Phase.KEY_MOMENT && g++ < 8) {
+                val km = game().lastReport!!.keyMoment!!
+                val sc = vm().engine.data.keyMoments.byId.getValue(km.scenarioId)
+                val best = km.options.maxByOrNull { it.odds }!!
+                rule.waitUntil(20_000) { exists("km_${best.id}") || exists("moment_replay") }
+                if (!exists("km_${best.id}")) { rule.onNodeWithTag("moment_replay").performClick(); rule.waitUntil(15_000) { exists("km_${best.id}") }; continue }
+                click("km_${best.id}")
+                if (exists("km_shoot") && sc.kind !in kinds && kinds.size < 3) { kinds += sc.kind; shot("m${kinds.size}-${sc.id}") }
+                val before = game().lastReport!!.moments.size
+                if (!goalFilm && exists("km_shoot")) {
+                    rule.mainClock.autoAdvance = false
+                    rule.onNodeWithTag("km_shoot").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+                    val scored = game().lastReport!!.moments.size > before && game().lastReport!!.moments.last().scored
+                    if (scored) {
+                        var t = 0L
+                        for (ms in listOf(700L, 1000L, 1300L, 1600L, 1900L, 2200L, 2600L, 3000L)) {
+                            rule.mainClock.advanceTimeBy(ms - t); t = ms
+                            Thread.sleep(400)
+                            raw("goal-$ms")
+                        }
+                        goalFilm = true
+                    }
+                    rule.mainClock.autoAdvance = true
+                    rule.waitForIdle()
+                } else if (exists("km_shoot")) click("km_shoot")
+                rule.waitForIdle()
             }
-            waitPhase(Phase.POST_MATCH)
-            waitResult()
-            val r = game().lastReport!!
-            if (!gotWin && r.played && r.goalsFor > r.goalsAgainst && r.goals > 0) { shot("03-match-result"); gotWin = true }
-            click("continue")
+            waitPhase(Phase.POST_MATCH); waitResult(); click("continue")
             waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END)
-            if (phase() == Phase.EVENT) { if (!gotEvent) { shot("05b-event"); gotEvent = true }; click("event_0"); waitPhase(Phase.EVENT_OUTCOME); click("next_week") }
+            if (phase() == Phase.EVENT) { click("event_0"); waitPhase(Phase.EVENT_OUTCOME); click("next_week") }
             if (phase() == Phase.SEASON_END) click("offer_0")
-            waitPhase(Phase.TRAINING)
         }
-        shot("05-training-week")
-        click("tab_CAREER"); shot("06-career-history")
-        click("tab_LEAGUE"); shot("07-league-table")
-        click("tab_UPGRADES"); shot("08-upgrades")
-        click("tab_WEEK")
+
+        // national team: the next match for your country (called up once good enough)
+        advanceUntil { e, s -> s.phase == Phase.PRE_MATCH && e.matchContext(s)?.us?.startsWith("nat") == true || s.player.age >= 28 }
+        if (phase() == Phase.PRE_MATCH) { click("tab_WEEK"); shot("05-national") }
+
+        // transfer offers at the end of the season
+        advanceUntil { _, s -> s.phase == Phase.SEASON_END }
+        click("tab_WEEK"); scrollTo("offer_0"); shot("04-offer")
+        click("offer_0"); waitPhase(Phase.TRAINING)
+
+        // a few trophies in the cabinet, then the tables
+        advanceUntil { _, s -> (s.trophies.count { it.kind != "award" } >= 3 && s.trophies.size >= 5 || s.player.age >= 30) && s.phase == Phase.TRAINING && s.week in 5..9 }
+        click("tab_CAREER"); scrollTo("trophy_list"); shot("06-trophies")
+        click("tab_LEAGUE"); shot("07-league")
+        click("tab_WEEK"); shot("08-week")
+    }
+
+    /** Screenshot without waiting for animations (the clock is paused by the caller). */
+    private fun raw(name: String) {
+        val set = shotSet ?: return
+        val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        val dir = File(rule.activity.filesDir, "shots/$set").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
