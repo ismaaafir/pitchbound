@@ -90,6 +90,7 @@ fun sceneLabels() = SceneLabels(
         Verdict.GOAL to Tr.t("GOAL!"), Verdict.SAVED to Tr.t("SAVED!"), Verdict.WIDE to Tr.t("WIDE!"), Verdict.OVER to Tr.t("OVER THE BAR"),
         Verdict.WALL to Tr.t("OFF THE WALL"), Verdict.BLOCKED to Tr.t("BLOCKED!"), Verdict.ASSIST to Tr.t("ASSIST!"), Verdict.TACKLE_WON to Tr.t("TACKLE WON!"),
         Verdict.THEY_SCORE to Tr.t("THEY SCORE"), Verdict.LOST_BALL to Tr.t("LOST IT!"), Verdict.INTERCEPTED to Tr.t("INTERCEPTED!"),
+        Verdict.POST to Tr.t("OFF THE POST!"), Verdict.BAR to Tr.t("OFF THE BAR!"),
     ),
     replay = Tr.t("REPLAY"),
 )

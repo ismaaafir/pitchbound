@@ -46,7 +46,7 @@ data class Actor(
     val style: Int = 0,
 )
 
-enum class Verdict { NONE, GOAL, SAVED, WIDE, OVER, WALL, BLOCKED, ASSIST, TACKLE_WON, THEY_SCORE, LOST_BALL, INTERCEPTED }
+enum class Verdict { NONE, GOAL, SAVED, WIDE, OVER, WALL, BLOCKED, ASSIST, TACKLE_WON, THEY_SCORE, LOST_BALL, INTERCEPTED, POST, BAR }
 
 class Frame(
     val actors: List<Actor>,
@@ -172,7 +172,7 @@ class MomentScene(
         tArrive = min(0.9, tStrike + if (kind == "pass") 0.38 else 0.26)
 
         // --- outcome of the ball ------------------------------------------------------------
-        val missKind: Verdict
+        var missKind: Verdict
         if (defensive) {
             missKind = if (success) Verdict.TACKLE_WON else Verdict.THEY_SCORE
         } else if (success) {
@@ -180,7 +180,7 @@ class MomentScene(
             lx = lx.coerceIn(-0.9, 0.9); ly = ly.coerceIn(0.05, 0.92)
             missKind = if (assist) Verdict.ASSIST else Verdict.GOAL
         } else {
-            missKind = when {
+            var missKind0 = when {
                 assist -> Verdict.INTERCEPTED
                 kind == "dribble" && option != 2 -> Verdict.LOST_BALL
                 abs(lx) > 1.0 -> Verdict.WIDE
@@ -189,7 +189,14 @@ class MomentScene(
                 kind == "two_v_one" && r() < 0.4 -> Verdict.BLOCKED
                 else -> if (r() < 0.72) Verdict.SAVED else if (r() < 0.5) Verdict.WIDE else Verdict.OVER
             }
+            missKind = missKind0
+            // near misses hit the frame: so close it rings
+            if (missKind0 == Verdict.WIDE && abs(lx) < 1.14 && r() < 0.6) missKind0 = Verdict.POST
+            if (missKind0 == Verdict.OVER && ly < 1.16 && abs(lx) < 0.95 && r() < 0.6) missKind0 = Verdict.BAR
+            missKind = missKind0
             when (missKind) {
+                Verdict.POST -> { lx = if (lx >= 0) 1.0 else -1.0; ly = ly.coerceIn(0.15, 0.9) }
+                Verdict.BAR -> { ly = 1.0; lx = lx.coerceIn(-0.85, 0.85) }
                 Verdict.WIDE -> lx = if (abs(lx) > 1.0) lx.coerceIn(-1.5, 1.5) else (if (lx >= 0) 1.18 else -1.18)
                 Verdict.OVER -> { ly = max(ly, 1.2); lx = lx.coerceIn(-0.95, 0.95) }
                 Verdict.SAVED -> { lx = lx.coerceIn(-0.85, 0.85); ly = ly.coerceIn(0.05, 0.85) }
@@ -325,6 +332,12 @@ class MomentScene(
             val away = V3(target.x * 1.6 + (if (target.x >= 0) 2.0 else -2.0), 2.5, 0.0)
             val v = easeOut(seg(t, tArrive, tArrive + 0.2))
             return lerp(target.copy(y = 0.7), away, v).let { it.copy(z = target.z * (1 - v) + sin(PI * v) * 1.0) }
+        }
+        if ((verdict == Verdict.POST || verdict == Verdict.BAR) && t > tArrive) {
+            // off the woodwork and back out into play
+            val out = if (verdict == Verdict.POST) V3(target.x * 1.9 + (if (target.x >= 0) 1.5 else -1.5), 6.0, 0.0) else V3(target.x * 0.6, 7.5, 0.0)
+            val v = easeOut(seg(t, tArrive, tArrive + 0.25))
+            return lerp(target.copy(y = 0.05), out, v).let { it.copy(z = target.z * (1 - v) + sin(PI * v) * 1.4) }
         }
         if (verdict == Verdict.WALL && t > tArrive) return lerp(target, target + V3(1.5, 4.0, -1.6), easeOut(seg(t, tArrive, tArrive + 0.2)))
         if ((verdict == Verdict.GOAL || verdict == Verdict.ASSIST || verdict == Verdict.THEY_SCORE) && t > tArrive) {
