@@ -68,16 +68,6 @@ fun ClubCrest(engine: CareerEngine, clubId: String, size: Dp = 40.dp) {
     }
 }
 
-/** Hero artwork with a fade into the page background. */
-@Composable
-fun HeroArt(modifier: Modifier = Modifier, height: Dp = 300.dp) {
-    Box(modifier.fillMaxWidth().height(height)) {
-        Image(painterResource(R.drawable.hero_art), contentDescription = null, contentScale = ContentScale.Crop,
-            alignment = BiasAlignment(0f, -0.35f), modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Pb.Night)))
-    }
-}
-
 /** A number that counts to its new value. */
 @Composable
 fun CountingNumber(value: Long, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier = Modifier, prefix: String = "") {
