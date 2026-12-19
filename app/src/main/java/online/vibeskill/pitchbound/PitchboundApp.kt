@@ -26,6 +26,8 @@ class PitchboundApp : Application() {
     /** One connectivity watcher for the whole process (the game plays offline; ads only show online). */
     val connectivity: Connectivity by lazy { Connectivity(this) }
     val agePrefs: AgePrefs by lazy { AgePrefs(this) }
+    /** "Remove interstitials" purchase; dormant unless the remote flag turns it on. */
+    val removeInterstitials by lazy { online.vibeskill.pitchbound.billing.RemoveInterstitials(this) }
 
     /** One ad adapter for the whole process, so preloaded ads survive activity recreation. */
     val ads: AdGateway by lazy {

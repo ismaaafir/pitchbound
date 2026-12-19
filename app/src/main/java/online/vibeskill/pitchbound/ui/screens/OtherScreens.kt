@@ -102,7 +102,10 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
 }
 
 @Composable
-fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivacy: (() -> Unit)?, listState: LazyListState) {
+fun CareerScreen(
+    engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivacy: (() -> Unit)?, listState: LazyListState,
+    removeAds: Pair<String, () -> Unit>? = null, adsRemoved: Boolean = false,
+) {
     val p = s.player
     val rules = engine.rules
     val w = engine.data.tuning.overallWeights.getValue(p.position)
@@ -180,6 +183,12 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
                 }
             }
         }
+        if (removeAds != null) item {
+            OutlinedButton(onClick = removeAds.second, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("remove_ads")) {
+                Text(Tr.f("Remove interstitial ads · {0}", removeAds.first))
+            }
+        }
+        if (adsRemoved) item { Text(Tr.t("Interstitial ads removed. Thank you!"), color = Pb.ChalkDim, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         if (onPrivacy != null) item { TextButton(onClick = onPrivacy, modifier = Modifier.fillMaxWidth()) { Text(Tr.t("Privacy & ad choices")) } }
     }
 }

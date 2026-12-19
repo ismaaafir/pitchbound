@@ -46,6 +46,10 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
     val privacyRequired by ads.privacyOptionsRequired.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val activity = LocalContext.current as Activity
+    val iap = (activity.application as online.vibeskill.pitchbound.PitchboundApp).removeInterstitials
+    LaunchedEffect(Unit) { iap.start() }
+    val iapPrice by iap.price.collectAsState()
+    val iapOwned by iap.owned.collectAsState()
 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) {
@@ -160,7 +164,8 @@ private fun Game(
             ) { _ -> key(rev) { WeekScreen(vm.engine, s, cb, cp, weekList) } }
             Tab.UPGRADES -> key(rev) { UpgradesScreen(vm.engine, s, vm::act, cp, upList) }
             Tab.CAREER -> Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f)) { key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList) } }
+                Box(Modifier.weight(1f)) { key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList,
+                    removeAds = iapPrice?.takeIf { iap.enabled && !iapOwned }?.let { price -> price to { iap.buy(activity) } }, adsRemoved = iapOwned) } }
                 Box(Modifier.padding(bottom = cp.calculateBottomPadding())) { BannerSlot(ads, online) }
             }
             Tab.LEAGUE -> Column(Modifier.fillMaxSize()) {

@@ -148,7 +148,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (firstGoal || promoted || award) reviewRequests.tryEmit(Unit)
         if (g.totalWeeks > weeksBefore) {
             Analytics.log(Analytics.WEEK_COMPLETE, "total_weeks" to g.totalWeeks)
-            if (policy.onWeekCompleted(g.totalWeeks, SystemClock.elapsedRealtime(), adsRemoved = false)) interstitialRequests.tryEmit(Unit)
+            if (policy.onWeekCompleted(g.totalWeeks, SystemClock.elapsedRealtime(), adsRemoved = noInterstitials())) interstitialRequests.tryEmit(Unit)
         }
         refreshInterstitialWanted()
     }
@@ -190,8 +190,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         fun matchKey(g: GameState) = "${g.careerId}:${g.season.number}:${g.week}:${g.lastReport?.comp ?: "league"}"
     }
 
+    private fun noInterstitials(): Boolean =
+        (getApplication<Application>() as? online.vibeskill.pitchbound.PitchboundApp)?.removeInterstitials?.owned?.value == true
+
     private fun refreshInterstitialWanted() {
-        interstitialWanted.value = policy.mayLoad(SystemClock.elapsedRealtime())
+        interstitialWanted.value = !noInterstitials() && policy.mayLoad(SystemClock.elapsedRealtime())
     }
 
     private fun logAction(g: GameState, a: Action, phaseBefore: Phase) {
