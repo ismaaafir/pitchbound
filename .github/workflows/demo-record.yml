@@ -50,5 +50,5 @@ jobs:
         run: |
           ls -la demo-out || true
           (cd demo-out && zip -qr ../moments-${{ github.run_id }}.zip .) || true
-          gh release create "moments-${{ github.run_id }}" moments-${{ github.run_id }}.zip demo-out/moments-30s.mp4 \
-            -R "$GITHUB_REPOSITORY" --title "Animated moments ${{ github.run_id }}" --notes "30-second recording of two animated key moments + stills per locale" --prerelease --target "$GITHUB_SHA" || true
+          gh release create "moments-${{ github.run_id }}" moments-${{ github.run_id }}.zip demo-out/moments-46s.mp4 \
+            -R "$GITHUB_REPOSITORY" --title "Animated moments ${{ github.run_id }}" --notes "46-second recording of the moment types + stills per locale" --prerelease --target "$GITHUB_SHA" || true
