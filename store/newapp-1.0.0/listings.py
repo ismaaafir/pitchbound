@@ -29,6 +29,9 @@ Offers with length, wage, role, goal bonus and transfer fee. Ask for more (the c
 🥇 AWARDS AND RECORDS
 Player of the Month, top scorer, best young player, team of the season and the Golden Pitch gala for the best player in the world. Trophy cabinet, season history, win-draw-loss record, top-scorer tables and career records.
 
+🔥 EVERY DAY A REASON
+A daily shot with a streak to keep, three season objectives from your coach, 22 achievements and an all-time ranking of invented legends to climb. Off the pitch, buy a flat, a villa by the sea or a sports car, and invest in a café or your own football school.
+
 📱 LIFE OFF THE PITCH
 Your phone buzzes with your agent, coach, fans, sponsors and family, and your answers move your morale and reputation. Sign sponsors, buy boots that boost your skills, train six skills with a timing drill, then retire into the hall of fame and start again as an academy kid.
 
@@ -41,7 +44,7 @@ Your phone buzzes with your agent, coach, fans, sponsors and family, and your an
 
 All clubs, leagues, cups, awards and players are invented. The full career is free and supported by ads, which only appear when you are online.""")
 
-en_us = L['en-GB']['full'].replace("football career", "soccer career").replace("Football career", "Soccer career").replace("off the pitch", "off the field").replace("OFF THE PITCH", "OFF THE FIELD")
+en_us = L['en-GB']['full'].replace("football career", "soccer career").replace("Football career", "Soccer career").replace("off the pitch", "off the field").replace("Off the pitch", "Off the field").replace("OFF THE PITCH", "OFF THE FIELD")
 L['en-US'] = dict(title="Soccer Career Sim: Pitchbound",
 short="Soccer career sim: train, take the decisive shot and become a legend. Offline.",
 whatsnew="First release of Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a soccer career that is free from start to finish.",
@@ -67,6 +70,9 @@ Propostas com duração, salário, papel no elenco, bônus por gol e valor de tr
 
 🥇 PRÊMIOS E RECORDES
 Jogador do mês, artilheiro, melhor jogador jovem, seleção da temporada e a gala Golden Pitch do melhor jogador do mundo. Sala de troféus, histórico, vitórias-empates-derrotas, artilharia e recordes da carreira.
+
+🔥 UM MOTIVO TODO DIA
+Um chute diário com sequência para manter, três metas da temporada do treinador, 22 conquistas e um ranking de lendas inventadas para escalar. Fora de campo, compre um apartamento, uma mansão à beira-mar ou um carro esportivo, e invista num café ou na sua própria escolinha.
 
 📱 VIDA FORA DE CAMPO
 Seu celular recebe mensagens do empresário, treinador, torcida, patrocinadores e família, e suas respostas mexem no moral e na reputação. Assine patrocínios, compre chuteiras que melhoram suas habilidades, treine seis habilidades com um teste de tempo e, ao se aposentar, entre no hall da fama e recomece como garoto da base.
@@ -101,6 +107,9 @@ Süre, maaş, rol, gol primi ve bonservis içeren teklifler. Daha fazlasını is
 🥇 ÖDÜLLER VE REKORLAR
 Ayın oyuncusu, gol kralı, en iyi genç oyuncu, sezonun takımı ve dünyanın en iyisi için Golden Pitch galası. Kupa dolabı, sezon geçmişi, galibiyet-beraberlik-mağlubiyet, gol krallığı tablosu ve kariyer rekorları.
 
+🔥 HER GÜN BİR SEBEP
+Serisini koruyacağın günlük şut, hocandan üç sezon hedefi, 22 başarım ve tırmanacağın hayali efsanelerle tüm zamanlar sıralaması. Saha dışında daire, deniz kenarında villa ya da spor araba al; bir kafeye ya da kendi futbol okuluna yatırım yap.
+
 📱 SAHA DIŞINDA HAYAT
 Menajerin, hocan, taraftarlar, sponsorlar ve ailen telefonunu çaldırır; cevapların moralini ve itibarını değiştirir. Sponsorlarla anlaş, yeteneklerini artıran kramponlar al, altı yeteneği zamanlama antrenmanıyla geliştir, emekli olunca şeref listesine gir ve akademiden yeni bir genç olarak yeniden başla.
 
@@ -130,6 +139,9 @@ Ofertas con duración, sueldo, rol, prima por gol y traspaso. Pide más (el club
 
 🥇 PREMIOS Y RÉCORDS
 Jugador del mes, máximo goleador, mejor jugador joven, equipo de la temporada y la gala Golden Pitch al mejor jugador del mundo. Vitrina de trofeos, historial, victorias-empates-derrotas, tabla de goleadores y récords de tu carrera.
+
+🔥 UN MOTIVO CADA DÍA
+Un tiro diario con una racha que mantener, tres objetivos de temporada de tu entrenador, 22 logros y una clasificación histórica de leyendas inventadas que escalar. Fuera del campo, compra un piso, una villa junto al mar o un deportivo, e invierte en un café o en tu propia escuela de fútbol.
 
 📱 LA VIDA FUERA DEL CAMPO
 Tu móvil suena con mensajes de tu agente, tu entrenador, la afición, los patrocinadores y tu familia, y tus respuestas cambian tu moral y tu reputación. Firma patrocinios, compra botas que mejoran tus habilidades, entrena seis habilidades con un ejercicio de ritmo y, al retirarte, entra en el salón de la fama y vuelve a empezar como chico de la cantera.
@@ -167,6 +179,9 @@ Tawaran dengan durasi, gaji, peran, bonus gol, dan biaya transfer. Minta lebih (
 🥇 PENGHARGAAN DAN REKOR
 Pemain terbaik bulan ini, top skor, pemain muda terbaik, tim terbaik musim ini, dan gala Golden Pitch untuk pemain terbaik dunia. Lemari trofi, riwayat musim, rekor menang-seri-kalah, tabel top skor, dan rekor karier.
 
+🔥 ALASAN SETIAP HARI
+Tembakan harian dengan rentetan yang harus dijaga, tiga target musim dari pelatih, 22 pencapaian, dan peringkat sepanjang masa berisi legenda fiktif untuk didaki. Di luar lapangan, beli apartemen, vila tepi laut, atau mobil sport, dan berinvestasi di kafe atau sekolah sepak bolamu sendiri.
+
 📱 KEHIDUPAN DI LUAR LAPANGAN
 Ponselmu dipenuhi pesan dari agen, pelatih, fans, sponsor, dan keluarga, dan jawabanmu mengubah moral serta reputasi. Teken sponsor, beli sepatu yang menambah skill, latih enam skill dengan latihan timing, lalu pensiun ke hall of fame dan mulai lagi sebagai anak akademi.
 
@@ -199,6 +214,9 @@ Des offres avec durée, salaire, rôle, prime de but et indemnité de transfert.
 
 🥇 RÉCOMPENSES ET RECORDS
 Joueur du mois, meilleur buteur, meilleur jeune joueur, équipe de la saison et le gala Golden Pitch du meilleur joueur du monde. Armoire à trophées, historique, bilan victoires-nuls-défaites, classement des buteurs et records de carrière.
+
+🔥 UNE RAISON CHAQUE JOUR
+Un tir du jour avec une série à tenir, trois objectifs de saison fixés par ton entraîneur, 22 succès et un classement historique de légendes inventées à gravir. Hors du terrain, achète un appartement, une villa en bord de mer ou une voiture de sport, et investis dans un café ou ta propre école de football.
 
 📱 LA VIE HORS DU TERRAIN
 Ton téléphone vibre avec ton agent, ton entraîneur, les supporters, les sponsors et ta famille, et tes réponses changent ton moral et ta réputation. Signe des sponsors, achète des crampons qui boostent tes compétences, travaille six compétences avec un exercice de timing, puis entre au panthéon et recommence comme gamin du centre de formation.
@@ -233,6 +251,9 @@ Offerte con durata, stipendio, ruolo, premio gol e cartellino. Chiedi di più (i
 🥇 PREMI E RECORD
 Giocatore del mese, capocannoniere, miglior giovane, squadra della stagione e il gala Golden Pitch per il miglior giocatore del mondo. Bacheca, storico delle stagioni, vittorie-pareggi-sconfitte, classifica marcatori e record di carriera.
 
+🔥 UN MOTIVO OGNI GIORNO
+Un tiro del giorno con una serie da tenere viva, tre obiettivi stagionali dal tuo allenatore, 22 traguardi e una classifica di leggende inventate da scalare. Fuori dal campo compra un appartamento, una villa sul mare o un'auto sportiva, e investi in un bar o nella tua scuola calcio.
+
 📱 LA VITA FUORI DAL CAMPO
 Il telefono squilla con agente, allenatore, tifosi, sponsor e famiglia, e le tue risposte cambiano morale e reputazione. Firma con gli sponsor, compra scarpini che migliorano le abilità, allena sei abilità con un esercizio di tempismo e, a fine carriera, entra nella hall of fame e ricomincia come ragazzo del vivaio.
 
@@ -265,6 +286,9 @@ Angebote mit Laufzeit, Gehalt, Rolle, Torprämie und Ablöse. Verlange mehr (der
 
 🥇 AUSZEICHNUNGEN UND REKORDE
 Spieler des Monats, Torschützenkönig, bester junger Spieler, Team der Saison und die Golden-Pitch-Gala für den besten Spieler der Welt. Trophäenschrank, Saisonverlauf, Sieg-Remis-Niederlage-Bilanz, Torjägerliste und Karriererekorde.
+
+🔥 JEDEN TAG EIN GRUND
+Ein Tagesschuss mit einer Serie, die du halten willst, drei Saisonziele vom Trainer, 22 Erfolge und eine ewige Rangliste erfundener Legenden zum Erklimmen. Neben dem Platz kaufst du eine Wohnung, eine Villa am Meer oder einen Sportwagen und investierst in ein Café oder deine eigene Fußballschule.
 
 📱 LEBEN NEBEN DEM PLATZ
 Dein Handy meldet sich mit Berater, Trainer, Fans, Sponsoren und Familie, und deine Antworten verändern Moral und Ruf. Unterschreibe bei Sponsoren, kaufe Schuhe, die deine Fähigkeiten verbessern, trainiere sechs Fähigkeiten mit einer Timing-Übung und starte nach dem Karriereende in der Ruhmeshalle neu als Talent aus der Jugend.
@@ -299,6 +323,9 @@ Lời mời với thời hạn, lương, vai trò, thưởng bàn thắng và ph
 🥇 GIẢI THƯỞNG VÀ KỶ LỤC
 Cầu thủ xuất sắc tháng, vua phá lưới, cầu thủ trẻ xuất sắc, đội hình tiêu biểu mùa và gala Golden Pitch cho cầu thủ hay nhất thế giới. Tủ danh hiệu, lịch sử mùa giải, thắng-hòa-thua, bảng xếp hạng ghi bàn và kỷ lục sự nghiệp.
 
+🔥 MỖI NGÀY MỘT LÝ DO
+Cú sút mỗi ngày với chuỗi cần giữ, ba mục tiêu mùa giải từ HLV, 22 thành tích và bảng xếp hạng mọi thời đại với các huyền thoại hư cấu để chinh phục. Ngoài sân cỏ, mua căn hộ, biệt thự bên biển hay xe thể thao, và đầu tư vào quán cà phê hoặc trường bóng đá của riêng bạn.
+
 📱 CUỘC SỐNG NGOÀI SÂN CỎ
 Điện thoại của bạn liên tục có tin từ người đại diện, HLV, người hâm mộ, nhà tài trợ và gia đình, và câu trả lời sẽ thay đổi tinh thần lẫn danh tiếng. Ký nhà tài trợ, mua giày tăng kỹ năng, luyện sáu kỹ năng với bài tập căn thời điểm, rồi giải nghệ vào đại sảnh danh vọng và bắt đầu lại như một cậu bé học viện.
 
@@ -331,6 +358,9 @@ full="""Проживи целую футбольную карьеру: от 17-�
 
 🥇 НАГРАДЫ И РЕКОРДЫ
 Игрок месяца, лучший бомбардир, лучший молодой игрок, команда сезона и гала Golden Pitch для лучшего игрока мира. Витрина трофеев, история сезонов, победы-ничьи-поражения, таблица бомбардиров и рекорды карьеры.
+
+🔥 ПОВОД ВЕРНУТЬСЯ КАЖДЫЙ ДЕНЬ
+Удар дня с серией, которую жалко прерывать, три цели сезона от тренера, 22 достижения и рейтинг вымышленных легенд всех времён. Вне поля купи квартиру, виллу у моря или спорткар и вложись в кафе или собственную футбольную школу.
 
 📱 ЖИЗНЬ ВНЕ ПОЛЯ
 Тебе пишут агент, тренер, фанаты, спонсоры и семья, и твои ответы влияют на настрой и репутацию. Подписывай спонсоров, покупай бутсы, которые усиливают навыки, прокачивай шесть навыков с упражнением на реакцию, а после завершения карьеры попади в зал славы и начни заново как воспитанник академии.
