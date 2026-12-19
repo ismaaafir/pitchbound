@@ -121,15 +121,20 @@ class GameFlowTest {
             waitPhase(Phase.PRE_MATCH)
         }
         val firstMatch = game().totalWeeks == 0 && game().season.number == 1
-        click("kickoff")
-        waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
-        if (firstMatch) assertEquals("the first match always has a key moment", Phase.KEY_MOMENT, phase())
-        if (phase() == Phase.KEY_MOMENT) playMoments(onFirst = { if (takeShots) shot("x02-key-moment-season1") }, best = false)
-        waitPhase(Phase.POST_MATCH)
-        waitResult() // the moment film plays first
-        if (takeShots) shot("x03-match-result-season1")
-        click("continue")
-        waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.RETIRED)
+        var first = true
+        // the league match, then a cup or national-team match when one falls in this week
+        while (phase() == Phase.PRE_MATCH) {
+            click("kickoff")
+            waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
+            if (firstMatch && first) assertEquals("the first match always has a key moment", Phase.KEY_MOMENT, phase())
+            if (phase() == Phase.KEY_MOMENT) playMoments(onFirst = { if (takeShots && first) shot("x02-key-moment-season1") }, best = false)
+            waitPhase(Phase.POST_MATCH)
+            waitResult() // the moment film plays first
+            if (takeShots && first) shot("x03-match-result-season1")
+            click("continue")
+            waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.RETIRED, Phase.PRE_MATCH)
+            first = false
+        }
         if (phase() == Phase.EVENT) {
             if (takeShots) shot("01-career-choice")
             click("event_0")
@@ -287,7 +292,7 @@ class GameFlowTest {
                 rule.waitForIdle()
             }
             waitPhase(Phase.POST_MATCH); waitResult(); click("continue")
-            waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END)
+            waitPhase(Phase.EVENT, Phase.TRAINING, Phase.SEASON_END, Phase.PRE_MATCH)
             if (phase() == Phase.EVENT) { click("event_0"); waitPhase(Phase.EVENT_OUTCOME); click("next_week") }
             if (phase() == Phase.SEASON_END) click("offer_0")
         }
