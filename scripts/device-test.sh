@@ -20,6 +20,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 RUNNER=$(adb shell pm list instrumentation | tr -d '\r' | grep "target=$APP" | head -1 | sed 's/^instrumentation://; s/ (target=.*//')
 echo "Runner: $RUNNER"
 [ -n "$RUNNER" ] || { echo "No instrumentation runner for $APP"; adb shell pm list instrumentation; exit 1; }
+adb shell settings put global hide_error_dialogs 1  # a slow emulator launcher ANR box must not cover the screenshots
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 demo enter; demo clock -e hhmm 0930; demo network -e mobile show -e level 4 -e datatype none; demo battery -e level 100 -e plugged false; demo notifications -e visible false

@@ -94,8 +94,14 @@ class GameFlowTest {
 
     private fun waitPhase(vararg ps: Phase) = rule.waitUntil(10_000) { phase() in ps }
 
+    private fun closeSystemDialogs() {
+        runCatching { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS").close() }
+        Thread.sleep(200)
+    }
+
     private fun shot(name: String) {
         val set = shotSet ?: return
+        closeSystemDialogs()
         // let step animations finish and any snackbar disappear before capturing
         rule.mainClock.advanceTimeBy(6_000)
         rule.waitForIdle()
@@ -268,7 +274,7 @@ class GameFlowTest {
                     val scored = game().lastReport!!.moments.size > before && game().lastReport!!.moments.last().scored
                     if (scored) {
                         var t = 0L
-                        for (ms in listOf(700L, 1000L, 1300L, 1600L, 1900L, 2200L, 2600L, 3000L)) {
+                        for (ms in listOf(1600L, 1900L, 2200L, 2500L, 2800L, 3100L, 3400L, 3800L)) {
                             rule.mainClock.advanceTimeBy(ms - t); t = ms
                             Thread.sleep(400)
                             raw("goal-$ms")
@@ -305,6 +311,7 @@ class GameFlowTest {
     /** Screenshot without waiting for animations (the clock is paused by the caller). */
     private fun raw(name: String) {
         val set = shotSet ?: return
+        closeSystemDialogs()
         val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val dir = File(rule.activity.filesDir, "shots/$set").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
