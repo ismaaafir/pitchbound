@@ -266,7 +266,7 @@ private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, de
                     style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             } else {
                 val o = km.options[i]
-                MomentPlay(sc.id, sc.kind, i, o.assist, o.odds,
+                MomentAim(sc.id, sc.kind, i, o.assist, o.odds,
                     oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp)) },
                     colors = colors, seed = seed) { inp -> cb.takeKeyMoment(i, inp) }
             }

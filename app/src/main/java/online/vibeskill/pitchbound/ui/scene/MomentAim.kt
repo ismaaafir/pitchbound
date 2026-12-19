@@ -43,7 +43,7 @@ const val SCENE_ASPECT = 0.78f
  * Passing moments use power only; defensive moments don't come here (the call alone decides).
  */
 @Composable
-fun MomentPlay(
+fun MomentAim(
     scenarioId: String,
     kind: String,
     optionIndex: Int,
