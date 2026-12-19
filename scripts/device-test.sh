@@ -28,7 +28,7 @@ demo enter; demo clock -e hhmm 0930; demo network -e mobile show -e level 4 -e d
 # 1. Clean install → full first season through the UI
 adb shell pm clear $APP > /dev/null
 adb logcat -c
-if inst -e class online.vibeskill.pitchbound.GameFlowTest#fullFirstSeasonThroughTheUi; then pass "Clean install: new career → training → match → event → full 10-week season → transfer → upgrade (UI-driven)"; else fail "Full first season through the UI"; fi
+if inst -e class online.vibeskill.pitchbound.GameFlowTest#fullFirstSeasonThroughTheUi; then pass "Clean install: new career → training → match → event → full 14-week season → transfer → upgrade (UI-driven)"; else fail "Full first season through the UI"; fi
 adb exec-out run-as $APP cat files/flow-log.txt > $OUT/flow-log.txt 2>/dev/null
 
 # 2. Process death → resume

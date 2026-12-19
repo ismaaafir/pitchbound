@@ -20,6 +20,7 @@ Found while building and testing the new app. Status: FIXED (commit on `newapp/1
 | 16 | store screenshot run, 10 languages | "7th in …" and "N sessions" / "levels up this session" were never translated; translated table lines got "7thº" (English suffix inside the pt/es/tr marks) | FIXED: ordinals are bare numbers outside English, patterns translated per language |
 | 17 | store screenshot run (ru, de) | Long league names ran right up to the OVERALL label in the top bar | FIXED: gap + two-line ellipsis |
 | 18 | store screenshot run | An emulator "Pixel Launcher isn't responding" box covered the tablet screenshots | FIXED in scripts: error dialogs hidden, system dialogs closed before each capture |
+| 19 | stability gate (kill mid-match) | Reported "restored=no" on 4 of 4 finished emulators, yet screenshots show the key moment restored exactly. The script looked for the option rows, which sit below the fold under the larger 1.0 moment picture | FIXED in script: also accepts the moment picture tag. App behaviour was correct |
 | 11 | ads | UMP consent form not shown in tests | OPEN until the new AdMob app exists (Google test ids show no form) |
 | 12 | ads, RU | Unity waterfall for Russia has no real fill expected (Google paused ads in Russia in 2022; Unity stopped business there) | WONTFIX: game is fully playable without ads |
 

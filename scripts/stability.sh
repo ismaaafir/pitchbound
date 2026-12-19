@@ -127,11 +127,12 @@ for pair in "$@"; do
   launch > /dev/null; sleep 8
   if tap 'resource-id="start_career"'; then
     sleep 3; tap 'resource-id="kickoff"'; sleep 3; shot "$L-6-before-kill"
-    stage=$(has 'resource-id="km_' && echo key-moment || echo match)
+    stage=$( (has 'resource-id="km_' || has 'resource-id="moment_still"') && echo key-moment || echo match)
     adb shell am force-stop $PKG; sleep 2
     launch > /dev/null; sleep 6; shot "$L-6-after-kill"
     read -r cr an <<< "$(evidence "$D/kill")"
-    restored=no; has 'resource-id="km_' && restored=key-moment; has 'resource-id="continue"' && restored=post-match; has 'resource-id="kickoff"' && restored=pre-match
+    # the moment picture fills a phone screen; its option rows can be below the fold
+    restored=no; (has 'resource-id="km_' || has 'resource-id="moment_still"' || has 'resource-id="moment_play"') && restored=key-moment; has 'resource-id="continue"' && restored=post-match; has 'resource-id="kickoff"' && restored=pre-match
     if alive && [ "$cr" -eq 0 ] && [ "$an" -eq 0 ] && [ "$restored" != no ]; then pass "$L killed during the $stage, relaunched into the $restored screen: 0 crashes/ANRs"
     else fail "$L kill mid-match: alive=$(alive && echo yes || echo no), restored=$restored, crashes $cr, ANRs $an"; fi
   else
