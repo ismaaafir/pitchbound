@@ -10,6 +10,11 @@ import online.vibeskill.pitchbound.core.model.SquadRole
 /** [tier] is the club's starting division (1..3) inside its [country]. */
 class ClubDef(val id: String, val name: String, val short: String, val tier: Int, val strength: Int, val color: String, val country: String)
 
+/** A national team (real country). Playable countries reuse their CountryDef name. */
+class NationDef(val id: String, val continent: String, val strength: Int, private val enName: String?) {
+    fun name(countries: Map<String, CountryDef>): String = countries[id]?.name ?: Tr.t(enName ?: id)
+}
+
 /** A real country with invented clubs and leagues. [offset] shifts its divisions onto the world level scale (0 = strongest). */
 class CountryDef(val id: String, private val enName: String, val offset: Int) {
     val name: String get() = Tr.t(enName)
@@ -156,7 +161,9 @@ class GameData(
     val tuning: Tuning,
     val events: List<EventDef>,
     val keyMoments: KeyMomentConfig,
+    val nations: List<NationDef> = emptyList(),
 ) {
+    val nationById: Map<String, NationDef> = nations.associateBy { it.id }
     val clubById: Map<String, ClubDef> = clubs.associateBy { it.id }
     val countryById: Map<String, CountryDef> = countries.associateBy { it.id }
     /** Divisions inside every country (1 = top). */
@@ -182,12 +189,17 @@ class GameData(
             parseCountries(clubs), parseClubs(clubs), Tuning(Json.parseObject(tuning)), parseEvents(events), parseKeyMoments(keyMoments),
         )
 
+        fun fromJson(clubs: String, tuning: String, events: String, keyMoments: String, nations: String) = GameData(
+            parseCountries(clubs), parseClubs(clubs), Tuning(Json.parseObject(tuning)), parseEvents(events), parseKeyMoments(keyMoments),
+            Json.parseObject(nations).objList("nations").map { NationDef(it.str("id"), it.str("continent"), it.int("strength"), it.strOrNull("name")) },
+        )
+
         /** Loads the bundled data files from the classpath (works on JVM and Android). */
         fun loadDefault(): GameData {
             fun res(n: String) = GameData::class.java.getResourceAsStream("/pitchbound/$n")
                 ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("Missing bundled data file $n")
-            return fromJson(res("clubs.json"), res("tuning.json"), res("events.json"), res("keymoments.json"))
+            return fromJson(res("clubs.json"), res("tuning.json"), res("events.json"), res("keymoments.json"), res("nations.json"))
         }
 
         private fun parseClubs(text: String) = Json.parseObject(text).objList("clubs").map {

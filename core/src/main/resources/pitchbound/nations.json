@@ -1,0 +1,20 @@
+{
+ "note": "Real countries only (no federations, kits or competition names). Strength is a rough national-team level for the simulation. The 12 playable countries come first.",
+ "nations": [
+  {"id": "ENG", "continent": "EUR", "strength": 84}, {"id": "ESP", "continent": "EUR", "strength": 86}, {"id": "ITA", "continent": "EUR", "strength": 83},
+  {"id": "GER", "continent": "EUR", "strength": 84}, {"id": "FRA", "continent": "EUR", "strength": 87}, {"id": "BRA", "continent": "AME", "strength": 86},
+  {"id": "ARG", "continent": "AME", "strength": 87}, {"id": "TUR", "continent": "EUR", "strength": 77}, {"id": "MEX", "continent": "AME", "strength": 76},
+  {"id": "USA", "continent": "AME", "strength": 77}, {"id": "IDN", "continent": "ASI", "strength": 62}, {"id": "VNM", "continent": "ASI", "strength": 63},
+  {"id": "NED", "continent": "EUR", "strength": 82, "name": "Netherlands"}, {"id": "POR", "continent": "EUR", "strength": 83, "name": "Portugal"},
+  {"id": "BEL", "continent": "EUR", "strength": 80, "name": "Belgium"}, {"id": "CRO", "continent": "EUR", "strength": 79, "name": "Croatia"},
+  {"id": "SUI", "continent": "EUR", "strength": 76, "name": "Switzerland"}, {"id": "DEN", "continent": "EUR", "strength": 77, "name": "Denmark"},
+  {"id": "POL", "continent": "EUR", "strength": 74, "name": "Poland"}, {"id": "SRB", "continent": "EUR", "strength": 73, "name": "Serbia"},
+  {"id": "URU", "continent": "AME", "strength": 80, "name": "Uruguay"}, {"id": "COL", "continent": "AME", "strength": 79, "name": "Colombia"},
+  {"id": "ECU", "continent": "AME", "strength": 74, "name": "Ecuador"}, {"id": "CHI", "continent": "AME", "strength": 72, "name": "Chile"},
+  {"id": "JPN", "continent": "ASI", "strength": 78, "name": "Japan"}, {"id": "KOR", "continent": "ASI", "strength": 76, "name": "South Korea"},
+  {"id": "AUS", "continent": "ASI", "strength": 73, "name": "Australia"}, {"id": "KSA", "continent": "ASI", "strength": 70, "name": "Saudi Arabia"},
+  {"id": "THA", "continent": "ASI", "strength": 64, "name": "Thailand"}, {"id": "MAS", "continent": "ASI", "strength": 60, "name": "Malaysia"},
+  {"id": "MAR", "continent": "AFR", "strength": 80, "name": "Morocco"}, {"id": "SEN", "continent": "AFR", "strength": 77, "name": "Senegal"},
+  {"id": "NGA", "continent": "AFR", "strength": 75, "name": "Nigeria"}, {"id": "EGY", "continent": "AFR", "strength": 73, "name": "Egypt"}
+ ]
+}

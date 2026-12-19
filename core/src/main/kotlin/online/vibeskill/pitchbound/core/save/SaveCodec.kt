@@ -78,6 +78,13 @@ object SaveCodec {
         "firstMomentPending" to s.firstMomentPending,
         "clubNames" to s.clubNames.toSortedMap(),
         "fullMatch" to s.fullMatch,
+        "nation" to s.nation,
+        "cupTie" to s.cupTie,
+        "natCaps" to s.natCaps, "natGoals" to s.natGoals,
+        "lastChampions" to s.lastChampions.sorted(),
+        "trophies" to s.trophies.map { linkedMapOf("name" to it.name, "year" to it.year, "team" to it.team, "kind" to it.kind) },
+        "cups" to s.cups.map { c -> linkedMapOf("id" to c.id, "kind" to c.kind, "name" to c.name, "year" to c.year, "weeks" to c.weeks, "winner" to c.winner,
+            "groups" to c.groups, "rounds" to c.rounds.map { r -> r.map { listOf(it.home, it.away, it.hg, it.ag, it.winner, it.pens) } }) },
     )
 
     private fun player(p: Player) = linkedMapOf(
@@ -106,7 +113,7 @@ object SaveCodec {
     )
 
     private fun report(r: MatchReport) = linkedMapOf(
-        "season" to r.season, "week" to r.week, "opponentId" to r.opponentId, "home" to r.home, "goalsFor" to r.goalsFor, "goalsAgainst" to r.goalsAgainst,
+        "season" to r.season, "week" to r.week, "comp" to r.comp, "opponentId" to r.opponentId, "home" to r.home, "goalsFor" to r.goalsFor, "goalsAgainst" to r.goalsAgainst,
         "played" to r.played, "minutes" to r.minutes, "rating" to r.rating, "goals" to r.goals, "assists" to r.assists,
         "keyMoment" to r.keyMoment?.let { k -> linkedMapOf("scenarioId" to k.scenarioId, "text" to k.text, "minute" to k.minute, "options" to k.options.map { linkedMapOf("id" to it.id, "label" to it.label, "attrs" to it.attrs.map { a -> a.name }, "odds" to it.odds, "assist" to it.assist) }) },
         "moments" to r.moments.map { linkedMapOf("minute" to it.minute, "scenarioId" to it.scenarioId, "optionId" to it.optionId, "optionLabel" to it.optionLabel, "odds" to it.odds, "scored" to it.scored, "text" to it.text, "assist" to it.assist, "defensive" to it.defensive, "retaken" to it.retaken) },
@@ -118,6 +125,7 @@ object SaveCodec {
 
     // ---- decode ------------------------------------------------------------------------
 
+    @Suppress("UNCHECKED_CAST")
     private fun fromMap(m: Map<String, Any?>): GameState {
         val p = m.obj("player").let { pm ->
             val pl = Player(pm.str("name"), Position.valueOf(pm.str("position")), pm.int("age"))
@@ -175,6 +183,19 @@ object SaveCodec {
         s.firstMomentPending = m.boolOr("firstMomentPending", false)
         m.objOrNull("clubNames")?.forEach { (k, v) -> s.clubNames[k] = v as String }
         s.fullMatch = m.boolOr("fullMatch", false)
+        s.nation = m.strOrNull("nation") ?: ""
+        s.cupTie = m.strOrNull("cupTie")
+        s.natCaps = m.intOr("natCaps", 0); s.natGoals = m.intOr("natGoals", 0)
+        s.lastChampions += m.strList("lastChampions")
+        s.trophies += m.objList("trophies").map { Trophy(it.str("name"), it.int("year"), it.str("team"), it.str("kind")) }
+        s.cups += m.objList("cups").map { c ->
+            Cup(c.str("id"), c.str("kind"), c.str("name"), c.int("year"),
+                (c["rounds"] as List<*>).map { r -> (r as List<*>).map { x -> val l = x as List<*>
+                    Tie(l[0] as String, l[1] as String, (l[2] as Number?)?.toInt(), (l[3] as Number?)?.toInt(), l[4] as String?, l[5] as Boolean) }.toMutableList() }.toMutableList(),
+                (c["weeks"] as List<*>).map { (it as Number).toInt() }.toMutableList(),
+                (c["groups"] as List<*>).map { g -> (g as List<*>).map { it as String } }.toMutableList(),
+                c.strOrNull("winner"))
+        }
         validate(s)
         return s
     }
@@ -187,7 +208,7 @@ object SaveCodec {
     @Suppress("UNCHECKED_CAST")
     private fun reportFrom(r: Map<String, Any?>) = MatchReport(
         r.int("season"), r.int("week"), r.str("opponentId"), r.bool("home"), r.int("goalsFor"), r.int("goalsAgainst"), r.bool("played"),
-        r.int("minutes"), r.dbl("rating"), r.int("goals"), r.int("assists"),
+        r.int("minutes"), r.dbl("rating"), r.int("goals"), r.int("assists"), comp = r.strOrNull("comp") ?: "league",
         keyMoment = r.objOrNull("keyMoment")?.let { k -> KeyMoment(k.str("scenarioId"), k.str("text"), k.objList("options").map { KeyMomentOption(it.str("id"), it.str("label"), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dbl("odds"), it.boolOr("assist", false)) }, k.intOr("minute", 0)) },
         keyMomentResult = r.objOrNull("keyMomentResult")?.let { KeyMomentResult(it.str("optionId"), it.str("optionLabel"), it.dbl("odds"), it.bool("scored"), it.str("text")) },
         wage = r.intOr("wage", 0), bonus = r.intOr("bonus", 0), rewardToken = r.strOrNull("rewardToken"), rewardClaimed = r.boolOr("rewardClaimed", false), headline = r.strOrNull("headline") ?: "",
@@ -203,7 +224,8 @@ object SaveCodec {
         if (s.player.clubId !in s.clubTier) throw SaveException("Player's club is missing")
         val tier = s.clubTier.getValue(s.player.clubId)
         val div = s.season.divisions[tier] ?: throw SaveException("Division $tier missing")
-        if (s.player.clubId !in div && s.phase != Phase.SEASON_END && s.phase != Phase.RETIRED) throw SaveException("Player's club not in its division")
+        val summer = s.cupTie?.startsWith("nations") == true
+        if (s.player.clubId !in div && s.phase != Phase.SEASON_END && s.phase != Phase.RETIRED && !summer) throw SaveException("Player's club not in its division")
         if (s.phase == Phase.KEY_MOMENT && s.lastReport?.keyMoment == null) throw SaveException("Key moment state missing")
         if ((s.phase == Phase.EVENT || s.phase == Phase.EVENT_OUTCOME) && s.activeEvent == null) throw SaveException("Event state missing")
         if (s.phase == Phase.SEASON_END && s.offers.isEmpty()) throw SaveException("Transfer offers missing")

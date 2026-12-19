@@ -42,6 +42,7 @@ sealed class Action {
  */
 class CareerEngine(val data: GameData) {
     val rules = Rules(data)
+    val comps = Competitions(data, rules)
     private val t = data.tuning
     val weeksPerSeason = rules.weeksPerSeason()
 
@@ -92,7 +93,9 @@ class CareerEngine(val data: GameData) {
             clubTier = clubTier, clubStrength = clubStrength,
         )
         s.hall.addAll(hall)
+        s.nation = rules.countryOf(clubId)
         attach(s)
+        withRng(s) { r -> comps.newSeasonCups(s, r) }
         p.wage = rules.baseWage(playerLevel(s), rules.role(s), false)
         s.peakOverall = rules.overall(p)
         if (quickStart) {
@@ -131,6 +134,20 @@ class CareerEngine(val data: GameData) {
     fun playerCountry(s: GameState) = rules.countryOf(s.player.clubId)
 
     fun playerLeagueName(s: GameState) = rules.leagueName(playerCountry(s), playerTier(s))
+
+    /** What the player's next match is: the league fixture, a cup tie or a national-team match. */
+    class MatchCtx(val comp: String, val home: String, val away: String, val us: String, val knockout: Boolean, val title: String)
+
+    fun matchContext(s: GameState): MatchCtx? {
+        s.cupTie?.let { ref ->
+            val (cup, tie) = comps.tieOf(s, ref) ?: return null
+            val round = ref.split(':')[1].toInt()
+            val us = if (cup.kind == Competitions.NATIONS) Competitions.natId(s.nation) else s.player.clubId
+            return MatchCtx(cup.id, tie.home, tie.away, us, round >= cup.groupStageRounds(), cup.name + " · " + comps.roundName(cup, round))
+        }
+        val fx = currentFixture(s) ?: return null
+        return MatchCtx("league", fx.homeId, fx.awayId, s.player.clubId, false, playerLeagueName(s))
+    }
 
     fun currentFixture(s: GameState): Fixture? =
         s.season.fixtures.getValue(playerTier(s)).firstOrNull { it.week == s.week && it.involves(s.player.clubId) }
@@ -222,21 +239,22 @@ class CareerEngine(val data: GameData) {
 
     fun playMatch(s: GameState): ActionResult {
         if (s.phase != Phase.PRE_MATCH) return ActionResult.rejected(Tr.t("No match to play now"))
-        val fx = currentFixture(s) ?: return ActionResult.rejected(Tr.t("No fixture this week"))
+        val ctx = matchContext(s) ?: return ActionResult.rejected(Tr.t("No fixture this week"))
+        val fx = currentFixture(s)
         val p = s.player
         val tier = playerTier(s)
-        val home = fx.homeId == p.clubId
-        val oppId = if (home) fx.awayId else fx.homeId
-        val own = s.clubStrength.getValue(p.clubId)
-        val opp = s.clubStrength.getValue(oppId)
+        val home = ctx.home == ctx.us
+        val oppId = if (home) ctx.away else ctx.home
+        val own = comps.strengthOf(s, ctx.us)
+        val opp = comps.strengthOf(s, oppId)
         val ovr = rules.overall(p)
         val role = rules.roleFor(ovr, own)
 
         val firstMoment = s.firstMomentPending
         s.firstMomentPending = false
         val keyMoment = withRng(s) { rng ->
-            // other matches this week, every division
-            for (tr in s.season.fixtures.keys) for (f in s.season.fixtures.getValue(tr)) {
+            // other league matches this week, every division (once, with the league match)
+            if (ctx.comp == "league") for (tr in s.season.fixtures.keys) for (f in s.season.fixtures.getValue(tr)) {
                 if (f.week != s.week || f.played || (tr == tier && f === fx)) continue
                 val (h, a) = League.simulateScore(s.clubStrength.getValue(f.homeId).toDouble(), s.clubStrength.getValue(f.awayId).toDouble(), rng)
                 f.homeGoals = h; f.awayGoals = a
@@ -283,7 +301,7 @@ class CareerEngine(val data: GameData) {
                 if (p.fitness < t.lowFitnessPenalty) rating -= 0.5
                 p.fitness = (p.fitness - (t.matchFitnessCost * share).roundToInt()).coerceIn(0, 100)
             }
-            val report = MatchReport(s.season.number, s.week, oppId, home, gf, ga, played, minutes, rating, goals, assists)
+            val report = MatchReport(s.season.number, s.week, oppId, home, gf, ga, played, minutes, rating, goals, assists, comp = ctx.comp)
             repeat(gf) { report.ticker += TickerEvent(1 + rng.nextInt(90), true) }
             repeat(ga) { report.ticker += TickerEvent(1 + rng.nextInt(90), false) }
             report.ticker.sortBy { it.minute }
@@ -340,7 +358,7 @@ class CareerEngine(val data: GameData) {
         val sc = cfg.byId.getValue(scenarioId)
         // The very first moment of a career gets a small rookie boost.
         val boost = if (first) FIRST_MOMENT_BOOST else 0.0
-        val keeper = s.clubStrength.getValue(oppId)
+        val keeper = comps.strengthOf(s, oppId)
         val options = sc.options.map { o ->
             KeyMomentOption(o.id, o.label, o.attrs, baseOdds(p, o.attrs, o.bias + boost, keeper), o.assist)
         }
@@ -370,7 +388,8 @@ class CareerEngine(val data: GameData) {
         val success = withRng(s) { it.nextDouble() < odds }
         s.season.stats.keyMomentsTried++
         if (success) s.season.stats.keyMomentsWon++
-        applyMoment(r, sc.defensive, opt.assist, success, +1)
+        if (km.minute > 120) r.rating += if (success) 0.3 else -0.3 // shoot-out penalty: decides the tie, not the score
+        else applyMoment(r, sc.defensive, opt.assist, success, +1)
         val text = fill(s, if (success) sc.goalText else sc.missText, r.opponentId)
         r.moments += MomentPlay(km.minute, sc.id, opt.id, opt.label, odds, success, text, opt.assist, sc.defensive)
         r.keyMomentResult = KeyMomentResult(opt.id, opt.label, odds, success, text)
@@ -394,16 +413,38 @@ class CareerEngine(val data: GameData) {
     private fun finalizeMatch(s: GameState) {
         val r = s.lastReport!!
         val p = s.player
-        val tier = playerTier(s)
-        val fx = currentFixture(s)!!
-        if (r.home) { fx.homeGoals = r.goalsFor; fx.awayGoals = r.goalsAgainst } else { fx.homeGoals = r.goalsAgainst; fx.awayGoals = r.goalsFor }
+        val ctx = matchContext(s)!!
+        val nations = r.comp.startsWith(Competitions.NATIONS)
+        // a knockout draw goes to penalties: the player takes one (if on the pitch)
+        val shootout = r.moments.firstOrNull { it.minute > 120 }
+        if (ctx.knockout && r.goalsFor == r.goalsAgainst && r.played && shootout == null) {
+            val pen = data.keyMoments.byId["penalty"]
+            if (pen != null) {
+                r.keyMoment = buildKeyMoment(s, r.opponentId, pen.id, 121, false).let { KeyMoment(it.scenarioId, Tr.t("Penalties! You step up to take yours."), it.options, 121) }
+                s.phase = Phase.KEY_MOMENT
+                return
+            }
+        }
+        val hg = if (r.home) r.goalsFor else r.goalsAgainst
+        val ag = if (r.home) r.goalsAgainst else r.goalsFor
+        if (r.comp == "league") {
+            val fx = currentFixture(s)!!
+            fx.homeGoals = hg; fx.awayGoals = ag
+        } else {
+            val (cup, tie) = comps.tieOf(s, s.cupTie!!)!!
+            // our side's chance in a shoot-out: better when the player scored his penalty
+            val ours = if (shootout == null) 0.5 else if (shootout.scored) 0.72 else 0.28
+            withRng(s) { rng -> comps.record(s, cup, tie, hg, ag, rng, ctx.knockout, if (r.home) ours else 1 - ours) }
+        }
         if (r.played) {
             r.rating = ((r.rating.coerceIn(3.5, 10.0)) * 10).roundToInt() / 10.0
-            val st = s.season.stats
-            st.apps++; st.goals += r.goals; st.assists += r.assists; st.ratingSum += r.rating
+            if (nations) { s.natCaps++; s.natGoals += r.goals } else {
+                val st = s.season.stats
+                st.apps++; st.goals += r.goals; st.assists += r.assists; st.ratingSum += r.rating
+            }
             val main = t.overallWeights.getValue(p.position).maxByOrNull { it.value }!!.key
             addProgress(p, main, t.matchProgress)
-            p.reputation = (p.reputation + (r.rating - 6.5).roundToInt().coerceIn(-1, 2)).coerceIn(0, 100)
+            p.reputation = (p.reputation + (r.rating - 6.5).roundToInt().coerceIn(-1, 2) + (if (nations || r.comp != "league") 1 else 0)).coerceIn(0, 100)
         }
         p.morale = (p.morale + when {
             !r.played -> -2
@@ -411,18 +452,23 @@ class CareerEngine(val data: GameData) {
             r.goalsFor < r.goalsAgainst -> -2
             else -> 0
         }).coerceIn(0, 100)
-        r.wage = p.wage
-        credit(s, TxKind.WAGE, p.wage.toLong(), Tr.t("Weekly wage"))
+        if (r.comp == "league") {
+            r.wage = p.wage
+            credit(s, TxKind.WAGE, p.wage.toLong(), Tr.t("Weekly wage"))
+        }
         if (r.played) {
-            r.bonus = rules.matchBonus(playerLevel(s), r.rating, r.goals, r.assists)
+            r.bonus = rules.matchBonus(playerLevel(s), r.rating, r.goals, r.assists) * (if (r.comp == "league") 1 else 2)
             if (r.bonus > 0) {
                 credit(s, TxKind.MATCH_BONUS, r.bonus.toLong(), Tr.t("Match bonus"))
-                r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
+                r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}:${r.comp}"
             }
         }
-        val opp = rules.clubName(r.opponentId)
+        val opp = comps.teamName(r.opponentId)
+        val us = comps.teamName(ctx.us)
+        val pens = if (r.comp != "league") comps.tieOf(s, s.cupTie!!)?.second?.takeIf { it.pens } else null
         r.headline = when {
-            !r.played -> Tr.f("Unused this week. {0} {1} {2}.", rules.clubName(p.clubId), score(r), opp)
+            pens != null -> if (pens.winner == ctx.us) Tr.f("{0} win on penalties against {1}!", us, opp) else Tr.f("Out on penalties against {0}.", opp)
+            !r.played -> Tr.f("Unused this week. {0} {1} {2}.", us, score(r), opp)
             r.goals >= 2 -> Tr.f("{0} scores {1} against {2}!", p.name, r.goals, opp)
             r.goals == 1 -> Tr.f("{0} on the scoresheet against {1}.", p.name, opp)
             r.goalsFor > r.goalsAgainst -> Tr.f("Win against {0}.", opp)
@@ -458,9 +504,10 @@ class CareerEngine(val data: GameData) {
     fun retakeAvailable(s: GameState): String? {
         val r = s.lastReport ?: return null
         val last = r.moments.lastOrNull() ?: return null
-        val tok = "rt:${s.careerId}:${s.season.number}:${s.week}"
-        val phaseOk = s.phase == Phase.POST_MATCH || s.phase == Phase.KEY_MOMENT
-        return if (phaseOk && !last.scored && !last.defensive && !last.retaken && tok !in s.rewardClaims) tok else null
+        val tok = "rt:${s.careerId}:${s.season.number}:${s.week}:${r.comp}"
+        // after full time only league results can still change (a cup tie is already decided)
+        val phaseOk = (s.phase == Phase.POST_MATCH && r.comp == "league") || s.phase == Phase.KEY_MOMENT
+        return if (phaseOk && !last.scored && !last.defensive && !last.retaken && last.minute <= 120 && tok !in s.rewardClaims) tok else null
     }
 
     /** Re-rolls the missed chance at the same odds. A goal updates score, stats, rating and bonus. */
@@ -497,9 +544,9 @@ class CareerEngine(val data: GameData) {
         val extra = newBonus - r.bonus
         if (extra > 0) credit(s, TxKind.REWARDED_BONUS, extra.toLong(), Tr.t("Retake goal bonus"))
         r.bonus = maxOf(r.bonus, newBonus)
-        if (r.bonus > 0 && r.rewardToken == null) r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
-        r.headline = if (m.assist) Tr.f("{0} sets up the winner on the retake against {1}!", s.player.name, rules.clubName(r.opponentId))
-            else Tr.f("{0} scores on the retake against {1}!", s.player.name, rules.clubName(r.opponentId))
+        if (r.bonus > 0 && r.rewardToken == null) r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}:${r.comp}"
+        r.headline = if (m.assist) Tr.f("{0} sets up the winner on the retake against {1}!", s.player.name, comps.teamName(r.opponentId))
+            else Tr.f("{0} scores on the retake against {1}!", s.player.name, comps.teamName(r.opponentId))
         s.peakOverall = maxOf(s.peakOverall, rules.overall(s.player))
         return RewardResult.Granted(maxOf(extra, 0))
     }
@@ -554,6 +601,23 @@ class CareerEngine(val data: GameData) {
 
     fun continueAfterMatch(s: GameState): ActionResult {
         if (s.phase != Phase.POST_MATCH) return ActionResult.rejected(Tr.t("Nothing to continue"))
+        val r = s.lastReport
+        // summer: the national team's tournament
+        if (r != null && r.comp.startsWith(Competitions.NATIONS)) {
+            s.cupTie = null
+            withRng(s) { rng -> comps.playNationsRound(s, rng) }
+            return nextSummerStep(s)
+        }
+        // a cup tie this week comes straight after the league match
+        if (r == null || r.comp == "league") {
+            comps.playerTieThisWeek(s)?.let { tie ->
+                s.cupTie = tie
+                s.phase = Phase.PRE_MATCH
+                return ActionResult.ok(Tr.t("Cup night!"))
+            }
+        }
+        s.cupTie = null
+        withRng(s) { rng -> comps.playWeek(s, rng) }
         val picked = withRng(s) { rng -> pickEvent(s, rng) }
         if (picked != null) {
             s.activeEvent = ActiveEvent(
@@ -653,6 +717,8 @@ class CareerEngine(val data: GameData) {
         if (pos == 1) honours += Tr.f("{0} champions {1}", rules.leagueName(country, tier), s.season.year)
         if (st.apps >= 4 && st.avgRating >= 7.5) honours += Tr.f("Player of the season {0}", s.season.year)
         if (st.goals >= 12) honours += Tr.f("{0}-goal season {1}", st.goals, s.season.year)
+        for (c in s.cups) if (c.kind != Competitions.NATIONS && c.winner == p.clubId) honours += Tr.f("{0} winners {1}", c.name, s.season.year)
+        if (pos == 1) s.trophies += Trophy(rules.leagueName(country, tier), s.season.year, rules.clubName(p.clubId), "league")
         // promotion / relegation in the player's country: one up, one down between neighbouring divisions
         val promoted = mutableListOf<String>(); val relegated = mutableListOf<String>()
         for (tr in data.tiers.drop(1)) {
@@ -661,6 +727,7 @@ class CareerEngine(val data: GameData) {
             s.clubTier[up] = tr - 1; s.clubTier[down] = tr
             promoted += up; relegated += down
         }
+        val champions = mutableListOf(tables.getValue(1).first())
         // the other countries play their seasons off-screen: strength plus luck decides who goes up and down
         withRng(s) { rng ->
             for (c in data.countries) {
@@ -669,6 +736,7 @@ class CareerEngine(val data: GameData) {
                 val ranked = data.tiers.associateWith { tr ->
                     ids.filter { s.clubTier[it] == tr }.sorted().map { it to s.clubStrength.getValue(it) + rng.nextInt(12) }.sortedByDescending { it.second }.map { it.first }
                 }
+                champions += ranked.getValue(1).first()
                 for (tr in data.tiers.drop(1)) {
                     val up = ranked.getValue(tr).first(); val down = ranked.getValue(tr - 1).last()
                     s.clubTier[up] = tr - 1; s.clubTier[down] = tr
@@ -689,12 +757,37 @@ class CareerEngine(val data: GameData) {
         s.history += record
         s.peakOverall = maxOf(s.peakOverall, rules.overall(p))
         s.seasonEnd = SeasonEndSummary(record, tables, promoted, relegated, repDelta)
+        s.lastChampions.clear(); s.lastChampions += champions
         if (p.age + 1 > t.retireAge) {
             retire(s)
             return
         }
+        // summer tournament for the national team (every two years)
+        val cup = withRng(s) { rng -> comps.startNations(s, rng) }
+        if (cup != null) {
+            if (comps.calledUp(s)) comps.playerNationsTie(s)?.let { tie ->
+                s.cupTie = tie
+                s.phase = Phase.PRE_MATCH
+                return
+            }
+            withRng(s) { rng -> comps.finishNations(s, rng) }
+        }
         s.offers = withRng(s) { rng -> generateOffers(s, rng) }
         s.phase = Phase.SEASON_END
+    }
+
+    /** After a summer match: the next one, or the transfer window once the tournament is over for us. */
+    private fun nextSummerStep(s: GameState): ActionResult {
+        comps.playerNationsTie(s)?.let { tie ->
+            s.cupTie = tie
+            s.phase = Phase.PRE_MATCH
+            return ActionResult.ok()
+        }
+        withRng(s) { rng -> comps.finishNations(s, rng) }
+        s.cupTie = null
+        s.offers = withRng(s) { rng -> generateOffers(s, rng) }
+        s.phase = Phase.SEASON_END
+        return ActionResult.ok()
     }
 
     private fun retire(s: GameState) {
@@ -771,7 +864,9 @@ class CareerEngine(val data: GameData) {
                 s.clubStrength[id] = (s.clubStrength.getValue(id) + rng.nextInt(5) - 2).coerceIn(base - 6, base + 6)
             }
             s.season = buildSeason(s.season.number + 1, s.season.year + 1, s.clubTier, rules.countryOf(p.clubId), rng)
+            comps.newSeasonCups(s, rng)
         }
+        s.cupTie = null
         p.morale = (p.morale + 5).coerceIn(0, 100)
         p.fitness = 100
         s.week = 0
@@ -831,7 +926,7 @@ class CareerEngine(val data: GameData) {
     private fun fill(s: GameState, text: String, oppId: String?): String = text
         .replace("{club}", rules.clubName(s.player.clubId))
         .replace("{name}", s.player.name)
-        .replace("{opponent}", oppId?.let { rules.clubName(it) } ?: Tr.t("the opposition"))
+        .replace("{opponent}", oppId?.let { comps.teamName(it) } ?: Tr.t("the opposition"))
 
     companion object {
         const val SAVE_VERSION = 3

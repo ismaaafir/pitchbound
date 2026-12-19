@@ -164,6 +164,8 @@ class MatchReport(
     val queue: MutableList<Pair<String, Int>> = mutableListOf(),
     /** Goals that were not the player's moments, with their minute. */
     val ticker: MutableList<TickerEvent> = mutableListOf(),
+    /** "league" or the cup id. */
+    val comp: String = "league",
 ) {
     /** Score just before [minute] (ticker goals plus the player's moments). */
     fun scoreBefore(minute: Int): Pair<Int, Int> {
@@ -173,6 +175,32 @@ class MatchReport(
         return f to a
     }
 }
+
+/** One knockout tie or group match. [winner] is set once played (a draw in a group leaves it "draw"). */
+class Tie(val home: String, val away: String, var hg: Int? = null, var ag: Int? = null, var winner: String? = null, var pens: Boolean = false) {
+    val played get() = winner != null
+    fun involves(id: String) = home == id || away == id
+}
+
+/**
+ * A cup: knockout rounds (national cup, club cup) or groups then knockouts (nations tournaments).
+ * [weeks] = league week of each round (summer tournaments use their own counter). [groups] only for nations.
+ */
+class Cup(
+    val id: String,
+    val kind: String,
+    val name: String,
+    val year: Int,
+    val rounds: MutableList<MutableList<Tie>> = mutableListOf(),
+    val weeks: MutableList<Int> = mutableListOf(),
+    val groups: MutableList<List<String>> = mutableListOf(),
+    var winner: String? = null,
+) {
+    fun groupStageRounds() = if (groups.isEmpty()) 0 else 3
+}
+
+/** A trophy or award in the cabinet. */
+class Trophy(val name: String, val year: Int, val team: String, val kind: String)
 
 class EventChoiceView(val id: String, val label: String, val preview: String)
 
@@ -233,4 +261,15 @@ class GameState(
     val clubNames: MutableMap<String, String> = mutableMapOf(),
     /** Full match (5 moments) instead of a quick match (3 moments). */
     var fullMatch: Boolean = false,
+    /** The player's nationality (country id); the national team he can be called up for. */
+    var nation: String = "",
+    /** This season's cups (national cup, club cup) and, in summer, a nations tournament. */
+    val cups: MutableList<Cup> = mutableListOf(),
+    /** The cup tie the player is about to play this week: "cupId:round:index", or null for the league match. */
+    var cupTie: String? = null,
+    var natCaps: Int = 0,
+    var natGoals: Int = 0,
+    val trophies: MutableList<Trophy> = mutableListOf(),
+    /** Last season's league champions (top division, every country): they enter the Golden Club Cup. */
+    val lastChampions: MutableSet<String> = mutableSetOf(),
 )

@@ -41,6 +41,12 @@ fun clubColor(def: ClubDef?): Color = runCatching { Color(android.graphics.Color
 /** Original shield crest drawn in the club's colours with its three-letter code. */
 @Composable
 fun ClubCrest(engine: CareerEngine, clubId: String, size: Dp = 40.dp) {
+    if (clubId.startsWith("nat:")) { // national team: the country's flag
+        Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(Pb.Line), contentAlignment = Alignment.Center) {
+            Text(online.vibeskill.pitchbound.ui.screens.flagOf(clubId.removePrefix("nat:")).ifEmpty { clubId.removePrefix("nat:") }, fontSize = (size.value * 0.5f).sp)
+        }
+        return
+    }
     val def = engine.data.clubById[clubId]
     val c = clubColor(def)
     val dark = lerp(c, Color.Black, 0.45f)
@@ -174,7 +180,7 @@ fun Scoreboard(engine: CareerEngine, homeId: String, awayId: String, homeGoals: 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             ClubCrest(engine, homeId, 64.dp)
-            Text(engine.rules.clubName(homeId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, maxLines = 2)
+            Text(engine.comps.teamName(homeId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, maxLines = 2)
         }
         Text(
             if (homeGoals == null) "VS" else "$homeGoals – $awayGoals",
@@ -183,7 +189,7 @@ fun Scoreboard(engine: CareerEngine, homeId: String, awayId: String, homeGoals: 
         )
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             ClubCrest(engine, awayId, 64.dp)
-            Text(engine.rules.clubName(awayId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, maxLines = 2)
+            Text(engine.comps.teamName(awayId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }

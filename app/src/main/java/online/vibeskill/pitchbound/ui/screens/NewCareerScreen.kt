@@ -122,6 +122,9 @@ fun flagOf(countryId: String): String {
 private val COUNTRY_ISO = mapOf(
     "ENG" to "GB-ENG", "ESP" to "ES", "ITA" to "IT", "GER" to "DE", "FRA" to "FR", "BRA" to "BR",
     "ARG" to "AR", "TUR" to "TR", "MEX" to "MX", "USA" to "US", "IDN" to "ID", "VNM" to "VN",
+    "NED" to "NL", "POR" to "PT", "BEL" to "BE", "CRO" to "HR", "SUI" to "CH", "DEN" to "DK", "POL" to "PL", "SRB" to "RS",
+    "URU" to "UY", "COL" to "CO", "ECU" to "EC", "CHI" to "CL", "JPN" to "JP", "KOR" to "KR", "AUS" to "AU", "KSA" to "SA",
+    "THA" to "TH", "MAS" to "MY", "MAR" to "MA", "SEN" to "SN", "NGA" to "NG", "EGY" to "EG",
 )
 
 /** Home country from the phone's language and region, so most players never need to change it. */

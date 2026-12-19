@@ -169,7 +169,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val r = g.lastReport ?: return
         val done = r.moments.getOrNull(n) ?: return
         val (f, a) = r.scoreBefore(done.minute + 1)
-        val us = engine.rules.clubName(g.player.clubId); val them = engine.rules.clubName(r.opponentId)
+        val ctx = engine.matchContext(g)
+        val us = engine.comps.teamName(ctx?.us ?: g.player.clubId); val them = engine.comps.teamName(r.opponentId)
         val caption = "${done.minute}' · " + if (r.home) "$us $f–$a $them" else "$them $a–$f $us"
         // every moment gets its film, between moments too
         replay.value = Shot(matchKey(g) + ":$n", km.scenarioId, sc.kind, index, o.assist, sc.defensive, done.scored, input ?: ShotInput.NONE, caption)
@@ -186,7 +187,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun replayShown() { replay.value = null }
 
     companion object {
-        fun matchKey(g: GameState) = "${g.careerId}:${g.season.number}:${g.week}"
+        fun matchKey(g: GameState) = "${g.careerId}:${g.season.number}:${g.week}:${g.lastReport?.comp ?: "league"}"
     }
 
     private fun refreshInterstitialWanted() {

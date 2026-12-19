@@ -46,7 +46,41 @@ object CoreTests {
         "quick match has 3 moments, full match 5, with assists counted" to ::matchLengths,
         "moment scenes: every type, option and outcome animates sanely and ends where the result says" to ::scenesSane,
         "shot input: aim, power and curve move the odds the right way" to ::shotInput,
+        "cups and national team: ties are played, winners crowned, shoot-outs decided, summer tournaments every 2 years" to ::competitions,
     )
+
+    fun competitions() {
+        var sawCupNight = 0; var sawShootout = 0; var sawSummer = 0; var cupWinners = 0; var trophies = 0
+        for (i in 0 until 12) {
+            val c = data.countries[i]
+            val s = engine.newCareer("K", Position.STRIKER, engine.quickStartClub(i.toLong(), c.id), 500L + i)
+            for (a in Attr.entries) s.player[a] = 75 + i // a good player, so he is picked and called up
+            s.player.reputation = 60
+            val bot = RandomBot(i.toLong())
+            var guard = 0
+            while (s.season.number <= 3 && s.phase != Phase.RETIRED && guard++ < 6000) {
+                if (s.phase == Phase.PRE_MATCH && s.cupTie != null) { if (s.cupTie!!.startsWith("nations")) sawSummer++ else sawCupNight++ }
+                if (s.phase == Phase.KEY_MOMENT && s.lastReport!!.keyMoment!!.minute > 120) sawShootout++
+                assertTrue(engine.apply(s, bot.pick(engine, s)).ok, "phase ${s.phase}")
+                if (s.phase == Phase.SEASON_END) {
+                    // every cup of the season was finished
+                    for (cup in s.cups) assertNotNull(cup.winner, "${cup.id} has a winner")
+                    assertTrue(s.cups.filter { it.kind == "national" }.all { cup -> cup.rounds.size == 5 && cup.rounds[1].size == 8 })
+                    assertTrue(s.cups.filter { it.kind == "club" }.all { cup -> cup.rounds.size == 4 && cup.rounds[0].size == 8 })
+                    cupWinners++
+                    assertEquals(SaveCodec.encode(s), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(s))))
+                }
+            }
+            trophies += s.trophies.size
+            // tournaments only in the right summers
+            assertTrue(s.cups.filter { it.kind == "nations" }.all { it.year % 2 == 0 })
+        }
+        println("    cup nights $sawCupNight, shoot-outs $sawShootout, summer matches $sawSummer, seasons with all cups done $cupWinners, trophies $trophies")
+        assertTrue(sawCupNight > 20, "cup nights $sawCupNight")
+        assertTrue(sawShootout > 0, "no shoot-out seen")
+        assertTrue(sawSummer > 0, "no national-team match seen")
+        assertTrue(cupWinners >= 30)
+    }
 
     fun scenesSane() {
         val rnd = java.util.Random(3)
@@ -584,7 +618,7 @@ object CoreTests {
 
     fun simulatedCareers() {
         val report = StringBuilder()
-        val bestTiers = IntArray(5)
+        val bestTiers = IntArray(6)
         var maxSeasonIncome = 0L
         val t = data.tuning
         for (i in 0 until 200) {
@@ -606,13 +640,14 @@ object CoreTests {
                 assertTrue(p.coins >= 0)
                 assertTrue(Attr.entries.all { p[it] in 1..t.attrMax })
                 assertTrue(p.morale in 0..100 && p.fitness in 0..100 && p.reputation in 0..100 && p.interest in 0..100)
-                assertTrue(s.week in 0 until engine.weeksPerSeason || (s.phase in setOf(Phase.SEASON_END, Phase.RETIRED) && s.week == engine.weeksPerSeason), "week ${s.week} in ${s.phase}")
+                assertTrue(s.week in 0 until engine.weeksPerSeason || (s.phase in setOf(Phase.SEASON_END, Phase.RETIRED) && s.week == engine.weeksPerSeason) ||
+                    (s.cupTie?.startsWith("nations") == true && s.week == engine.weeksPerSeason), "week ${s.week} in ${s.phase}")
                 s.transactions.filter { it.seq > txSeen }.forEach { if (it.amount > 0) seasonIncome += it.amount }
                 txSeen = s.txSeq
                 if (s.season.number != lastSeason) {
                     maxSeasonIncome = maxOf(maxSeasonIncome, seasonIncome); seasonIncome = 0; lastSeason = s.season.number
                 }
-                if (s.phase in setOf(Phase.TRAINING, Phase.PRE_MATCH)) {
+                if (s.phase in setOf(Phase.TRAINING, Phase.PRE_MATCH) && s.cupTie == null) {
                     val fx = engine.currentFixture(s)
                     assertNotNull(fx, "no fixture for player's club")
                     assertFalse(fx.played)
@@ -629,7 +664,7 @@ object CoreTests {
             // all played fixtures of the final season have results
             s.season.fixtures.values.flatten().forEach { assertTrue(it.played) }
         }
-        report.append("best tier reached: ").append((1..4).joinToString { "T$it=${bestTiers[it]}" })
+        report.append("best level reached: ").append((1..5).joinToString { "L$it=${bestTiers[it]}" })
         report.append("; max season income ").append(maxSeasonIncome)
         println("    " + report)
         // runaway income guard: a top-tier star should not earn more than ~4 seasons of top wages in one season

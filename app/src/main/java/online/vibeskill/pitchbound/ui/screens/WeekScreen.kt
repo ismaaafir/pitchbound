@@ -90,24 +90,26 @@ fun WeekScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks, contentPad
 }
 
 private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
-    val fx = engine.currentFixture(s) ?: return
-    val home = fx.homeId == s.player.clubId
-    val opp = if (home) fx.awayId else fx.homeId
-    val own = s.clubStrength.getValue(s.player.clubId)
-    val oppStr = s.clubStrength.getValue(opp)
-    val role = engine.rules.role(s)
-    val tablePos = engine.table(s).indexOfFirst { it.clubId == opp } + 1
+    val ctx = engine.matchContext(s) ?: return
+    val home = ctx.home == ctx.us
+    val opp = if (home) ctx.away else ctx.home
+    val own = engine.comps.strengthOf(s, ctx.us)
+    val oppStr = engine.comps.strengthOf(s, opp)
+    val role = engine.rules.roleFor(engine.rules.overall(s.player), own)
+    val tablePos = if (ctx.comp == "league") engine.table(s).indexOfFirst { it.clubId == opp } + 1 else 0
     item {
-        PbCard {
+        PbCard(highlight = ctx.comp != "league") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel(Tr.f("Matchday {0} / {1}", s.week + 1, engine.weeksPerSeason), Modifier.weight(1f), color = Pb.Amber)
+                SectionLabel(if (ctx.comp == "league") Tr.f("Matchday {0} / {1}", s.week + 1, engine.weeksPerSeason) else ctx.title, Modifier.weight(1f), color = Pb.Amber)
                 Pill(if (home) Tr.t("Home") else Tr.t("Away"), Pb.ChalkDim)
             }
             Spacer(Modifier.height(14.dp))
-            Scoreboard(engine, fx.homeId, fx.awayId, null, null)
+            Scoreboard(engine, ctx.home, ctx.away, null, null)
             Spacer(Modifier.height(10.dp))
-            Text(Tr.f("{0}: {1} in the table · strength {2} vs your {3}", engine.rules.clubName(opp), ordinal(tablePos), oppStr, own),
+            Text(if (tablePos > 0) Tr.f("{0}: {1} in the table · strength {2} vs your {3}", engine.comps.teamName(opp), ordinal(tablePos), oppStr, own)
+                else Tr.f("{0} · strength {1} vs your {2}", engine.comps.teamName(opp), oppStr, own),
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            if (ctx.knockout) Text(Tr.t("Knockout: a draw goes to penalties."), style = MaterialTheme.typography.bodyMedium, color = Pb.Amber, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Pill(role.label, roleColor(role), filled = true)
@@ -161,7 +163,9 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
 
 private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     if (s.tutorialStep == 1) item { Tip(Tr.t("Matchday! Kick off. If the ball falls to you, you make the call that decides the moment.")) }
-    if (s.lastTrainingNote.isNotBlank()) item {
+    if (s.cupTie?.startsWith("nations") == true) item { Tip(Tr.f("Called up by {0}! You play for your country this summer.", engine.comps.teamName("nat:" + s.nation))) }
+    else if (s.cupTie != null) item { Tip(Tr.t("Cup night! A second match this week.")) }
+    if (s.lastTrainingNote.isNotBlank() && s.cupTie == null) item {
         PbCard { SectionLabel(Tr.t("This week"), color = Pb.Amber); Spacer(Modifier.height(4.dp)); Text(s.lastTrainingNote, style = MaterialTheme.typography.titleLarge) }
     }
     fixtureCard(engine, s)
@@ -195,7 +199,7 @@ private fun LazyListScope.replayCard(engine: CareerEngine, s: GameState, cb: Wee
     val r = s.lastReport ?: return false
     val shot = cb.replay ?: return false
     if (!shot.key.startsWith(GameViewModel.matchKey(s) + ":")) return false
-    val colors = matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[r.opponentId]?.color)
+    val colors = sceneColorsFor(engine, s, r.opponentId)
     val idx = shot.key.substringAfterLast(':').toIntOrNull() ?: 0
     val minute = r.moments.getOrNull(idx)?.minute ?: 0
     item {
@@ -223,7 +227,7 @@ private fun LazyListScope.retakeButton(engine: CareerEngine, s: GameState, cb: W
 @Composable
 private fun MatchTicker(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int) {
     val (f, a) = r.scoreBefore(minute)
-    val us = engine.rules.clubName(s.player.clubId); val them = engine.rules.clubName(r.opponentId)
+    val us = engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId); val them = engine.comps.teamName(r.opponentId)
     PbCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pill("$minute'", Pb.Amber, filled = true)
@@ -248,7 +252,7 @@ private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, de
     var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
     val r = s.lastReport!!
     val sc = engine.data.keyMoments.byId.getValue(km.scenarioId)
-    val colors = matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[r.opponentId]?.color)
+    val colors = sceneColorsFor(engine, s, r.opponentId)
     val seed = (GameViewModel.matchKey(s) + ":" + r.moments.size).hashCode().toLong()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PbCard(highlight = true) {
@@ -441,3 +445,9 @@ private fun GoalBanner() {
 /** Two club colours too alike to tell the teams apart on the pitch. */
 private fun closeColors(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Boolean =
     kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue) < 0.35f
+
+
+/** Kits: club colours, or for the national team a fixed home/away pair. */
+fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): online.vibeskill.pitchbound.core.scene.SceneColors =
+    if (opponentId.startsWith("nat:")) matchColors("#F2F2F2", "#1F3A93")
+    else matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[opponentId]?.color)
