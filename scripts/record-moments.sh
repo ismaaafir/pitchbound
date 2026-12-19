@@ -15,7 +15,7 @@ adb shell am start -n $ACT > /dev/null
 sleep 20
 adb shell am start -S -n $ACT > /dev/null
 sleep 3
-adb shell screenrecord --time-limit 46 --bit-rate 8000000 /sdcard/moments.mp4
+adb shell screenrecord --time-limit 52 --bit-rate 8000000 /sdcard/moments.mp4
 adb pull /sdcard/moments.mp4 $OUT/moments-46s.mp4
 
 # 2. stills (burst every ~0.35 s through one moment) per locale, for store screenshots 1-2

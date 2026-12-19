@@ -44,8 +44,13 @@ class GameFlowTest {
 
     /** Waits for the match result, skipping a moment film that is still showing. */
     private fun waitResult() {
-        rule.waitUntil(20_000) { exists("continue") || exists("moment_replay") }
-        if (!exists("continue")) { rule.onNodeWithTag("moment_replay").performClick(); rule.waitUntil(15_000) { exists("continue") } }
+        // the film plays first (a goal waits for a tap); then the result list, whose Continue may be below the fold
+        rule.waitUntil(20_000) { phase() == Phase.POST_MATCH && (exists("moment_replay") || !exists("moment_replay")) }
+        repeat(6) { if (exists("moment_replay")) { rule.onNodeWithTag("moment_replay").performClick(); rule.waitForIdle() } }
+        rule.waitUntil(15_000) {
+            if (!exists("continue")) runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performScrollToNode(hasTestTag("continue")) }
+            exists("continue")
+        }
     }
 
     /** Plays every moment of the current match (3 or 5), skipping the replay between them. */
