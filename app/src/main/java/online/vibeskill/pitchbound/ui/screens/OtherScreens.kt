@@ -173,7 +173,7 @@ fun CareerScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${r.year} · ${r.clubName}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${rules.leagueNameAtLevel(r.clubId, r.tier)} · ${ordinal(r.leaguePos)} · ${r.role.label}", color = Pb.ChalkDim)
+                        Text(Tr.f("{0} in {1}", ordinal(r.leaguePos), rules.leagueNameAtLevel(r.clubId, r.tier)) + " · ${r.role.label}", color = Pb.ChalkDim)
                     }
                     Text(Tr.f("{0} apps  {1} g  {2} a  {3}", r.apps, r.goals, r.assists, "%.2f".format(r.avgRating)), fontFamily = Numbers, color = Pb.Chalk)
                 }

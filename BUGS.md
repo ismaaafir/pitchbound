@@ -17,6 +17,9 @@ Found while building and testing the new app. Status: FIXED (commit on `newapp/1
 | 13 | device test (phone 1080x2400) | Tapping a training row low on the screen opened nothing: the timing-drill dialog was an item of the lazy list and was never composed when off-screen (tablets passed) | FIXED: drill dialog moved outside the list |
 | 14 | full careers (tools/sim) | Defenders scored ~100 career goals with 5 assists: too many shooting moments for the position | FIXED: defender moments 7 tackle / 2 header / 1 long shot / 1 long pass (now ~75 goals, ~18 assists) |
 | 15 | full careers (tools/sim) | Trophy cabinet listed 40–60 single awards by retirement (every Player of the Month on its own line) | FIXED: titles listed one by one, awards grouped with count and years |
+| 16 | store screenshot run, 10 languages | "7th in …" and "N sessions" / "levels up this session" were never translated; translated table lines got "7thº" (English suffix inside the pt/es/tr marks) | FIXED: ordinals are bare numbers outside English, patterns translated per language |
+| 17 | store screenshot run (ru, de) | Long league names ran right up to the OVERALL label in the top bar | FIXED: gap + two-line ellipsis |
+| 18 | store screenshot run | An emulator "Pixel Launcher isn't responding" box covered the tablet screenshots | FIXED in scripts: error dialogs hidden, system dialogs closed before each capture |
 | 11 | ads | UMP consent form not shown in tests | OPEN until the new AdMob app exists (Google test ids show no form) |
 | 12 | ads, RU | Unity waterfall for Russia has no real fill expected (Google paused ads in Russia in 2022; Unity stopped business there) | WONTFIX: game is fully playable without ads |
 
@@ -28,5 +31,5 @@ Strikers score ~1.2 goals per appearance (arcade pace, by design for a moments g
 
 ## Still to run (quality gate)
 - A first season per position through the real UI on a phone emulator (device test covers the striker).
-- Clipped/untranslated text pass on the store screenshot run for all 10 languages.
+- Second clipped/untranslated text pass on the next screenshot run (first pass found #16 and #17).
 - Stability gate repeated on the final commit.

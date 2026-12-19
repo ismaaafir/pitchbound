@@ -562,6 +562,7 @@
  "fee {0}": "transfert {0}",
  "fitness": "forme",
  "goals": "buts",
+ "levels up this session": "monte d'un niveau à cette séance",
  "morale": "moral",
  "reputation": "réputation",
  "the opposition": "l'adversaire",
@@ -578,6 +579,7 @@
  "{0} clubs look for reputation {1}+ and a squad level near your overall.": "Les clubs de {0} cherchent une réputation de {1}+ et un niveau d'effectif proche de ta note globale.",
  "{0} drill": "Exercice : {0}",
  "{0} improved to {1}!": "{0} passe à {1} !",
+ "{0} in {1}": "{0}e place · {1}",
  "{0} is maxed": "{0} est au maximum",
  "{0} is now {1}": "{0} est maintenant à {1}",
  "{0} on the scoresheet against {1}.": "{0} marque contre {1}.",
@@ -586,6 +588,7 @@
  "{0} scores {1} against {2}!": "{0} marque {1} buts contre {2} !",
  "{0} seasons": "{0} saisons",
  "{0} seasons · {1} apps · {2} goals · peak {3} · best {4}": "{0} saisons · {1} matchs · {2} buts · pic {3} · meilleur {4}",
+ "{0} sessions": "{0} séances",
  "{0} sets up the winner on the retake against {1}!": "{0} délivre la passe décisive sur la seconde chance contre {1} !",
  "{0} training: {1}% to the next point.": "Entraînement {0} : {1} % vers le point suivant.",
  "{0} walk away from the talks.": "{0} quitte la table des négociations.",
@@ -602,6 +605,6 @@
  "{0}/wk ({1})": "{0}/sem. ({1})",
  "{0}/wk after talks": "{0}/sem. après discussion",
  "{0}: on your feet": "{0} : aux pieds",
- "{0}: {1} in the table · strength {2} vs your {3}": "{0} : {1} au classement · force {2} contre ta {3}",
+ "{0}: {1} in the table · strength {2} vs your {3}": "{0} : {1}e au classement · force {2} contre ta {3}",
  "{opponent} defender": "Défenseur de {opponent}"
 }

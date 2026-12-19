@@ -144,7 +144,7 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
         val toNext = ((1.0 - prog) / gain).let { kotlin.math.ceil(it).toInt().coerceAtLeast(1) }
         ChoiceRow(
             title = a.label,
-            detail = Tr.f("{0}% to {1} · {2} · −{3} fitness", (prog * 100).roundToInt(), p[a] + 1, if (toNext == 1) "levels up this session" else "$toNext sessions", engine.data.tuning.trainingFitnessCost),
+            detail = Tr.f("{0}% to {1} · {2} · −{3} fitness", (prog * 100).roundToInt(), p[a] + 1, if (toNext == 1) Tr.t("levels up this session") else Tr.f("{0} sessions", toNext), engine.data.tuning.trainingFitnessCost),
             badge = "${p[a]}",
             badgeColor = if (key) Pb.Amber else Pb.Chalk,
             highlight = key,
@@ -381,7 +381,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClubCrest(engine, r.clubId, 52.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("${ordinal(r.leaguePos)} in ${engine.rules.leagueNameAtLevel(r.clubId, r.tier)}", style = MaterialTheme.typography.headlineSmall)
+                Text(Tr.f("{0} in {1}", ordinal(r.leaguePos), engine.rules.leagueNameAtLevel(r.clubId, r.tier)), style = MaterialTheme.typography.headlineSmall)
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -451,7 +451,8 @@ private fun LazyListScope.retired(engine: CareerEngine, s: GameState, cb: WeekCa
     item { PrimaryButton(Tr.t("Start a new career"), tag = "new_career") { cb.newCareer() } }
 }
 
-fun ordinal(n: Int): String = n.toString() + when { n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th" }
+/** English ordinal ("7th"); other languages get the bare number and put their own ordinal marks in the translated pattern. */
+fun ordinal(n: Int): String = if (Tr.lang != "en") n.toString() else n.toString() + when { n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th" }
 
 @Composable
 private fun GoalBanner() {
