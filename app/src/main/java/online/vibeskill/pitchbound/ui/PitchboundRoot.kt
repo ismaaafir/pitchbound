@@ -35,7 +35,7 @@ import online.vibeskill.pitchbound.data.Connectivity
 import online.vibeskill.pitchbound.ui.screens.*
 import online.vibeskill.pitchbound.ui.theme.Pb
 
-private enum class Tab(val label: String, val glyph: String) { WEEK(Tr.t("Week"), "⚽"), UPGRADES(Tr.t("Shop"), "▲"), CAREER(Tr.t("Career"), "★"), LEAGUE(Tr.t("League"), "≡"), PHONE(Tr.t("Phone"), "✉") }
+private enum class Tab(val label: String, val icon: TabIconKind) { WEEK(Tr.t("Week"), TabIconKind.BALL), UPGRADES(Tr.t("Shop"), TabIconKind.BAG), CAREER(Tr.t("Career"), TabIconKind.TROPHY), LEAGUE(Tr.t("League"), TabIconKind.TABLE), PHONE(Tr.t("Phone"), TabIconKind.PHONE) }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -145,7 +145,7 @@ private fun Game(
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t, onClick = { tab = t }, modifier = Modifier.testTag("tab_${t.name}"),
-                        icon = { Text(t.glyph, style = MaterialTheme.typography.titleLarge) },
+                        icon = { TabIcon(t.icon, if (tab == t) Pb.Amber else Pb.ChalkDim) },
                         label = { Text(t.label) },
                         colors = NavigationBarItemDefaults.colors(selectedTextColor = Pb.Amber, selectedIconColor = Pb.Amber, indicatorColor = Pb.TurfHigh, unselectedTextColor = Pb.ChalkDim),
                     )
@@ -188,8 +188,8 @@ private fun StatusBar(vm: GameViewModel, s: GameState, rev: Int, coins: Long, ov
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.rules.clubName(p.clubId), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(Tr.f("{0} · {1} · age {2}", e.playerLeagueName(s), s.season.year, p.age), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(e.playerLeagueName(s), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Tr.f("{0} · age {1}", s.season.year, p.age), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, maxLines = 1)
                 }
             }
             Spacer(Modifier.width(10.dp))

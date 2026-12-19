@@ -87,7 +87,7 @@ object SaveCodec {
         "natCaps" to s.natCaps, "natGoals" to s.natGoals,
         "lastChampions" to s.lastChampions.sorted(),
         "trophies" to s.trophies.map { linkedMapOf("name" to it.name, "year" to it.year, "team" to it.team, "kind" to it.kind) },
-        "cups" to s.cups.map { c -> linkedMapOf("id" to c.id, "kind" to c.kind, "name" to c.name, "year" to c.year, "weeks" to c.weeks, "winner" to c.winner,
+        "cups" to s.cups.map { c -> linkedMapOf("id" to c.id, "kind" to c.kind, "name" to c.name, "year" to c.year, "weeks" to c.weeks, "winner" to c.winner, "playerApps" to c.playerApps,
             "groups" to c.groups, "rounds" to c.rounds.map { r -> r.map { listOf(it.home, it.away, it.hg, it.ag, it.winner, it.pens) } }) },
     )
 
@@ -206,7 +206,7 @@ object SaveCodec {
                     Tie(l[0] as String, l[1] as String, (l[2] as Number?)?.toInt(), (l[3] as Number?)?.toInt(), l[4] as String?, l[5] as Boolean) }.toMutableList() }.toMutableList(),
                 (c["weeks"] as List<*>).map { (it as Number).toInt() }.toMutableList(),
                 (c["groups"] as List<*>).map { g -> (g as List<*>).map { it as String } }.toMutableList(),
-                c.strOrNull("winner"))
+                c.strOrNull("winner"), c.intOr("playerApps", 1))
         }
         validate(s)
         return s

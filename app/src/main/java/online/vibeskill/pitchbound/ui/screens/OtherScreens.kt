@@ -209,7 +209,11 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             Text(engine.rules.leagueName(engine.playerCountry(s), showTier), style = MaterialTheme.typography.headlineSmall)
-            Text(Tr.f("Season {0} · top club goes up, bottom club goes down", s.season.year), color = Pb.ChalkDim)
+            Text(when (showTier) {
+                1 -> Tr.f("Season {0} · top club wins the title, bottom club goes down", s.season.year)
+                3 -> Tr.f("Season {0} · top club goes up", s.season.year)
+                else -> Tr.f("Season {0} · top club goes up, bottom club goes down", s.season.year)
+            }, color = Pb.ChalkDim)
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Text("#", Modifier.width(28.dp), color = Pb.ChalkDim)

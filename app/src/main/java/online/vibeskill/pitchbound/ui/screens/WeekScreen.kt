@@ -335,7 +335,7 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
         item { RewardButton(Tr.f("WATCH A VIDEO: DOUBLE YOUR BONUS (+{0})", r.bonus), cb.rewardedReady, "rw_bonus") { cb.watchRewarded(tok) } }
     }
     if (r.rewardClaimed) item { Text(Tr.t("Bonus doubled ✓"), color = Pb.Win, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
-    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Upgrades tab. Continue to see who wants a word.")) }
+    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Shop. Continue to see who wants a word.")) }
     item { PrimaryButton(Tr.t("Continue"), tag = "continue") { cb.act(Action.ContinueAfterMatch) } }
 }
 

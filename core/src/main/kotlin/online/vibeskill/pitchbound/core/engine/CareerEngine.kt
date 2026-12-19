@@ -451,6 +451,7 @@ class CareerEngine(val data: GameData) {
             val (cup, tie) = comps.tieOf(s, s.cupTie!!)!!
             // our side's chance in a shoot-out: better when the player scored his penalty
             val ours = if (shootout == null) 0.5 else if (shootout.scored) 0.72 else 0.28
+            if (r.played) cup.playerApps++
             withRng(s) { rng -> comps.record(s, cup, tie, hg, ag, rng, ctx.knockout, if (r.home) ours else 1 - ours) }
         }
         if (r.played) {
@@ -792,7 +793,7 @@ class CareerEngine(val data: GameData) {
         val gala = withRng(s) { rng -> Career.gala(this, s, record, rng) }
         phone(s, Tr.t("Golden Pitch Gala"), Tr.f("The Golden Pitch {0}: 1. {1}  2. {2}  3. {3}. You finished {4}.", gala.year,
             gala.top3[0].first, gala.top3[1].first, gala.top3[2].first, if (gala.playerRank <= 50) ordinalOf(gala.playerRank) else "—"))
-        if (gala.playerRank == 1) award(s, Tr.f("Golden Pitch {0}", gala.year), null)
+        if (gala.playerRank == 1) award(s, Tr.t("Golden Pitch"), null)
         s.lastGalaRank = gala.playerRank
         // contract and squad status
         s.contractYears = (s.contractYears - 1).coerceAtLeast(0)
@@ -871,7 +872,7 @@ class CareerEngine(val data: GameData) {
         } else if (s.contractYears > 0) {
             // still under contract: stay as you are, or take an improved deal if you have earned it
             val role = rules.roleFor(ovr, curStrength)
-            out += TransferOffer("stay", p.clubId, curLevel, p.wage, 0, role, true, Tr.f("Stay at {0} ({1} more seasons)", rules.clubName(p.clubId), s.contractYears), years = s.contractYears, goalBonus = s.goalBonus, stay = true)
+            out += TransferOffer("stay", p.clubId, curLevel, p.wage, 0, role, true, if (s.contractYears == 1) Tr.f("Stay at {0} (1 more season)", rules.clubName(p.clubId)) else Tr.f("Stay at {0} ({1} more seasons)", rules.clubName(p.clubId), s.contractYears), years = s.contractYears, goalBonus = s.goalBonus, stay = true)
             val better = rules.baseWage(curLevel, role, agent)
             if (better > p.wage * 1.1) out += TransferOffer("renew", p.clubId, curLevel, better, better * 2, role, true, Tr.f("New deal at {0}", rules.clubName(p.clubId)), years = 3 + rng.nextInt(2), goalBonus = goalBonusFor(curLevel))
         } else if (ovr >= curStrength + t.releaseMargin) {

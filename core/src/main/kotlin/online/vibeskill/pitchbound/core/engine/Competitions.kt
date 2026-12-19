@@ -129,7 +129,7 @@ class Competitions(private val data: GameData, private val rules: Rules) {
 
     private fun onCupWon(s: GameState, c: Cup) {
         val mine = if (c.kind == NATIONS) natId(s.nation) else s.player.clubId
-        if (c.winner == mine) {
+        if (c.winner == mine && c.playerApps > 0) {
             s.trophies += Trophy(c.name, c.year, teamName(mine), if (c.kind == NATIONS) "nations" else "cup")
         }
     }

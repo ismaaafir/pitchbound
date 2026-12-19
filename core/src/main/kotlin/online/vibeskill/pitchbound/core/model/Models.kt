@@ -200,6 +200,8 @@ class Cup(
     val weeks: MutableList<Int> = mutableListOf(),
     val groups: MutableList<List<String>> = mutableListOf(),
     var winner: String? = null,
+    /** Matches the player actually played in this competition (a winners' medal needs at least one). */
+    var playerApps: Int = 0,
 ) {
     fun groupStageRounds() = if (groups.isEmpty()) 0 else 3
 }
