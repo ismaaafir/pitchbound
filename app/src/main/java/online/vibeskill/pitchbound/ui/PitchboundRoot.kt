@@ -93,7 +93,7 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
                         onCreate = vm::createCareer,
                         onCancel = if (ui.game != null && ui.game!!.phase != Phase.RETIRED) vm::cancelNewCareer else null,
                     )
-                    else -> Game(vm, ui.game!!, ui.rev, rewardedReady, privacyRequired, ads, activity, snackbar)
+                    else -> Game(vm, ui.game!!, ui.rev, rewardedReady, privacyRequired, ads, activity, snackbar, online)
                 }
             }
         }
@@ -103,7 +103,7 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
 @Composable
 private fun Game(
     vm: GameViewModel, s: GameState, rev: Int, rewardedReady: Boolean, privacyRequired: Boolean,
-    ads: AdGateway, activity: Activity, snackbar: SnackbarHostState,
+    ads: AdGateway, activity: Activity, snackbar: SnackbarHostState, online: Boolean = true,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val weekList = rememberLazyListState(); val upList = rememberLazyListState()
@@ -159,8 +159,14 @@ private fun Game(
                 label = "week",
             ) { _ -> key(rev) { WeekScreen(vm.engine, s, cb, cp, weekList) } }
             Tab.UPGRADES -> key(rev) { UpgradesScreen(vm.engine, s, vm::act, cp, upList) }
-            Tab.CAREER -> key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList) }
-            Tab.LEAGUE -> key(rev) { LeagueScreen(vm.engine, s, cp, leagueList) }
+            Tab.CAREER -> Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList) } }
+                Box(Modifier.padding(bottom = cp.calculateBottomPadding())) { BannerSlot(ads, online) }
+            }
+            Tab.LEAGUE -> Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { key(rev) { LeagueScreen(vm.engine, s, cp, leagueList) } }
+                Box(Modifier.padding(bottom = cp.calculateBottomPadding())) { BannerSlot(ads, online) }
+            }
             Tab.PHONE -> key(rev) { PhoneScreen(vm.engine, s, cp, phoneList) }
         }
     }

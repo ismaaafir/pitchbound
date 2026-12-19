@@ -16,6 +16,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Mintegral SDK (AdMob mediation adapter dependency), only its own group
+        maven("https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_oversea") {
+            content { includeGroupByRegex("com\\.mbridge.*") }
+        }
     }
 }
 

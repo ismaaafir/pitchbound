@@ -30,7 +30,8 @@ class PitchboundApp : Application() {
     /** One ad adapter for the whole process, so preloaded ads survive activity recreation. */
     val ads: AdGateway by lazy {
         if (BuildConfig.DEBUG && underInstrumentation()) NoAdsGateway(showOffers = true) // UI tests: no ads are ever shown; offers keep their normal look for store screenshots
-        else AdMobGateway(this, BuildConfig.ADMOB_REWARDED_ID, BuildConfig.ADMOB_INTERSTITIAL_ID)
+        else AdMobGateway(this, BuildConfig.ADMOB_REWARDED_ID, BuildConfig.ADMOB_INTERSTITIAL_ID,
+            if (online.vibeskill.pitchbound.diag.Fb.bool(online.vibeskill.pitchbound.diag.RemoteKeys.BANNER_ENABLED) == false) "" else BuildConfig.ADMOB_BANNER_ID)
     }
 
     private fun underInstrumentation(): Boolean =

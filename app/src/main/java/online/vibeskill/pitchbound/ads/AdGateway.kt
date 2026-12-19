@@ -37,6 +37,12 @@ interface AdGateway {
     /** Pacing hint from the game: keep an interstitial loaded only while one could still be shown this session. */
     fun setInterstitialWanted(wanted: Boolean) {}
 
+    /** True once a banner may be shown (SDK ready, consent allows ads). Banners go only on table and stats screens. */
+    val bannerReady: StateFlow<Boolean> get() = MutableStateFlow(false)
+
+    /** A loaded adaptive banner view for [widthDp], or null. */
+    fun bannerView(context: android.content.Context, widthDp: Int): android.view.View? = null
+
     /** Store/CI testing only: ask UMP for the EEA consent form (honoured on test devices such as emulators). */
     var consentTestEea: Boolean
         get() = false

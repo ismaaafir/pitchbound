@@ -33,7 +33,20 @@ class AdMobGateway(
     context: Context,
     private val rewardedUnitId: String,
     private val interstitialUnitId: String,
+    private val bannerUnitId: String = "",
 ) : AdGateway {
+    override val bannerReady = MutableStateFlow(false)
+
+    override fun bannerView(context: Context, widthDp: Int): android.view.View? {
+        if (!sdkReady || bannerUnitId.isBlank() || lastAge == AgePrefs.Group.CHILD) return null
+        return runCatching {
+            com.google.android.gms.ads.AdView(context).apply {
+                adUnitId = bannerUnitId
+                setAdSize(com.google.android.gms.ads.AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp))
+                loadAd(request())
+            }
+        }.getOrNull()
+    }
     private val appContext = context.applicationContext
     private val consent: ConsentInformation = UserMessagingPlatform.getConsentInformation(appContext)
     private val initStarted = AtomicBoolean(false)
@@ -112,6 +125,7 @@ class AdMobGateway(
         if (!initStarted.compareAndSet(false, true)) return
         MobileAds.initialize(appContext) {
             sdkReady = true
+            bannerReady.value = bannerUnitId.isNotBlank()
             loadRewarded(); loadInterstitial()
         }
     }
