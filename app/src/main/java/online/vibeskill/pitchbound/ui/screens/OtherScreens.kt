@@ -144,9 +144,16 @@ fun CareerScreen(
         if (s.trophies.isEmpty()) item { Text(Tr.t("Win a league, a cup or an award and it goes here."), color = Pb.ChalkDim) }
         else item {
             PbCard(Modifier.testTag("trophy_list")) {
-                s.trophies.reversed().forEach { tr ->
-                    Text((if (tr.kind == "award") "🏅 " else "🏆 ") + "${tr.name} · ${tr.year}", color = if (tr.kind == "award") Pb.Chalk else Pb.Amber, modifier = Modifier.padding(vertical = 2.dp))
+                // titles one by one (newest first); awards grouped, so a long career's monthly awards stay readable
+                s.trophies.filter { it.kind != "award" }.reversed().forEach { tr ->
+                    Text("🏆 ${tr.name} · ${tr.year}", color = Pb.Amber, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 2.dp))
                 }
+                s.trophies.filter { it.kind == "award" }.groupBy { it.name }.entries
+                    .sortedWith(compareByDescending<Map.Entry<String, List<Trophy>>> { it.value.size }.thenByDescending { e -> e.value.maxOf { it.year } })
+                    .forEach { (name, list) ->
+                        val years = if (list.size == 1) "${list[0].year}" else "×${list.size} · ${list.minOf { it.year }}–${list.maxOf { it.year }}"
+                        Text("🏅 $name · $years", color = Pb.Chalk, modifier = Modifier.padding(vertical = 2.dp))
+                    }
             }
         }
         item { SectionLabel(Tr.t("Records")) }

@@ -15,10 +15,18 @@ Found while building and testing the new app. Status: FIXED (commit on `newapp/1
 | 9 | CI R8 | Release build failed on OkHttp optional TLS providers pulled in by mediation adapters | FIXED: `-dontwarn` rules |
 | 10 | club data | A Mexican town name read "Real de Plata" (banned word) | FIXED: "Valle de Plata" |
 | 13 | device test (phone 1080x2400) | Tapping a training row low on the screen opened nothing: the timing-drill dialog was an item of the lazy list and was never composed when off-screen (tablets passed) | FIXED: drill dialog moved outside the list |
+| 14 | full careers (tools/sim) | Defenders scored ~100 career goals with 5 assists: too many shooting moments for the position | FIXED: defender moments 7 tackle / 2 header / 1 long shot / 1 long pass (now ~75 goals, ~18 assists) |
+| 15 | full careers (tools/sim) | Trophy cabinet listed 40–60 single awards by retirement (every Player of the Month on its own line) | FIXED: titles listed one by one, awards grouped with count and years |
 | 11 | ads | UMP consent form not shown in tests | OPEN until the new AdMob app exists (Google test ids show no form) |
 | 12 | ads, RU | Unity waterfall for Russia has no real fill expected (Google paused ads in Russia in 2022; Unity stopped business there) | WONTFIX: game is fully playable without ads |
 
+## Full careers (engine, every position, 3 countries each) — `tools/sim/FullCareers.kt`
+12 careers from 17 to retirement (34) with save round-trip every season and invariant checks (coins, fitness,
+morale, contract years, offers at every season end, no stuck phases): **no crashes, no invariant failures**.
+Every career reached the top division, was captain, played cup and national-team games; 10 of 12 won a league or cup.
+Strikers score ~1.2 goals per appearance (arcade pace, by design for a moments game); midfielders ~0.45 + ~0.5 assists.
+
 ## Still to run (quality gate)
-- Full career per position (striker, winger, midfielder, defender) through the UI, bugs added here.
+- A first season per position through the real UI on a phone emulator (device test covers the striker).
 - Clipped/untranslated text pass on the store screenshot run for all 10 languages.
 - Stability gate repeated on the final commit.

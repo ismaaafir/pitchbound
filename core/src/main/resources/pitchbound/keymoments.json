@@ -182,7 +182,7 @@
    "miss": "Just wide. You hold your head.",
    "kind": "header",
    "weights": {
-    "DEFENDER": 3,
+    "DEFENDER": 2,
     "STRIKER": 3,
     "WINGER": 1
    }
@@ -274,7 +274,7 @@
    "miss": "He skips past you and scores.",
    "kind": "tackle",
    "weights": {
-    "DEFENDER": 6,
+    "DEFENDER": 7,
     "MIDFIELDER": 2
    }
   },
@@ -377,8 +377,7 @@
    "kind": "rebound",
    "weights": {
     "STRIKER": 3,
-    "WINGER": 1,
-    "DEFENDER": 1
+    "WINGER": 1
    },
    "text": "The keeper parries a shot. The ball spins loose in the six-yard box.",
    "options": [
@@ -470,7 +469,8 @@
    "kind": "pass",
    "weights": {
     "MIDFIELDER": 4,
-    "WINGER": 2
+    "WINGER": 2,
+    "DEFENDER": 1
    },
    "text": "Your striker starts a run behind the defence.",
    "options": [
