@@ -7,9 +7,8 @@ import java.io.File
 /**
  * Crash reporter that is live from the first line of app code (installed in Application.attachBaseContext,
  * before onCreate, before any provider of ours runs). It writes the stack trace to a private file and then
- * hands the crash on to the previous handler, so Android vitals and Crashlytics (when the Firebase config is
- * present) still receive it. On the next launch the saved crash is forwarded to Crashlytics as a non-fatal,
- * which covers crashes that happen before Crashlytics itself has started.
+ * hands the crash on to the previous handler, so Google Play's Android vitals still receives it. On the next
+ * launch the saved crash is written to the log once and the file removed.
  */
 object CrashLog {
     private const val DIR = "crashes"

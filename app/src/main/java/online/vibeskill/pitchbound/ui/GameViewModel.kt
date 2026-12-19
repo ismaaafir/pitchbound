@@ -37,7 +37,7 @@ data class UiState(
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     val engine = CareerEngine(GameData.loadDefault())
     private val repo = SaveRepository(app)
-    // Caps come from Remote Config when Firebase is present (defaults = tuning.json), so they can be tuned without an update.
+    // Caps come from config/remote.json (defaults = tuning.json), so they can be tuned without an update.
     private val policy = engine.data.tuning.let { t ->
         fun rc(key: String, fallback: Int) = online.vibeskill.pitchbound.diag.Remote.long(key)?.toInt()?.takeIf { it >= 0 } ?: fallback
         InterstitialPolicy(
