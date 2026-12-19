@@ -1,0 +1,119 @@
+// Store trailer (25 s, 1920x1080, 30 fps) as raw RGB frames on stdout for ffmpeg. Local tool, not in the app.
+// A goal lands inside the first 3 seconds (brief). Args: <dir with raw en-GB screens> <icon.png>
+import online.vibeskill.pitchbound.core.scene.*
+import java.awt.*
+import java.awt.geom.*
+import java.awt.image.BufferedImage
+import java.awt.image.DataBufferInt
+import java.io.BufferedOutputStream
+import java.io.File
+import javax.imageio.ImageIO
+
+fun main(args: Array<String>) {
+    val W = 1920; val H = 1080; val FPS = 30
+    val shots = File(args.getOrElse(0) { "/tmp/raw/en-GB" })
+    val icon = ImageIO.read(File(args.getOrElse(1) { "/tmp/icons/icon-blue.png" }))
+    val display = Font.createFont(Font.TRUETYPE_FONT, File("app/src/main/res/font/display_black.otf"))
+    val body = Font.createFont(Font.TRUETYPE_FONT, File("app/src/main/res/font/body_semibold.otf"))
+    val out = BufferedOutputStream(System.out, 1 shl 22)
+    val img = BufferedImage(W, H, BufferedImage.TYPE_INT_RGB)
+    val g = img.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+    val bytes = ByteArray(W * H * 3)
+    var frames = 0
+    fun emit() {
+        val px = (img.raster.dataBuffer as DataBufferInt).data
+        var j = 0
+        for (p in px) { bytes[j++] = (p shr 16).toByte(); bytes[j++] = (p shr 8).toByte(); bytes[j++] = p.toByte() }
+        out.write(bytes); frames++
+    }
+    val NIGHT = Color(0x0B, 0x14, 0x10); val AMBER = Color(0xF2, 0xD4, 0x3B)
+    fun bg() { g.color = NIGHT; g.fillRect(0, 0, W, H) }
+    fun text(s: String, x: Double, y: Double, size: Float, c: Color, font: Font = display, alpha: Double = 1.0, center: Boolean = false) {
+        g.font = font.deriveFont(size); g.color = Color(c.red, c.green, c.blue, (alpha.coerceIn(0.0, 1.0) * 255).toInt())
+        val w = g.fontMetrics.stringWidth(s)
+        g.drawString(s, (if (center) x - w / 2 else x).toFloat(), y.toFloat())
+    }
+    /** Caption block on the left: big line + small line, fading in. */
+    fun caption(big: String, small: String, i: Int) {
+        val a = (i / 8.0).coerceAtMost(1.0)
+        val lines = big.split("\n")
+        lines.forEachIndexed { k, l -> text(l, 110.0, 430.0 + k * 104, 92f, Color.WHITE, alpha = a) }
+        text(small, 112.0, 430.0 + lines.size * 104 + 20, 40f, AMBER, body, a)
+    }
+    val colors = SceneColors(0xFF1E4FD8.toInt(), 0xFFC62828.toInt())
+    val sceneH = H - 80; val sceneW = (sceneH * 0.78).toInt(); val sx = W - sceneW - 170; val sy = 40
+    fun sceneFrame(r: SceneRenderer, t: Double, zoom: Double, replay: Boolean) {
+        val clip = RoundRectangle2D.Double(sx.toDouble(), sy.toDouble(), sceneW.toDouble(), sceneH.toDouble(), 40.0, 40.0)
+        g.clip = clip; g.translate(sx, sy)
+        r.draw(J2D(g, sceneW.toDouble(), sceneH.toDouble()), t, zoom, 0.0, replay)
+        g.translate(-sx, -sy); g.clip = null
+    }
+    fun moment(id: String, opt: Int, ok: Boolean, input: ShotInput, seed: Long, seconds: Double, startBefore: Double, big: String, small: String, slow: Boolean = false, score: String? = null) {
+        val kind = MomentScene.kindOf(id)
+        val assist = id == "two_v_one" && opt == 1 || id == "through_ball"
+        val scene = MomentScene(id, kind, opt, assist, id == "last_ditch", ok, input, seed)
+        val r = SceneRenderer(scene, colors, labels)
+        val n = (seconds * FPS).toInt()
+        val from = (scene.tStrike - startBefore).coerceAtLeast(0.0)
+        val to = if (slow) minOf(1.0, scene.tArrive + 0.14) else 1.0
+        for (i in 0 until n) {
+            val u = i / (n - 1.0)
+            val t = from + (to - from) * u
+            bg(); caption(big, small, i)
+            score?.let { text(it, 112.0, 300.0, 44f, Color(255, 255, 255, 200), body) }
+            sceneFrame(r, t, 1.0 + 0.35 * easeInOut(seg(t, scene.tStrike - 0.05, scene.tArrive)), slow)
+            emit()
+        }
+    }
+    fun phone(file: String, seconds: Double, big: String, small: String) {
+        val f = File(shots, file); if (!f.exists()) return
+        val shot = ImageIO.read(f)
+        val ph = H - 120; val pw = shot.width * ph / shot.height; val px = W - pw - 260; val py = 60
+        val n = (seconds * FPS).toInt()
+        for (i in 0 until n) {
+            bg(); caption(big, small, i)
+            val lift = (1 - easeInOut((i / 10.0).coerceAtMost(1.0))) * 60
+            g.color = Color(18, 18, 22); g.fill(RoundRectangle2D.Double(px - 14.0, py - 14.0 + lift, pw + 28.0, ph + 28.0, 70.0, 70.0))
+            g.clip = RoundRectangle2D.Double(px.toDouble(), py + lift, pw.toDouble(), ph.toDouble(), 56.0, 56.0)
+            g.drawImage(shot, px, (py + lift).toInt(), pw, ph, null); g.clip = null
+            emit()
+        }
+    }
+    // 0–3 s: the goal first
+    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 3.0, 0.2, "Curl it in", "Free kick", score = "89' · Kingsport 0–0 Valemont")
+    // 3–6 s: the control
+    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.7, 0.3, "Drag to aim.\nHold for power.", "You take every shot")
+    // 6–13 s: more moment types
+    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.8, 0.25, "12 match\nmoments", "Headers")
+    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.8, 0.3, "12 match\nmoments", "Assists count")
+    moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.7, 0.3, "12 match\nmoments", "Last-ditch tackles")
+    moment("volley", 0, true, ShotInput(-0.7, 0.3, 0.6, 0.0), 51L, 1.7, 0.25, "12 match\nmoments", "Volleys")
+    // 13–16 s: slow-motion replay
+    moment("long_shot", 0, true, ShotInput(0.8, 0.85, 0.75, 0.0), 61L, 3.0, 0.12, "Every goal\nin slow motion", "Share it as a clip", slow = true)
+    // 16–22 s: the career
+    phone("04-offer.png", 1.5, "Sign your\nnext contract", "Wage, length, role, bonus")
+    phone("05-national.png", 1.5, "Play for\nyour country", "Groups, knockouts, penalties")
+    phone("06-trophies.png", 1.5, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
+    phone("07-league.png", 1.5, "12 countries,\n288 clubs", "Three divisions each")
+    // end card to 25 s
+    val left = 25 * FPS - frames
+    for (i in 0 until left) {
+        bg()
+        val a = (i / 10.0).coerceAtMost(1.0)
+        val s = 300
+        val ix = W / 2 - s / 2; val iy = 170
+        val comp = g.composite
+        g.composite = AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a.toFloat())
+        g.clip = RoundRectangle2D.Double(ix.toDouble(), iy.toDouble(), s.toDouble(), s.toDouble(), 66.0, 66.0)
+        g.drawImage(icon, ix, iy, s, s, null); g.clip = null
+        g.composite = comp
+        text("Football Career: Pitchbound", W / 2.0, 610.0, 84f, Color.WHITE, alpha = a, center = true)
+        text("Full career free. Plays offline.", W / 2.0, 700.0, 50f, AMBER, body, a, center = true)
+        emit()
+    }
+    out.flush()
+    System.err.println("frames=$frames seconds=${frames / FPS.toDouble()}")
+}
