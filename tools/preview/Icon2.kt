@@ -16,10 +16,13 @@ fun icon2(bg: Color, kit: Int, skin: Int, hair: Int, out: File, size: Int = 512)
     // speed lines behind
     g.color = Color(255, 255, 255, 40)
     for (i in 0 until 6) { val y = size * (0.62 + i * 0.05); g.fill(RoundRectangle2D.Double(size * (0.5 + i * 0.03), y, size * 0.5, size * 0.018, 10.0, 10.0)) }
+    // a bright ring behind the head so the face pops at 48 dp
+    g.color = Color(255, 255, 255, 235); g.fill(Ellipse2D.Double(size * 0.08, size * 0.08, size * 0.68, size * 0.68))
+    g.color = bg.darker(); g.fill(Ellipse2D.Double(size * 0.12, size * 0.12, size * 0.60, size * 0.60))
     // the face, big and a little to the left
-    val p = g.create(-(size * 0.12).toInt(), (size * 0.06).toInt(), (size * 1.0).toInt(), (size * 1.0).toInt()) as Graphics2D
+    val p = g.create(-(size * 0.08).toInt(), (size * 0.02).toInt(), (size * 1.0).toInt(), (size * 1.0).toInt()) as Graphics2D
     p.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-    SceneRenderer.drawPortrait(J2D(p, size * 1.0, size * 1.0), skin, hair, kit, -1, smile = false)
+    SceneRenderer.drawPortrait(J2D(p, size * 1.0, size * 1.0), skin, hair, kit, -1, smile = true)
     // the ball, coming at you
     val bx = size * 0.72; val by = size * 0.70; val br = size * 0.2
     g.color = Color(0, 0, 0, 70); g.fill(Ellipse2D.Double(bx - br + 8, by - br + 12, br * 2, br * 2))
@@ -35,7 +38,7 @@ fun icon2(bg: Color, kit: Int, skin: Int, hair: Int, out: File, size: Int = 512)
 
 fun main(args: Array<String>) {
     val dir = File(args.getOrElse(0) { "/tmp/icons2" }); dir.mkdirs()
-    icon2(Color(0x0D, 0x5C, 0xE8), 0xFFF2D43B.toInt(), 3, 2, File(dir, "a-blue.png"))
+    icon2(Color(0x0D, 0x5C, 0xE8), 0xFFF2D43B.toInt(), 3, 0, File(dir, "a-blue.png"))
     icon2(Color(0xF2, 0xB7, 0x05), 0xFF123CB8.toInt(), 1, 0, File(dir, "b-amber.png"))
     icon2(Color(0x0E, 0x9F, 0x4E), 0xFFF5F5F5.toInt(), 4, 3, File(dir, "c-green.png"))
     icon2(Color(0xD3, 0x2F, 0x2F), 0xFFF5F5F5.toInt(), 2, 5, File(dir, "d-red.png"))
