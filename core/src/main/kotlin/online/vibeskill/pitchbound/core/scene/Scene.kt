@@ -42,6 +42,8 @@ fun easeInOut(t: Double) = if (t < 0.5) 2 * t * t else 1 - (-2 * t + 2).let { it
 data class Actor(
     val id: String, val team: Team, val pos: V3, val anim: Anim, val phase: Double,
     val dir: Double = 0.0, val lean: Double = 0.0, val mirror: Boolean = false, val hero: Boolean = false,
+    /** Variant of the animation (celebrations: 0 arms up, 1 aeroplane, 2 knee slide, 3 fist pump). */
+    val style: Int = 0,
 )
 
 enum class Verdict { NONE, GOAL, SAVED, WIDE, OVER, WALL, BLOCKED, ASSIST, TACKLE_WON, THEY_SCORE, LOST_BALL, INTERCEPTED }
@@ -81,7 +83,13 @@ class Camera(val camY: Double, val camH: Double, private val f: Double, private 
 
     companion object {
         /** Frames the goal near the top (goalTop) and the ball spot near the bottom (ballAt). */
-        fun forBallDistance(ballY: Double, aspect: Double, barAt: Double = 0.2, ballAt: Double = 0.86, ballX: Double = 0.0): Camera {
+        fun forBallDistance(ballY: Double, aspect: Double, barAt0: Double = 0.2, ballAt0: Double = 0.86, ballX: Double = 0.0): Camera {
+            // taller than the card shape (a full phone screen): keep the same horizontal framing and centre the
+            // bar-to-ball band, so the extra height shows more crowd above and more grass below
+            val k = (aspect / 0.78).coerceAtMost(1.0)
+            val mid = (barAt0 + ballAt0) / 2 + (1 - k) * 0.04
+            val barAt = mid - (mid - barAt0) * k
+            val ballAt = mid + (ballAt0 - mid) * k
             val back = 7.5
             val camH = 5.0
             val camY = ballY + back
@@ -110,6 +118,8 @@ class MomentScene(
     seed: Long,
 ) {
     private val rnd = java.util.Random(seed)
+    /** Which celebration the hero does after a goal (seeded, so a replay matches). */
+    val celebStyle = ((seed ushr 7) % 4).toInt().let { if (it < 0) -it else it }
     private fun r() = rnd.nextDouble()
 
     /** Where the ball starts (the player is next to it). */
@@ -384,7 +394,7 @@ class MomentScene(
                 heroLean = if (heroAnim == Anim.STRIKE) -0.15 else 0.0
             }
         }
-        actors += Actor("hero", Team.US, heroPos, heroAnim, heroPhase, dir = heroDir, lean = heroLean, hero = true)
+        actors += Actor("hero", Team.US, heroPos, heroAnim, heroPhase, dir = heroDir, lean = if (heroAnim == Anim.CELEBRATE && celebStyle == 2) -0.25 else heroLean, hero = true, style = celebStyle)
         for ((_, f) in extras) actors += f(t)
 
         // the keeper
@@ -458,7 +468,7 @@ object Poses {
             Anim.DIVE -> dive(ph)
             Anim.TACKLE -> tackle(ph)
             Anim.FALL -> fall(ph)
-            Anim.CELEBRATE -> celebrate(ph)
+            Anim.CELEBRATE -> celebrate(ph, a.style)
         }
         // mirror and lean the whole body about the feet
         fun tr(p: Pair<Double, Double>) = rot(p.first * m, p.second, a.lean * m).let { it.first to it.second }
@@ -535,10 +545,28 @@ object Poses {
         return Pose(r(p.hip), r(p.neck), r(p.head), r(p.kneeL), r(p.footL), r(p.kneeR), r(p.footR), r(-0.35 to 1.4), r(-0.5 to 1.6), r(0.35 to 1.3), r(0.5 to 1.5))
     }
 
-    private fun celebrate(ph: Double): Pose {
+    private fun celebrate(ph: Double, style: Int): Pose {
         val p = run(ph * 3 % 1.0)
         val wave = sin(ph * 12) * 0.08
-        return Pose(p.hip, p.neck, p.head, p.kneeL, p.footL, p.kneeR, p.footR,
-            -0.3 to p.neck.second + 0.25, -0.38 + wave to p.neck.second + 0.6, 0.3 to p.neck.second + 0.25, 0.38 - wave to p.neck.second + 0.6)
+        return when (style) {
+            1 -> { // aeroplane: arms out wide, still running
+                val tilt = sin(ph * 6) * 0.06
+                Pose(p.hip, p.neck, p.head, p.kneeL, p.footL, p.kneeR, p.footR,
+                    -0.42 to p.neck.second - 0.02 + tilt, -0.82 to p.neck.second + 0.02 + tilt, 0.42 to p.neck.second - 0.02 - tilt, 0.82 to p.neck.second + 0.02 - tilt)
+            }
+            2 -> { // knee slide: kneeling, leaning back, arms up and out
+                val hy = 0.55
+                Pose(0.0 to hy, 0.0 to hy + 0.55, 0.0 to hy + 0.73, -0.18 to 0.12, -0.55 to 0.06, 0.18 to 0.12, 0.55 to 0.06,
+                    -0.32 to hy + 0.78, -0.48 + wave to hy + 1.15, 0.32 to hy + 0.78, 0.48 - wave to hy + 1.15)
+            }
+            3 -> { // fist pump: feet planted, one arm punching the air
+                val s = stand(0.0, 0.05)
+                val pump = abs(sin(ph * 10)) * 0.25
+                Pose(s.hip, s.neck, s.head, s.kneeL, s.footL, s.kneeR, s.footR,
+                    -0.22 to s.neck.second - 0.25, -0.12 to s.neck.second - 0.05, 0.25 to s.neck.second + 0.1 + pump * 0.5, 0.22 to s.neck.second + 0.4 + pump)
+            }
+            else -> Pose(p.hip, p.neck, p.head, p.kneeL, p.footL, p.kneeR, p.footR,
+                -0.3 to p.neck.second + 0.25, -0.38 + wave to p.neck.second + 0.6, 0.3 to p.neck.second + 0.25, 0.38 - wave to p.neck.second + 0.6)
+        }
     }
 }

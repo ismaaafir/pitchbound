@@ -35,7 +35,7 @@ fun NewCareerScreen(
     engine: CareerEngine,
     hasPrevious: Boolean,
     damagedSave: String?,
-    onCreate: (String, Position, String, Long) -> Unit,
+    onCreate: (String, Position, String, Long, online.vibeskill.pitchbound.core.model.Look) -> Unit,
     onCancel: (() -> Unit)?,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -46,6 +46,10 @@ fun NewCareerScreen(
     var country by rememberSaveable { mutableStateOf(defaultCountry(engine)) }
     val clubs = remember(seed, country) { engine.startingClubs(seed, countryId = country) }
     var club by rememberSaveable(country) { mutableStateOf(clubs.first()) }
+    var skin by rememberSaveable { mutableIntStateOf(((seed ushr 5) % 6).toInt().let { if (it < 0) -it else it }) }
+    var hair by rememberSaveable { mutableIntStateOf(((seed ushr 11) % 6).toInt().let { if (it < 0) -it else it }) }
+    val look = online.vibeskill.pitchbound.core.model.Look(skin, hair)
+    val kit = online.vibeskill.pitchbound.ui.scene.argbOf(engine.data.clubById[engine.quickStartClub(seed, country)]?.color, 0xFF1E4FD8.toInt())
     val rules = engine.rules
     val t = engine.data.tuning
 
@@ -54,8 +58,8 @@ fun NewCareerScreen(
     }, label = "step") { st ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (st == 0) {
-                HeroArt(height = 210.dp)
-                Column(Modifier.padding(horizontal = 20.dp).offset(y = (-40).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                online.vibeskill.pitchbound.ui.LookPicker(look, kit) { skin = it.skin; hair = it.hair }
+                Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel(Tr.t("Pitchbound · Football career"), color = Pb.Amber)
                     Text(if (hasPrevious) Tr.t("A new kid.\nA new dream.") else Tr.f("You're {0}.\nThe dream starts now.", t.startAge), style = MaterialTheme.typography.headlineLarge)
                     if (damagedSave != null) Tip(Tr.f("Your previous save could not be read ({0}). A copy was kept; starting fresh.", damagedSave))
@@ -78,7 +82,7 @@ fun NewCareerScreen(
                     }
                     Text(positionBlurb.getValue(position), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                     PrimaryButton(Tr.t("Start my career"), enabled = name.isNotBlank(), tag = "start_career") {
-                        onCreate(name.trim(), position, engine.quickStartClub(seed, country), seed)
+                        onCreate(name.trim(), position, engine.quickStartClub(seed, country), seed, look)
                     }
                     TextButton(onClick = { step = 1 }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("to_clubs")) {
                         Text(Tr.t("Or choose your first club"), color = Pb.ChalkDim)
@@ -103,7 +107,7 @@ fun NewCareerScreen(
                             leading = { ClubCrest(engine, id, 48.dp) },
                         ) { club = id }
                     }
-                    PrimaryButton(Tr.t("Sign the contract"), tag = "sign") { onCreate(name.trim(), position, club, seed) }
+                    PrimaryButton(Tr.t("Sign the contract"), tag = "sign") { onCreate(name.trim(), position, club, seed, look) }
                     TextButton(onClick = { step = 0 }, modifier = Modifier.fillMaxWidth()) { Text(Tr.t("Back"), fontWeight = FontWeight.Bold) }
                 }
             }

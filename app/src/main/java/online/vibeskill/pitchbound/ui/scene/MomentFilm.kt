@@ -58,7 +58,7 @@ private const val SLOW = 0.33
  * Follows the system animation scale (instant when animations are off).
  */
 @Composable
-fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Modifier = Modifier, showSkipHint: Boolean = true, shareable: Boolean = true) {
+fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Modifier = Modifier, showSkipHint: Boolean = true, shareable: Boolean = true, fullScreen: Boolean = false) {
     val scene = remember(shot) { shot.scene() }
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
     val t = remember(shot) { Animatable(0f) }
@@ -77,7 +77,11 @@ fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Mo
         Sfx.kick()
         t.animateTo(scene.tArrive.toFloat(), tween((PLAY_MS * (scene.tArrive - scene.tStrike)).toInt(), easing = LinearEasing))
         when (scene.verdict()) {
-            Verdict.GOAL, Verdict.ASSIST -> { Sfx.goal(); haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+            Verdict.GOAL, Verdict.ASSIST -> {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                kotlinx.coroutines.delay(90)                 // hit-stop: the net holds the ball for a beat
+                Sfx.goal()
+            }
             Verdict.TACKLE_WON -> Sfx.cheer()
             else -> Sfx.groan()
         }
@@ -96,18 +100,18 @@ fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Mo
         if (!good || !shareable) done()
     }
 
-    Box(modifier.fillMaxWidth().aspectRatio(SCENE_ASPECT).clip(RoundedCornerShape(20.dp)).testTag("moment_replay")
+    Box(sceneBox(modifier, fullScreen).testTag("moment_replay")
         .clickable(remember { MutableInteractionSource() }, indication = null) { done() }) {
         Canvas(Modifier.fillMaxSize()) {
             val tv = t.value.toDouble()
             // camera pushes in while the ball flies and shakes on a goal
             val push = seg(tv, scene.tStrike - 0.05, scene.tArrive)
             val zoom = 1.0 + (if (replay) 0.55 else 0.35) * easeInOut(push)
-            val shake = if (good && tv > scene.tArrive) (1 - seg(tv, scene.tArrive, scene.tArrive + 0.12)) else 0.0
+            val shake = if (good && tv > scene.tArrive) (1 - seg(tv, scene.tArrive, scene.tArrive + 0.2)) * 1.6 else 0.0
             renderer.draw(ComposeCanvas2D(this), tv, zoom, shake, replay)
         }
         if (finished && good && shareable) {
-            Row(Modifier.align(Alignment.BottomCenter).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.align(Alignment.BottomCenter).then(if (fullScreen) Modifier.navigationBarsPadding().padding(bottom = 24.dp) else Modifier.padding(12.dp)), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilmButton(if (sharing) Tr.t("Saving…") else Tr.t("Share clip"), "share_clip", Pb.Amber, Color(0xFF10200F)) {
                     if (sharing) return@FilmButton
                     sharing = true
@@ -135,12 +139,6 @@ private fun FilmButton(label: String, tag: String, bg: Color, fg: Color, onClick
 /** Club colour from a "#RRGGBB" string. */
 fun argbOf(hex: String?, fallback: Int): Int = runCatching { android.graphics.Color.parseColor(hex) }.getOrDefault(fallback)
 
-/** Kits for a match: if the two clubs' colours are too close, the opponent wears white. */
-fun matchColors(ourHex: String?, theirHex: String?): SceneColors {
-    val ours = argbOf(ourHex, 0xFFF2D43B.toInt())
-    var theirs = argbOf(theirHex, 0xFFC62828.toInt())
-    fun ch(c: Int, s: Int) = (c shr s) and 0xFF
-    val d = kotlin.math.abs(ch(ours, 16) - ch(theirs, 16)) + kotlin.math.abs(ch(ours, 8) - ch(theirs, 8)) + kotlin.math.abs(ch(ours, 0) - ch(theirs, 0))
-    if (d < 120) theirs = 0xFFF0F0F0.toInt()
-    return SceneColors(ours, theirs)
-}
+/** Kits for a match: readable on the grass and against each other; club patterns from the club id. */
+fun matchColors(ourHex: String?, theirHex: String?, patternSeed: Int = 0, heroBoots: Int = 0xFF111111.toInt(), heroSkin: Int = -1, heroHair: Int = -1): SceneColors =
+    SceneColors.forMatch(argbOf(ourHex, 0xFFF2D43B.toInt()), argbOf(theirHex, 0xFFC62828.toInt()), patternSeed, heroSkin, heroHair, heroBoots)

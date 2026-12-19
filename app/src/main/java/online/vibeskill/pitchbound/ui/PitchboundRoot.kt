@@ -133,6 +133,8 @@ private fun Game(
         },
         newCareer = vm::beginNewCareer,
     )
+    // a moment or its film owns the whole screen: no header, no tabs
+    if (momentFullScreen(s, cb)) { MomentScreen(vm.engine, s, cb); return }
     // Read here (outside key(rev)) so the counters animate between game updates.
     val coins = s.player.coins
     val overall = vm.engine.rules.overall(s.player)

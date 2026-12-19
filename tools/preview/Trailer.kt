@@ -43,7 +43,7 @@ fun main(args: Array<String>) {
         lines.forEachIndexed { k, l -> text(l, 110.0, 430.0 + k * 104, 92f, Color.WHITE, alpha = a) }
         text(small, 112.0, 430.0 + lines.size * 104 + 20, 40f, AMBER, body, a)
     }
-    val colors = SceneColors(0xFF1E4FD8.toInt(), 0xFFC62828.toInt())
+    val colors = SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77)
     val sceneH = H - 80; val sceneW = (sceneH * 0.78).toInt(); val sx = W - sceneW - 170; val sy = 40
     fun sceneFrame(r: SceneRenderer, t: Double, zoom: Double, replay: Boolean) {
         val clip = RoundRectangle2D.Double(sx.toDouble(), sy.toDouble(), sceneW.toDouble(), sceneH.toDouble(), 40.0, 40.0)

@@ -53,6 +53,8 @@ fun MomentAim(
     colors: SceneColors,
     seed: Long,
     modifier: Modifier = Modifier,
+    /** Edge to edge (the full-screen moment) instead of the card shape. */
+    fullScreen: Boolean = false,
     onShot: (ShotInput) -> Unit,
 ) {
     val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, assist, false, true, ShotInput.NONE, seed) }
@@ -81,7 +83,7 @@ fun MomentAim(
         while (true) withInfiniteAnimationFrameMillis { idle = ((it - start) % 4000) / 4000f }
     }
 
-    Box(modifier.fillMaxWidth().aspectRatio(SCENE_ASPECT).clip(RoundedCornerShape(20.dp)).testTag("moment_play")) {
+    Box(sceneBox(modifier, fullScreen).testTag("moment_play")) {
         Canvas(Modifier.fillMaxSize().pointerInput(scene) {
             awaitEachGesture {
                 val down = awaitFirstDown()
@@ -153,7 +155,8 @@ fun MomentAim(
             drawRoundRect(if (input.power in band) Pb.Amber else Pb.Loss, Offset(bxp, byp + bh * (1 - pv)), Size(bw, bh * pv), androidx.compose.ui.geometry.CornerRadius(bw / 2))
         }
         // live odds
-        Column(Modifier.align(Alignment.TopCenter).padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.TopCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 70.dp) else Modifier.padding(top = 10.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${(odds * 100).toInt()}%", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
                 color = if (odds >= baseOdds) Pb.Win else Pb.Loss, modifier = Modifier.testTag("live_odds"))
             Text(Tr.t("chance"), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
@@ -166,11 +169,15 @@ fun MomentAim(
                 else -> Tr.t("Touch where you want the ball. Hold for power.")
             },
             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.align(Alignment.BottomCenter).then(if (fullScreen) Modifier.navigationBarsPadding().padding(bottom = 96.dp) else Modifier.padding(12.dp)).clip(RoundedCornerShape(12.dp))
                 .background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
 }
+
+/** The card shape on lists, or the whole screen. */
+fun sceneBox(modifier: Modifier, fullScreen: Boolean): Modifier =
+    if (fullScreen) modifier.fillMaxSize() else modifier.fillMaxWidth().aspectRatio(SCENE_ASPECT).clip(RoundedCornerShape(20.dp))
 
 /** Power 0..1 from how long the finger has been down: fills in 1.1 s, then drains, then fills again. */
 fun powerAt(ms: Long): Double {
@@ -181,7 +188,7 @@ fun powerAt(ms: Long): Double {
 
 /** The moment frozen just before the strike, while the player picks a technique. */
 @Composable
-fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier) {
+fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier, fullScreen: Boolean = false) {
     val scene = remember(scenarioId, seed) { MomentScene(scenarioId, kind, 0, false, defensive, true, ShotInput.NONE, seed) }
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
     var idle by remember { mutableFloatStateOf(0f) }
@@ -189,7 +196,7 @@ fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: Sc
         val start = withInfiniteAnimationFrameMillis { it }
         while (true) withInfiniteAnimationFrameMillis { idle = ((it - start) % 3000) / 3000f }
     }
-    Canvas(modifier.fillMaxWidth().aspectRatio(SCENE_ASPECT).clip(RoundedCornerShape(20.dp)).testTag("moment_still")) {
+    Canvas(sceneBox(modifier, fullScreen).testTag("moment_still")) {
         // a short loop of the build-up
         val t = (scene.tStrike - 0.2).coerceAtLeast(0.02) + 0.12 * idle
         renderer.draw(ComposeCanvas2D(this), t)

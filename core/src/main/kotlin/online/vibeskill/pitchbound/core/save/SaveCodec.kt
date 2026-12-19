@@ -97,6 +97,7 @@ object SaveCodec {
         "progress" to Attr.entries.associate { it.name to p.trainingProgress[it.ordinal] },
         "morale" to p.morale, "fitness" to p.fitness, "reputation" to p.reputation, "interest" to p.interest,
         "coins" to p.coins, "clubId" to p.clubId, "wage" to p.wage, "facilities" to p.facilities.map { it.name }.sorted(),
+        "skin" to p.look.skin, "hair" to p.look.hair,
     )
 
     private fun season(se: Season) = linkedMapOf(
@@ -136,6 +137,7 @@ object SaveCodec {
             val pl = Player(pm.str("name"), Position.valueOf(pm.str("position")), pm.int("age"))
             val attrs = pm.obj("attrs"); val prog = pm.objOrNull("progress") ?: emptyMap()
             Attr.entries.forEach { pl[it] = attrs.int(it.name); pl.trainingProgress[it.ordinal] = prog.dblOr(it.name, 0.0) }
+            pl.look = Look(pm.intOr("skin", -1), pm.intOr("hair", -1))
             pl.morale = pm.int("morale"); pl.fitness = pm.int("fitness"); pl.reputation = pm.int("reputation"); pl.interest = pm.intOr("interest", 10)
             pl.coins = pm.long("coins"); pl.clubId = pm.str("clubId"); pl.wage = pm.int("wage")
             pl.facilities += pm.strList("facilities").map { Facility.valueOf(it) }

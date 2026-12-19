@@ -1,0 +1,161 @@
+package online.vibeskill.pitchbound.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import online.vibeskill.pitchbound.core.engine.CareerEngine
+import online.vibeskill.pitchbound.core.i18n.Tr
+import online.vibeskill.pitchbound.core.model.*
+import online.vibeskill.pitchbound.core.scene.ShotModel
+import online.vibeskill.pitchbound.ui.GameViewModel
+import online.vibeskill.pitchbound.ui.oddsColor
+import online.vibeskill.pitchbound.ui.pct
+import online.vibeskill.pitchbound.ui.scene.MomentAim
+import online.vibeskill.pitchbound.ui.scene.MomentFilm
+import online.vibeskill.pitchbound.ui.scene.MomentStill
+import online.vibeskill.pitchbound.ui.theme.Numbers
+import online.vibeskill.pitchbound.ui.theme.Pb
+
+/** True while the match is on a moment or its film: the whole screen belongs to the pitch. */
+fun momentFullScreen(s: GameState, cb: WeekCallbacks): Boolean {
+    if (s.phase == Phase.KEY_MOMENT) return true
+    val shot = cb.replay ?: return false
+    return s.phase == Phase.POST_MATCH && shot.key.startsWith(GameViewModel.matchKey(s) + ":")
+}
+
+/**
+ * A key moment, edge to edge: the pitch fills the phone, the score and minute sit on top, the situation in two
+ * lines under them (fading once you act), the choices along the bottom. Picking an attacking option turns the
+ * same picture into the aiming view; the film of the moment plays on the same picture too.
+ */
+@Composable
+fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
+    val r = s.lastReport ?: return
+    val colors = sceneColorsFor(engine, s, r.opponentId)
+    val shot = cb.replay?.takeIf { it.key.startsWith(GameViewModel.matchKey(s) + ":") }
+    Box(Modifier.fillMaxSize().background(Pb.Night)) {
+        if (shot != null) {
+            val idx = shot.key.substringAfterLast(':').toIntOrNull() ?: 0
+            val minute = r.moments.getOrNull(idx)?.minute ?: 0
+            MomentFilm(shot, colors, onDone = cb.replayShown, fullScreen = true)
+            TopBand(engine, s, r, minute, after = true)
+            return@Box
+        }
+        val km = r.keyMoment ?: return@Box
+        val sc = engine.data.keyMoments.byId.getValue(km.scenarioId)
+        val seed = (GameViewModel.matchKey(s) + ":" + r.moments.size).hashCode().toLong()
+        var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
+        val i = picked
+        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true)
+        else {
+            val o = km.options[i]
+            MomentAim(sc.id, sc.kind, i, o.assist, o.odds,
+                oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp)) },
+                colors = colors, seed = seed, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
+        }
+        TopBand(engine, s, r, km.minute, after = false)
+        // the situation, under the score; gone once an option is picked so the aim is clear
+        AnimatedVisibility(i == null, Modifier.align(Alignment.TopCenter).padding(top = 132.dp).statusBarsPadding(), enter = fadeIn(), exit = fadeOut()) {
+            Text(km.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 25.sp,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.5f))
+                    .padding(horizontal = 14.dp, vertical = 10.dp).testTag("moment_text"))
+        }
+        // choices along the bottom
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
+                .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            engine.retakeAvailable(s)?.let { tok ->
+                val odds = r.moments.lastOrNull()?.odds
+                if (odds != null) RewardButton(Tr.f("WATCH A VIDEO: RETAKE THE MISSED SHOT ({0})", pct(odds)), cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) }
+            }
+            if (i == null) {
+                Text(if (sc.defensive) Tr.t("Your odds come from your skills. Make your call.") else Tr.t("Your odds come from your skills. Pick your shot, then aim it."),
+                    color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    km.options.forEachIndexed { idx, o ->
+                        OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight()) {
+                            if (sc.defensive) cb.takeKeyMoment(idx, null) else picked = idx
+                        }
+                    }
+                }
+            } else {
+                val o = km.options[i]
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    SmallButton(Tr.t("Change shot"), "km_back", Modifier.weight(1f)) { picked = null }
+                    SmallButton(if (o.assist) Tr.f("Play it without timing ({0})", pct(o.odds)) else Tr.f("Shoot without aiming ({0})", pct(o.odds)), "km_shoot", Modifier.weight(1.6f)) {
+                        cb.takeKeyMoment(i, null)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Score, minute and moment count over the top of the pitch. */
+@Composable
+private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int, after: Boolean) {
+    val (f, a) = r.scoreBefore(if (after) minute + 1 else minute)
+    val us = engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId); val them = engine.comps.teamName(r.opponentId)
+    Column(
+        Modifier.align(Alignment.TopCenter).fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
+            .statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (r.home) us else them, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text(if (r.home) "$f – $a" else "$a – $f", color = Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 26.sp,
+                modifier = Modifier.padding(horizontal = 12.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.5f))
+                    .padding(horizontal = 10.dp, vertical = 2.dp).testTag("ticker"))
+            Text(if (r.home) them else us, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(4.dp))
+        val total = r.moments.size + r.queue.size + if (after) 0 else 1
+        Text("$minute'  ·  " + Tr.f("Your moment {0} of {1}", (r.moments.size + if (after) 0 else 1).coerceAtLeast(1), total.coerceAtLeast(1)),
+            color = Pb.Amber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun OptionCard(label: String, uses: String, odds: Double, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Pb.Turf.copy(alpha = 0.94f)).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp).testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(pct(odds), color = oddsColor(odds), fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 24.sp)
+        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+        Spacer(Modifier.weight(1f, fill = false))
+        Text(uses, color = Pb.ChalkDim, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 13.sp)
+    }
+}
+
+@Composable
+private fun SmallButton(label: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
+        modifier = modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 14.dp).testTag(tag))
+}

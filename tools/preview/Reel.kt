@@ -20,7 +20,7 @@ fun main(args: Array<String>) {
         out.write(bytes)
     }
     val c = J2D(g, W.toDouble(), H.toDouble())
-    val colors = SceneColors(0xFF1E4FD8.toInt(), 0xFFC62828.toInt())
+    val colors = SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77)
     data class M(val id: String, val opt: Int, val ok: Boolean, val input: ShotInput, val minute: Int, val score: String, val text: String, val slow: Boolean)
     val reel = listOf(
         M("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 12, "1–0", "One-on-one", true),

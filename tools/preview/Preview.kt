@@ -25,7 +25,7 @@ val labels = SceneLabels(mapOf(Verdict.GOAL to "GOAL!", Verdict.SAVED to "SAVED!
 fun render(scene: MomentScene, t: Double, w: Int, h: Int, zoom: Double = 1.0, replay: Boolean = false): BufferedImage {
     val img = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
     val g = img.createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-    SceneRenderer(scene, SceneColors(0xFF1E4FD8.toInt(), 0xFFC62828.toInt()), labels).draw(J2D(g, w.toDouble(), h.toDouble()), t, zoom, 0.0, replay)
+    SceneRenderer(scene, SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77), labels).draw(J2D(g, w.toDouble(), h.toDouble()), t, zoom, 0.0, replay)
     g.dispose(); return img
 }
 

@@ -64,7 +64,7 @@ private fun Glyph(text: String, highlight: Boolean = false) {
 
 /** Opt-in rewarded button: states the action and the exact reward; disabled (never blocking) when no ad is ready. */
 @Composable
-private fun RewardButton(label: String, ready: Boolean, tag: String, onClick: () -> Unit) {
+internal fun RewardButton(label: String, ready: Boolean, tag: String, onClick: () -> Unit) {
     // Offline or no fill: the offer is simply not shown (0.2.0), so offline play never shows a dead button.
     if (!ready) return
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag(tag),
@@ -468,6 +468,12 @@ private fun closeColors(a: androidx.compose.ui.graphics.Color, b: androidx.compo
 
 
 /** Kits: club colours, or for the national team a fixed home/away pair. */
-fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): online.vibeskill.pitchbound.core.scene.SceneColors =
-    if (opponentId.startsWith("nat:")) matchColors("#F2F2F2", "#1F3A93")
-    else matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[opponentId]?.color)
+fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): online.vibeskill.pitchbound.core.scene.SceneColors {
+    val boots = online.vibeskill.pitchbound.core.engine.Career.BOOTS.firstOrNull { it.id == s.bootsOn }?.color ?: 0xFF111111.toInt()
+    val look = s.player.look
+    return if (opponentId.startsWith("nat:")) matchColors(nationKit(s.nation), nationKit(opponentId.removePrefix("nat:")), (s.nation + opponentId).hashCode(), boots, look.skin, look.hair)
+    else matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[opponentId]?.color, (s.player.clubId + opponentId).hashCode(), boots, look.skin, look.hair)
+}
+
+/** A kit colour per nation (invented, from a fixed palette). */
+fun nationKit(id: String): String = listOf("#F2F2F2", "#1F3A93", "#C62828", "#F2C230", "#1B8A3A", "#FF7A1A", "#0D0D0D", "#6CB4EE", "#7B1FA2")[(id.hashCode() and 0x7fffffff) % 9]

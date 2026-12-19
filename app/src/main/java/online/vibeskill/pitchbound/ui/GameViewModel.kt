@@ -120,10 +120,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelNewCareer() { if (game != null) _ui.value = _ui.value.copy(creating = false) }
 
-    fun createCareer(name: String, position: Position, clubId: String, seed: Long) {
+    fun createCareer(name: String, position: Position, clubId: String, seed: Long, look: Look = Look()) {
         val old = game
         game = if (old != null) engine.newCareerAfterRetirement(old, name, position, clubId, seed, quickStart = true)
         else engine.newCareer(name, position, clubId, seed, quickStart = true)
+        game?.player?.look = look
         Analytics.log(Analytics.CAREER_START, "position" to position.name, "club" to clubId, "previous_careers" to (old?.hall?.size ?: 0))
         _ui.value = _ui.value.copy(damagedSave = null)
         publish()

@@ -19,8 +19,40 @@ interface Canvas2D {
     fun text(s: String, cx: Double, cy: Double, size: Double, argb: Int, bold: Boolean = true)
 }
 
-/** Colours for one moment. Kits come from the clubs' colours. */
-class SceneColors(val ours: Int, val theirs: Int, val keeper: Int = 0xFFF2D43B.toInt(), val oursShorts: Int = 0xFFF5F5F5.toInt(), val theirsShorts: Int = 0xFF222222.toInt())
+/**
+ * Colours for one moment. Kits come from the clubs' colours; [forMatch] makes sure kits stand out from the
+ * grass and from each other. Patterns: 0 plain, 1 vertical stripes, 2 hoops, 3 sash.
+ */
+class SceneColors(
+    val ours: Int, val theirs: Int, val keeper: Int = 0xFFF2D43B.toInt(),
+    val oursShorts: Int = 0xFFF5F5F5.toInt(), val theirsShorts: Int = 0xFF222222.toInt(),
+    val oursTrim: Int = 0xFFFFFFFF.toInt(), val theirsTrim: Int = 0xFFFFFFFF.toInt(),
+    val oursPattern: Int = 0, val theirsPattern: Int = 0,
+    /** The player's own look: skin 0..5, hair style 0..5 (-1 = from the seed), and his boots. */
+    val heroSkin: Int = -1, val heroHair: Int = -1, val heroBoots: Int = 0xFF111111.toInt(),
+) {
+    companion object {
+        private const val GRASS = 0xFF2E7D3F.toInt()
+        private fun ch(c: Int, sh: Int) = (c shr sh) and 0xFF
+        fun dist(a: Int, b: Int) = abs(ch(a, 16) - ch(b, 16)) + abs(ch(a, 8) - ch(b, 8)) + abs(ch(a, 0) - ch(b, 0))
+        fun luma(c: Int) = (ch(c, 16) * 299 + ch(c, 8) * 587 + ch(c, 0) * 114) / 1000
+        private fun shorts(kit: Int) = if (luma(kit) > 150) 0xFF1D2733.toInt() else 0xFFF5F5F5.toInt()
+        private fun trim(kit: Int) = if (luma(kit) > 170) 0xFF1D2733.toInt() else 0xFFFFFFFF.toInt()
+
+        /** Kits that read on the pitch: no green-on-grass, no look-alike teams, a keeper unlike both. */
+        fun forMatch(oursIn: Int, theirsIn: Int, patternSeed: Int = 0, heroSkin: Int = -1, heroHair: Int = -1, heroBoots: Int = 0xFF111111.toInt()): SceneColors {
+            var ours = oursIn; var theirs = theirsIn
+            if (dist(ours, GRASS) < 150) ours = 0xFFF2F2F2.toInt()
+            if (dist(theirs, GRASS) < 150) theirs = 0xFF1D2733.toInt()
+            if (dist(ours, theirs) < 160) theirs = if (luma(ours) > 140) 0xFF1D2733.toInt() else 0xFFF2F2F2.toInt()
+            val keeper = listOf(0xFFF2D43B.toInt(), 0xFFFF7A1A.toInt(), 0xFF8E44AD.toInt(), 0xFF00B3B3.toInt())
+                .maxByOrNull { minOf(dist(it, ours), dist(it, theirs), dist(it, GRASS)) }!!
+            val pa = (patternSeed ushr 3) % 5; val pb = (patternSeed ushr 9) % 5
+            return SceneColors(ours, theirs, keeper, shorts(ours), shorts(theirs), trim(ours), trim(theirs),
+                if (pa < 3) pa else 0, if (pb < 3) pb else 0, heroSkin, heroHair, heroBoots)
+        }
+    }
+}
 
 /** Text shown on the pitch, already translated by the app. */
 class SceneLabels(val verdicts: Map<Verdict, String>, val replay: String = "REPLAY")
@@ -49,19 +81,38 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         // --- stands and crowd
         c.fillRect(0.0, 0.0, w, h, 0xFF0E1A13.toInt())
         val (_, horizonY, _) = P(V3(0.0, -6.0, 0.0))
-        val standTop = horizonY - h * 0.22 * zoom
-        c.fillRect(0.0, standTop, w, horizonY - standTop + 2, 0xFF1B2A22.toInt())
+        // the stand rises to the top of the screen: tiers of fans, a roof edge and floodlights
+        val px = w / 400.0                                  // crowd sizes scale with the canvas
+        val rowH = 11.0 * zoom * px
+        c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF17251D.toInt())
         val rnd = java.util.Random(crowdSeed)
-        val rows = 7
-        for (row in 0 until rows) {
-            val y = standTop + (row + 0.6) * (horizonY - standTop) / rows
-            var x = -10.0
-            while (x < w + 10) {
-                val col = when (rnd.nextInt(5)) { 0, 1 -> colors.ours; 2 -> 0xFFDDDDDD.toInt(); 3 -> 0xFF4A5A50.toInt(); else -> colors.ours and 0x7FFFFFFF }
-                val bounce = if (f.verdict == Verdict.GOAL || f.verdict == Verdict.ASSIST) abs(sin(t * 40 + x * 0.3)) * 4 * f.verdictIn else 0.0
-                c.fillEllipse(x, y - bounce, 3.2 * zoom, 3.6 * zoom, col)
-                x += 7.5 * zoom + rnd.nextInt(3)
+        val cheering = f.verdict == Verdict.GOAL || f.verdict == Verdict.ASSIST
+        val gloom = f.verdict == Verdict.THEY_SCORE
+        var y = horizonY - rowH * 0.6
+        var row = 0
+        while (y > -rowH) {
+            if (row % 9 == 8) { c.fillRect(0.0, y - rowH * 0.5, w, rowH * 0.7, 0xFF0F1A14.toInt()) } // gangway
+            else {
+                val far = row / 30.0
+                var x = -10.0 + (row % 2) * 3.5 * px
+                while (x < w + 10) {
+                    val dim = 0.95 - far * 0.35
+                    val pick = rnd.nextInt(9); val away = pick == 6
+                    val col = shade(when (pick) { 0, 1, 2 -> colors.ours; 3 -> shade(colors.ours, 0.6); 4 -> 0xFF3A4A40.toInt(); 5 -> 0xFF2A332E.toInt(); 6 -> colors.theirs; 7 -> 0xFFE8D9C0.toInt(); else -> shade(colors.ours, 0.75) }, dim.coerceAtLeast(0.55))
+                    val bounce = (if (cheering && !away) abs(sin(t * 40 + x * 0.3 / px + row)) * 5
+                        else if (gloom && away) abs(sin(t * 40 + x * 0.3 / px)) * 4 else 0.0) * zoom * px * f.verdictIn
+                    val r = (3.3 - far).coerceAtLeast(1.6) * zoom * px
+                    c.fillEllipse(x, y - bounce, r, r * 1.12, col)
+                    if (cheering && rnd.nextInt(14) == 0) c.fillEllipse(x, y - bounce - r * 1.6, r * 0.45, r * 0.9, colors.ours) // arms up
+                    x += ((7.5 - far * 2).coerceAtLeast(4.5) + rnd.nextInt(3)) * zoom * px
+                }
             }
+            y -= rowH * (1 - (row / 60.0).coerceAtMost(0.4)); row++
+        }
+        // camera flashes after a goal
+        if (cheering) {
+            val fr = java.util.Random((t * 30).toLong() xor crowdSeed.toLong())
+            repeat(10) { c.fillEllipse(fr.nextDouble() * w, fr.nextDouble() * horizonY, 2.5 * zoom * px, 2.5 * zoom * px, 0xEEFFFFFF.toInt()) }
         }
         // ad boards (plain colours, no brands)
         c.fillRect(0.0, horizonY - 6 * zoom, w, 6 * zoom, 0xFF13241B.toInt())
@@ -70,7 +121,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val left = -26.0; val right = 26.0
         var y0 = -6.0
         var k = 0
-        while (y0 < scene.ballStart.y + 9) {
+        while (y0 < scene.ballStart.y + 40) {
             val y1 = y0 + 4.0
             val a = P(V3(left, y0)); val b = P(V3(right, y0)); val cc = P(V3(right, y1)); val d = P(V3(left, y1))
             c.fillPoly(doubleArrayOf(a.first, b.first, cc.first, d.first), doubleArrayOf(a.second, b.second, cc.second, d.second), 4,
@@ -82,7 +133,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         ln(V3(left, 0.0), V3(right, 0.0))                                   // goal line
         ln(V3(-20.16, 0.0), V3(-20.16, 16.5)); ln(V3(20.16, 0.0), V3(20.16, 16.5)); ln(V3(-20.16, 16.5), V3(20.16, 16.5)) // box
         ln(V3(-9.16, 0.0), V3(-9.16, 5.5)); ln(V3(9.16, 0.0), V3(9.16, 5.5)); ln(V3(-9.16, 5.5), V3(9.16, 5.5))          // six-yard box
-        val spot = P(V3(0.0, 11.0)); c.fillEllipse(spot.first, spot.second, 0.18 * spot.third, 0.09 * spot.third, line)
+        val spot = P(V3(0.0, 11.0)); c.fillEllipse(spot.first, spot.second, 0.08 * spot.third, 0.03 * spot.third, 0x99FFFFFF.toInt())
         var prev: Triple<Double, Double, Double>? = null
         for (i in 0..24) { // the D
             val a = PI * (0.2 + 0.6 * i / 24.0)
@@ -114,16 +165,29 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             }
         }
 
-        // --- verdict
+        // --- verdict: a word that pops in above the action (never over the player), confetti and a flash on goals
         if (f.verdict != Verdict.NONE) {
             val text = labels.verdicts[f.verdict] ?: f.verdict.name
             val good = f.verdict == Verdict.GOAL || f.verdict == Verdict.ASSIST || f.verdict == Verdict.TACKLE_WON
-            val s = easeOut(f.verdictIn)
-            val size = min(h * 0.11, w * 0.92 / (text.length * 0.66)) * (0.6 + 0.4 * s)
-            val bandH = size * 1.5
-            val cy = h * 0.6
-            c.fillRect(0.0, cy - bandH / 2, w * s, bandH, if (good) 0xD9F2D43B.toInt() else 0xD9B3261E.toInt())
-            c.text(text, w / 2, cy, size, if (good) 0xFF10200F.toInt() else 0xFFFFFFFF.toInt())
+            val big = f.verdict == Verdict.GOAL || f.verdict == Verdict.ASSIST
+            val k = f.verdictIn
+            if (big) {
+                // white flash at the moment it hits the net
+                val flash = (1 - seg(t, scene.tArrive, scene.tArrive + 0.06))
+                if (flash > 0) c.fillRect(0.0, 0.0, w, h, ((flash * 110).toInt() shl 24) or 0xFFFFFF)
+                confetti(c, t, w, h)
+            }
+            // overshoot pop: 0 -> 1.18 -> 1
+            val pop = if (k < 0.7) easeOut(k / 0.7) * 1.18 else 1.18 - 0.18 * seg(k, 0.7, 1.0)
+            val size = min(h * 0.10, w * 0.9 / (text.length * 0.62)) * pop
+            val cy = h * 0.30 + (1 - k) * h * 0.03
+            val fill = if (good) 0xFFFFD54A.toInt() else 0xFFFFFFFF.toInt()
+            val edge = if (good) 0xFF12210F.toInt() else 0xFFB3261E.toInt()
+            c.fillEllipse(w / 2, cy, size * text.length * 0.42, size * 0.85, if (good) 0x55000000 else 0x66B3261E)
+            val o = max(2.0, size * 0.06)
+            for ((dx, dy) in listOf(-o to 0.0, o to 0.0, 0.0 to -o, 0.0 to o, -o to -o, o to o, -o to o, o to -o)) c.text(text, w / 2 + dx, cy + dy, size, edge)
+            c.text(text, w / 2, cy + o * 0.9, size, 0x66000000)
+            c.text(text, w / 2, cy, size, fill)
         }
         if (replay) {
             c.fillRect(w * 0.04, h * 0.04, w * 0.27, h * 0.06, 0xCCB3261E.toInt())
@@ -142,7 +206,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         fun bulge(p: V3): V3 {
             val at = f.netAt ?: return p
             val d = (p - at.copy(y = p.y)).len()
-            val push = f.net * 0.9 * max(0.0, 1 - d / 1.8)
+            val push = f.net * 1.5 * max(0.0, 1 - d / 2.4)
             return p.copy(y = p.y - push)
         }
         // net: back panel, roof and sides as a mesh
@@ -174,40 +238,193 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         fun pt(j: Pair<Double, Double>) = (base.first + j.first * s) to (base.second - j.second * s)
         val kit = when (a.team) { Team.US -> colors.ours; Team.THEM -> colors.theirs; Team.KEEPER -> colors.keeper }
         val shorts = when (a.team) { Team.US -> colors.oursShorts; Team.THEM -> colors.theirsShorts; Team.KEEPER -> 0xFF222222.toInt() }
-        val skin = when ((a.id.hashCode() and 3)) { 0 -> 0xFFE0AC85.toInt(); 1 -> 0xFF8D5524.toInt(); 2 -> 0xFFC68642.toInt(); else -> 0xFFF1C27D.toInt() }
-        val hair = if (a.id.hashCode() and 4 == 0) 0xFF1E1A16.toInt() else 0xFF5A3A1E.toInt()
+        val trim = when (a.team) { Team.US -> colors.oursTrim; Team.THEM -> colors.theirsTrim; Team.KEEPER -> 0xFF222222.toInt() }
+        val pattern = when (a.team) { Team.US -> colors.oursPattern; Team.THEM -> colors.theirsPattern; Team.KEEPER -> 0 }
+        val hash = a.id.hashCode() xor crowdSeed.toInt()
+        val skinIdx = if (a.hero && colors.heroSkin >= 0) colors.heroSkin else (hash and 0x7fffffff) % SKINS.size
+        val skin = SKINS[skinIdx % SKINS.size]
+        val hairStyle = if (a.hero && colors.heroHair >= 0) colors.heroHair else ((hash ushr 4) and 0x7fffffff) % 6
+        val hair = HAIRS[((hash ushr 8) and 0x7fffffff) % HAIRS.size].let { if (skinIdx >= 4 && it == 0xFFD9B26A.toInt()) 0xFF1E1A16.toInt() else it }
+        val boots = if (a.hero) colors.heroBoots else 0xFF111111.toInt()
+        val detail = s > 34                           // faces, outlines and patterns only when big enough to see
+        val ol = if (detail) max(1.2, s * 0.022) else 0.0
+        val ink = 0xFF0B140F.toInt()
         val limb = 0.13 * s
-        // legs: socks in kit colour, boots dark
-        fun leg(knee: Pair<Double, Double>, foot: Pair<Double, Double>) {
-            val h = pt(pose.hip); val k = pt(knee); val ft = pt(foot)
-            c.line(h.first, h.second, k.first, k.second, limb * 1.15, shorts)
-            c.line(k.first, k.second, ft.first, ft.second, limb, kit)
-            c.fillEllipse(ft.first, ft.second, limb * 0.7, limb * 0.45, 0xFF111111.toInt())
+        // facing the camera: opponents, the keeper and anyone celebrating
+        val facing = a.team != Team.US || a.anim == Anim.CELEBRATE
+
+        fun seg2(x1: Double, y1: Double, x2: Double, y2: Double, wd: Double, col: Int) {
+            if (ol > 0) c.line(x1, y1, x2, y2, wd + ol * 2, ink)
+            c.line(x1, y1, x2, y2, wd, col)
         }
-        // the far leg and arm first
-        leg(pose.kneeL, pose.footL)
+        val tw = 0.22 * s; val bw = tw * 0.82
+        // legs: skin thighs under the shorts, socks from below the knee, boots
+        fun leg(knee: Pair<Double, Double>, foot: Pair<Double, Double>, near: Boolean, side: Double) {
+            val h0 = pt(pose.hip); val h = (h0.first + side * bw * 0.5) to h0.second
+            val k = pt(knee); val ft = pt(foot)
+            val sk = if (near) skin else shade(skin, 0.88)
+            seg2(h.first, h.second, k.first, k.second, limb * 1.1, sk)
+            val sx = k.first + (ft.first - k.first) * 0.12; val sy = k.second + (ft.second - k.second) * 0.12
+            seg2(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
+            if (ol > 0) c.fillEllipse(ft.first, ft.second, limb * 0.78 + ol, limb * 0.5 + ol, ink)
+            c.fillEllipse(ft.first, ft.second, limb * 0.78, limb * 0.5, boots)
+            // shorts leg over the top of the thigh
+            val mx = h.first + (k.first - h.first) * 0.45; val my = h.second + (k.second - h.second) * 0.45
+            seg2(h.first, h.second, mx, my, limb * 1.5, if (near) shorts else shade(shorts, 0.88))
+        }
+        fun arm(e: Pair<Double, Double>, hand: Pair<Double, Double>, near: Boolean, side: Double) {
+            val n0 = pt(pose.neck.first to pose.neck.second - 0.06)
+            val sh = (n0.first + side * tw * 0.78) to n0.second
+            val el = pt(e); val hd = pt(hand)
+            val sleeve = if (near) kit else shade(kit, 0.82)
+            val mx = sh.first + (el.first - sh.first) * 0.55; val my = sh.second + (el.second - sh.second) * 0.55
+            if (a.team == Team.KEEPER) {
+                seg2(sh.first, sh.second, el.first, el.second, limb * 0.95, sleeve)
+                seg2(el.first, el.second, hd.first, hd.second, limb * 0.85, sleeve)
+                if (ol > 0) c.fillEllipse(hd.first, hd.second, limb * 0.62 + ol, limb * 0.62 + ol, ink)
+                c.fillEllipse(hd.first, hd.second, limb * 0.62, limb * 0.62, 0xFF2F8F4F.toInt())
+            } else {
+                val sk = if (near) skin else shade(skin, 0.88)
+                seg2(sh.first, sh.second, el.first, el.second, limb * 0.78, sk)
+                seg2(el.first, el.second, hd.first, hd.second, limb * 0.7, sk)
+                seg2(sh.first, sh.second, mx, my, limb * 1.08, sleeve)
+            }
+        }
+        // far side first
+        leg(pose.kneeL, pose.footL, false, -1.0)
+        arm(pose.elbowL, pose.handL, false, -1.0)
+        // torso: outlined, shaded on one side, with the club pattern and a collar
         val n = pt(pose.neck); val hp = pt(pose.hip)
-        fun arm(e: Pair<Double, Double>, hand: Pair<Double, Double>, sleeve: Int) {
-            val sh = pt(pose.neck.first to pose.neck.second - 0.08); val el = pt(e); val hd = pt(hand)
-            c.line(sh.first, sh.second, el.first, el.second, limb * 0.95, sleeve)
-            c.line(el.first, el.second, hd.first, hd.second, limb * 0.8, if (a.team == Team.KEEPER) 0xFF2F8F4F.toInt() else skin)
+        val xs = doubleArrayOf(n.first - tw, n.first + tw, hp.first + bw, hp.first - bw)
+        val ys = doubleArrayOf(n.second, n.second, hp.second, hp.second)
+        if (ol > 0) c.fillPoly(doubleArrayOf(xs[0] - ol, xs[1] + ol, xs[2] + ol, xs[3] - ol), doubleArrayOf(ys[0] - ol, ys[1] - ol, ys[2] + ol, ys[3] + ol), 4, ink)
+        c.fillPoly(xs, ys, 4, kit)
+        fun at(u: Double, v: Double): Pair<Double, Double> { // u across 0..1, v down 0..1 inside the torso quad
+            val tx = xs[0] + (xs[1] - xs[0]) * u; val bx = xs[3] + (xs[2] - xs[3]) * u
+            return (tx + (bx - tx) * v) to (ys[0] + (ys[3] - ys[0]) * v)
         }
-        arm(pose.elbowL, pose.handL, kit)
-        // torso
-        val tw = 0.21 * s
-        c.fillPoly(doubleArrayOf(n.first - tw, n.first + tw, hp.first + tw * 0.8, hp.first - tw * 0.8), doubleArrayOf(n.second, n.second, hp.second, hp.second), 4, kit)
-        if (a.hero) { // number on the back
-            c.text("10", (n.first + hp.first) / 2, (n.second + hp.second) / 2, 0.22 * s, 0xEEFFFFFF.toInt())
+        fun quad(u0: Double, u1: Double, v0: Double, v1: Double, col: Int) {
+            val a1 = at(u0, v0); val b1 = at(u1, v0); val c1 = at(u1, v1); val d1 = at(u0, v1)
+            c.fillPoly(doubleArrayOf(a1.first, b1.first, c1.first, d1.first), doubleArrayOf(a1.second, b1.second, c1.second, d1.second), 4, col)
         }
-        leg(pose.kneeR, pose.footR)
-        arm(pose.elbowR, pose.handR, kit)
-        // head
-        val hd = pt(pose.head); val hr = 0.12 * s
+        if (detail) when (pattern) {
+            1 -> for (i in 0 until 3) quad(0.12 + i * 0.3, 0.27 + i * 0.3, 0.0, 1.0, trim and 0xCCFFFFFF.toInt())
+            2 -> for (i in 0 until 2) quad(0.0, 1.0, 0.25 + i * 0.4, 0.42 + i * 0.4, trim and 0xCCFFFFFF.toInt())
+        }
+        quad(0.68, 1.0, 0.0, 1.0, 0x33000000)                       // shade
+        quad(0.0, 0.16, 0.0, 1.0, 0x22FFFFFF)                       // light edge
+        if (detail) quad(0.34, 0.66, 0.0, 0.08, trim)                // collar
+        // shorts as a block over the hips
+        val sw = bw * 1.05
+        c.fillPoly(doubleArrayOf(hp.first - sw, hp.first + sw, hp.first + sw * 0.95, hp.first - sw * 0.95),
+            doubleArrayOf(hp.second - s * 0.02, hp.second - s * 0.02, hp.second + s * 0.12, hp.second + s * 0.12), 4, shorts)
+        if (a.hero && !facing) { // number on the back
+            val nx = (n.first + hp.first) / 2; val ny = (n.second + hp.second) / 2 + s * 0.02
+            if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0)) c.text("10", nx + dx * ol, ny + dy * ol, 0.24 * s, ink)
+            c.text("10", nx, ny, 0.24 * s, trim)
+        }
+        leg(pose.kneeR, pose.footR, true, 1.0)
+        arm(pose.elbowR, pose.handR, true, 1.0)
+        // rounded shoulders over the arm joints
+        for (sd in listOf(-1.0, 1.0)) c.fillEllipse(n.first + sd * tw * 0.8, n.second + s * 0.03, limb * 0.62, limb * 0.55, if (sd < 0) shade(kit, 0.9) else kit)
+        // head: outline, ears, face (when facing us) and hair
+        val hd = pt(pose.head); val hr = 0.125 * s
+        if (hairStyle == 3) { // the afro sits behind the head
+            if (ol > 0) c.fillEllipse(hd.first, hd.second - hr * 0.3, hr * 1.42 + ol, hr * 1.3 + ol, ink)
+            c.fillEllipse(hd.first, hd.second - hr * 0.3, hr * 1.42, hr * 1.3, hair)
+        }
+        if (ol > 0) c.fillEllipse(hd.first, hd.second, hr + ol, hr * 1.1 + ol, ink)
         c.fillEllipse(hd.first, hd.second, hr, hr * 1.1, skin)
-        c.fillEllipse(hd.first, hd.second - hr * 0.45, hr * 1.02, hr * 0.62, hair)
+        if (detail) {
+            c.fillEllipse(hd.first - hr * 0.98, hd.second + hr * 0.05, hr * 0.2, hr * 0.28, shade(skin, 0.85))
+            c.fillEllipse(hd.first + hr * 0.98, hd.second + hr * 0.05, hr * 0.2, hr * 0.28, shade(skin, 0.85))
+        }
+        drawHair(c, hd.first, hd.second, hr, hairStyle, hair, facing)
+        if (facing && detail) {
+            val eyeY = hd.second + hr * 0.05
+            c.fillEllipse(hd.first - hr * 0.36, eyeY, hr * 0.12, hr * 0.15, ink)
+            c.fillEllipse(hd.first + hr * 0.36, eyeY, hr * 0.12, hr * 0.15, ink)
+            c.line(hd.first - hr * 0.55, eyeY - hr * 0.28, hd.first - hr * 0.18, eyeY - hr * 0.32, hr * 0.1, shade(hair, 0.9))
+            c.line(hd.first + hr * 0.18, eyeY - hr * 0.32, hd.first + hr * 0.55, eyeY - hr * 0.28, hr * 0.1, shade(hair, 0.9))
+            if (a.anim == Anim.CELEBRATE) c.fillEllipse(hd.first, hd.second + hr * 0.55, hr * 0.26, hr * 0.22, 0xFF5A1A1A.toInt()) // shouting
+            else c.line(hd.first - hr * 0.22, hd.second + hr * 0.55, hd.first + hr * 0.22, hd.second + hr * 0.55, hr * 0.08, shade(skin, 0.6))
+            if ((hash ushr 12) % 4 == 0) c.fillEllipse(hd.first, hd.second + hr * 0.75, hr * 0.62, hr * 0.32, (hair and 0x00FFFFFF) or 0x99000000.toInt()) // beard
+        }
         if (a.hero) { // a small marker over the player so he is easy to find
             val my = hd.second - hr * 3.2
             c.fillPoly(doubleArrayOf(hd.first - hr * 0.7, hd.first + hr * 0.7, hd.first), doubleArrayOf(my, my, my + hr * 0.9), 3, 0xFFF2D43B.toInt())
+        }
+    }
+
+    private fun confetti(c: Canvas2D, t: Double, w: Double, h: Double) {
+        val u = seg(t, scene.tArrive, 1.0)
+        if (u <= 0) return
+        val rnd = java.util.Random(crowdSeed.toLong() * 31)
+        val cols = intArrayOf(colors.ours, colors.oursTrim, 0xFFFFD54A.toInt(), 0xFFFFFFFF.toInt())
+        repeat(70) { i ->
+            val x0 = rnd.nextDouble() * w; val sp = 0.5 + rnd.nextDouble()
+            val y = -h * 0.1 + (u * sp * 1.3 + rnd.nextDouble() * 0.2) * h
+            if (y > h) return@repeat
+            val sway = sin(u * 12 * sp + i) * w * 0.03
+            val sz = (4 + rnd.nextInt(5)) * (w / 400)
+            val flip = abs(cos(u * 20 * sp + i))
+            c.fillRect(x0 + sway, y, sz, sz * (0.3 + 0.7 * flip), cols[i % cols.size])
+        }
+    }
+
+    companion object {
+        val SKIN_COUNT get() = SKINS.size
+        const val HAIR_COUNT = 6
+
+        /** Head and shoulders facing us: the player's look on the new-career screen, the player card and the icon. */
+        fun drawPortrait(c: Canvas2D, skinIdx: Int, hairStyle: Int, kit: Int, trim: Int, hairCol: Int = 0xFF1E1A16.toInt(), smile: Boolean = true) {
+            val w = c.width; val h = c.height
+            val ink = 0xFF0B140F.toInt()
+            val skin = SKINS[((skinIdx % SKINS.size) + SKINS.size) % SKINS.size]
+            val ol = w * 0.02
+            // shoulders and shirt
+            val sy = h * 0.78
+            c.fillEllipse(w / 2, h * 1.02, w * 0.46 + ol, h * 0.3 + ol, ink)
+            c.fillEllipse(w / 2, h * 1.02, w * 0.46, h * 0.3, kit)
+            c.fillPoly(doubleArrayOf(w * 0.42, w * 0.58, w * 0.5), doubleArrayOf(sy - h * 0.01, sy - h * 0.01, sy + h * 0.09), 3, trim)
+            // neck
+            c.line(w / 2, h * 0.6, w / 2, sy, w * 0.16 + ol * 2, ink); c.line(w / 2, h * 0.6, w / 2, sy, w * 0.16, shade(skin, 0.9))
+            val r = w * 0.25; val cx = w / 2; val cy = h * 0.46
+            if (hairStyle == 3) { c.fillEllipse(cx, cy - r * 0.3, r * 1.42 + ol, r * 1.3 + ol, ink); c.fillEllipse(cx, cy - r * 0.3, r * 1.42, r * 1.3, hairCol) }
+            c.fillEllipse(cx - r * 0.98, cy + r * 0.05, r * 0.22 + ol, r * 0.3 + ol, ink); c.fillEllipse(cx + r * 0.98, cy + r * 0.05, r * 0.22 + ol, r * 0.3 + ol, ink)
+            c.fillEllipse(cx - r * 0.98, cy + r * 0.05, r * 0.22, r * 0.3, shade(skin, 0.85)); c.fillEllipse(cx + r * 0.98, cy + r * 0.05, r * 0.22, r * 0.3, shade(skin, 0.85))
+            c.fillEllipse(cx, cy, r + ol, r * 1.1 + ol, ink)
+            c.fillEllipse(cx, cy, r, r * 1.1, skin)
+            drawHair(c, cx, cy, r, hairStyle, hairCol, true)
+            val eyeY = cy + r * 0.05
+            c.fillEllipse(cx - r * 0.36, eyeY, r * 0.1, r * 0.13, ink); c.fillEllipse(cx + r * 0.36, eyeY, r * 0.1, r * 0.13, ink)
+            c.line(cx - r * 0.55, eyeY - r * 0.28, cx - r * 0.18, eyeY - r * 0.32, r * 0.09, shade(hairCol, 0.9))
+            c.line(cx + r * 0.18, eyeY - r * 0.32, cx + r * 0.55, eyeY - r * 0.28, r * 0.09, shade(hairCol, 0.9))
+            c.fillEllipse(cx, cy + r * 0.3, r * 0.09, r * 0.06, shade(skin, 0.7))
+            if (smile) { c.line(cx - r * 0.26, cy + r * 0.55, cx, cy + r * 0.64, r * 0.08, shade(skin, 0.55)); c.line(cx, cy + r * 0.64, cx + r * 0.26, cy + r * 0.55, r * 0.08, shade(skin, 0.55)) }
+            else c.line(cx - r * 0.22, cy + r * 0.58, cx + r * 0.22, cy + r * 0.58, r * 0.08, shade(skin, 0.55))
+        }
+
+        /** Six hair styles: crop, buzz, curls, afro, swept top, man bun. Back of the head when facing away. */
+        fun drawHair(c: Canvas2D, x: Double, y0: Double, r: Double, style: Int, col: Int, facing: Boolean) {
+            val back = !facing
+            val y = if (facing) y0 - r * 0.2 else y0            // a face needs its forehead and brows clear
+            when (style) {
+                0 -> c.fillEllipse(x, y - r * 0.45, r * 1.04, r * (if (back) 0.85 else 0.55), col)
+                1 -> c.fillEllipse(x, y - r * 0.55, r * 0.98, r * (if (back) 0.7 else 0.42), (col and 0x00FFFFFF) or 0xCC000000.toInt())
+                2 -> for (i in -2..2) for (j in 0..1) c.fillEllipse(x + i * r * 0.38, y - r * (0.75 - j * 0.28) + abs(i) * r * 0.1, r * 0.32, r * 0.32, col)
+                3 -> c.fillEllipse(x, y - r * 0.55, r * 1.05, r * (if (back) 0.95 else 0.5), col)
+                4 -> { c.fillEllipse(x, y - r * 0.45, r * 1.04, r * 0.55, col); c.fillPoly(doubleArrayOf(x - r * 0.6, x + r * 0.9, x + r * 0.2), doubleArrayOf(y - r * 0.8, y - r * 1.25, y - r * 0.55), 3, col) }
+                else -> { c.fillEllipse(x, y - r * 0.45, r * 1.04, r * (if (back) 0.85 else 0.55), col); c.fillEllipse(x, y - r * 1.12, r * 0.38, r * 0.34, col) }
+            }
+        }
+
+
+        private val SKINS = intArrayOf(0xFFF3D2B3.toInt(), 0xFFE0AC85.toInt(), 0xFFC68642.toInt(), 0xFFA86B3C.toInt(), 0xFF8D5524.toInt(), 0xFF5C3A1E.toInt())
+        private val HAIRS = intArrayOf(0xFF1E1A16.toInt(), 0xFF3B2A1E.toInt(), 0xFF5A3A1E.toInt(), 0xFFD9B26A.toInt(), 0xFF1E1A16.toInt(), 0xFF7A3B1E.toInt())
+        fun shade(c: Int, k: Double): Int {
+            val r = (((c shr 16) and 0xFF) * k).toInt().coerceIn(0, 255); val g = (((c shr 8) and 0xFF) * k).toInt().coerceIn(0, 255); val b = ((c and 0xFF) * k).toInt().coerceIn(0, 255)
+            return (c and 0xFF000000.toInt()) or (r shl 16) or (g shl 8) or b
         }
     }
 }

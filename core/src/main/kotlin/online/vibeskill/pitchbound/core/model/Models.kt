@@ -52,10 +52,14 @@ class Player(
     var clubId: String = "",
     var wage: Int = 0,
     val facilities: MutableSet<Facility> = mutableSetOf(),
+    /** How the player looks on the pitch (skin 0..5, hair style 0..5); -1 = not chosen yet. */
+    var look: Look = Look(),
 ) {
     operator fun get(a: Attr) = attrs[a.ordinal]
     operator fun set(a: Attr, v: Int) { attrs[a.ordinal] = v }
 }
+
+data class Look(val skin: Int = -1, val hair: Int = -1)
 
 class Fixture(
     val week: Int,
