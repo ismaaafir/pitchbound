@@ -1,247 +1,561 @@
 {
-  "note": "One decisive chance per match. Odds = clamp(base + (avg(attrs) - keeper) * slope, min, max); keeper rating comes from the opponent's strength.",
-  "base": 0.42,
-  "slope": 0.012,
-  "min": 0.06,
-  "max": 0.88,
-  "scenarios": [
+ "note": "Match moments (3 a quick match, 5 a full match). Odds = clamp(base + bias + (avg(attrs) - opponent) * slope, min, max), then the shot input (aim, power, curve) moves it by up to 15 points. The odds shown are the true chance: outcomes are drawn with exactly that probability.",
+ "base": 0.42,
+ "slope": 0.012,
+ "min": 0.06,
+ "max": 0.88,
+ "scenarios": [
+  {
+   "id": "one_on_one",
+   "positions": [
+    "STRIKER",
+    "WINGER"
+   ],
+   "text": "Through on goal against {opponent}. The keeper rushes out.",
+   "options": [
     {
-      "id": "one_on_one",
-      "positions": [
-        "STRIKER",
-        "WINGER"
-      ],
-      "text": "Through on goal against {opponent}. The keeper rushes out.",
-      "options": [
-        {
-          "id": "power",
-          "label": "Smash it",
-          "attrs": [
-            "SHOOTING",
-            "PHYSICAL"
-          ],
-          "bias": 0.0
-        },
-        {
-          "id": "place",
-          "label": "Pass it into the corner",
-          "attrs": [
-            "SHOOTING",
-            "PASSING"
-          ],
-          "bias": 0.02
-        },
-        {
-          "id": "round",
-          "label": "Round the keeper",
-          "attrs": [
-            "DRIBBLING",
-            "PACE"
-          ],
-          "bias": -0.03
-        }
-      ],
-      "goal": "It's in! {name} scores against {opponent}.",
-      "miss": "The keeper gets a hand to it. So close."
+     "id": "power",
+     "label": "Smash it",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": 0.0
     },
     {
-      "id": "edge_of_box",
-      "positions": [
-        "WINGER",
-        "MIDFIELDER",
-        "STRIKER"
-      ],
-      "text": "The ball drops to you on the edge of the box. Defenders are closing.",
-      "options": [
-        {
-          "id": "curl",
-          "label": "Curl it far post",
-          "attrs": [
-            "SHOOTING",
-            "PASSING"
-          ],
-          "bias": -0.04
-        },
-        {
-          "id": "drive",
-          "label": "Drive it low",
-          "attrs": [
-            "SHOOTING",
-            "PHYSICAL"
-          ],
-          "bias": -0.06
-        },
-        {
-          "id": "skip",
-          "label": "Beat one more man",
-          "attrs": [
-            "DRIBBLING",
-            "PACE"
-          ],
-          "bias": -0.08
-        }
-      ],
-      "goal": "What a strike! The keeper never moved.",
-      "miss": "Over the bar. The crowd groans."
+     "id": "place",
+     "label": "Pass it into the corner",
+     "attrs": [
+      "SHOOTING",
+      "PASSING"
+     ],
+     "bias": 0.02
     },
     {
-      "id": "free_kick",
-      "positions": [
-        "MIDFIELDER",
-        "WINGER",
-        "STRIKER"
-      ],
-      "text": "Free kick, twenty-five metres out. The captain hands you the ball.",
-      "options": [
-        {
-          "id": "whip",
-          "label": "Whip it over the wall",
-          "attrs": [
-            "PASSING",
-            "SHOOTING"
-          ],
-          "bias": -0.08
-        },
-        {
-          "id": "blast",
-          "label": "Blast it",
-          "attrs": [
-            "SHOOTING",
-            "PHYSICAL"
-          ],
-          "bias": -0.12
-        },
-        {
-          "id": "low",
-          "label": "Under the wall",
-          "attrs": [
-            "SHOOTING",
-            "DRIBBLING"
-          ],
-          "bias": -0.1
-        }
-      ],
-      "goal": "Top corner! A free kick to remember.",
-      "miss": "Off the wall and away."
-    },
-    {
-      "id": "corner_header",
-      "positions": [
-        "DEFENDER",
-        "STRIKER"
-      ],
-      "text": "Corner kick. You lose your marker at the back post.",
-      "options": [
-        {
-          "id": "attack",
-          "label": "Attack the ball",
-          "attrs": [
-            "PHYSICAL",
-            "SHOOTING"
-          ],
-          "bias": -0.05
-        },
-        {
-          "id": "glance",
-          "label": "Glance it on",
-          "attrs": [
-            "PASSING",
-            "SHOOTING"
-          ],
-          "bias": -0.07
-        },
-        {
-          "id": "time",
-          "label": "Time the jump",
-          "attrs": [
-            "PACE",
-            "PHYSICAL"
-          ],
-          "bias": -0.06
-        }
-      ],
-      "goal": "Header! Into the net off the post.",
-      "miss": "Just wide. You hold your head."
-    },
-    {
-      "id": "penalty",
-      "positions": [
-        "STRIKER",
-        "MIDFIELDER",
-        "WINGER"
-      ],
-      "text": "Penalty! You pick up the ball. Their keeper bounces on the line.",
-      "options": [
-        {
-          "id": "low_left",
-          "label": "Low into the left corner",
-          "attrs": [
-            "SHOOTING",
-            "PASSING"
-          ],
-          "bias": 0.22
-        },
-        {
-          "id": "middle",
-          "label": "Hard down the middle",
-          "attrs": [
-            "SHOOTING",
-            "PHYSICAL"
-          ],
-          "bias": 0.16
-        },
-        {
-          "id": "top_right",
-          "label": "Top right corner",
-          "attrs": [
-            "SHOOTING",
-            "DRIBBLING"
-          ],
-          "bias": 0.12
-        }
-      ],
-      "goal": "Cool as you like. Penalty scored!",
-      "miss": "The keeper guesses right and saves it."
-    },
-    {
-      "id": "last_ditch",
-      "positions": [
-        "DEFENDER",
-        "MIDFIELDER"
-      ],
-      "text": "Last minute. Their striker breaks clear. Only you can stop this.",
-      "defensive": true,
-      "options": [
-        {
-          "id": "slide",
-          "label": "Slide tackle",
-          "attrs": [
-            "DEFENDING",
-            "PACE"
-          ],
-          "bias": 0.05
-        },
-        {
-          "id": "jockey",
-          "label": "Stay on your feet",
-          "attrs": [
-            "DEFENDING",
-            "PHYSICAL"
-          ],
-          "bias": 0.08
-        },
-        {
-          "id": "intercept",
-          "label": "Read the pass",
-          "attrs": [
-            "DEFENDING",
-            "PASSING"
-          ],
-          "bias": 0.03
-        }
-      ],
-      "goal": "Clean tackle! You save the game.",
-      "miss": "He skips past you and scores."
+     "id": "round",
+     "label": "Round the keeper",
+     "attrs": [
+      "DRIBBLING",
+      "PACE"
+     ],
+     "bias": -0.03
     }
-  ]
+   ],
+   "goal": "It's in! {name} scores against {opponent}.",
+   "miss": "The keeper gets a hand to it. So close.",
+   "kind": "shot",
+   "weights": {
+    "STRIKER": 4,
+    "WINGER": 2
+   }
+  },
+  {
+   "id": "edge_of_box",
+   "positions": [
+    "WINGER",
+    "MIDFIELDER",
+    "STRIKER"
+   ],
+   "text": "The ball drops to you on the edge of the box. Defenders are closing.",
+   "options": [
+    {
+     "id": "curl",
+     "label": "Curl it far post",
+     "attrs": [
+      "SHOOTING",
+      "PASSING"
+     ],
+     "bias": -0.04
+    },
+    {
+     "id": "drive",
+     "label": "Drive it low",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": -0.06
+    },
+    {
+     "id": "skip",
+     "label": "Beat one more man",
+     "attrs": [
+      "DRIBBLING",
+      "PACE"
+     ],
+     "bias": -0.08
+    }
+   ],
+   "goal": "What a strike! The keeper never moved.",
+   "miss": "Over the bar. The crowd groans.",
+   "kind": "shot",
+   "weights": {
+    "WINGER": 3,
+    "MIDFIELDER": 3,
+    "STRIKER": 2
+   }
+  },
+  {
+   "id": "free_kick",
+   "positions": [
+    "MIDFIELDER",
+    "WINGER",
+    "STRIKER"
+   ],
+   "text": "Free kick, twenty-five metres out. The captain hands you the ball.",
+   "options": [
+    {
+     "id": "whip",
+     "label": "Whip it over the wall",
+     "attrs": [
+      "PASSING",
+      "SHOOTING"
+     ],
+     "bias": -0.08
+    },
+    {
+     "id": "blast",
+     "label": "Blast it",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": -0.12
+    },
+    {
+     "id": "low",
+     "label": "Under the wall",
+     "attrs": [
+      "SHOOTING",
+      "DRIBBLING"
+     ],
+     "bias": -0.1
+    }
+   ],
+   "goal": "Top corner! A free kick to remember.",
+   "miss": "Off the wall and away.",
+   "kind": "free_kick",
+   "weights": {
+    "MIDFIELDER": 2,
+    "WINGER": 1,
+    "STRIKER": 1
+   }
+  },
+  {
+   "id": "corner_header",
+   "positions": [
+    "DEFENDER",
+    "STRIKER",
+    "WINGER"
+   ],
+   "text": "A cross comes in from the wing. You lose your marker at the back post.",
+   "options": [
+    {
+     "id": "attack",
+     "label": "Attack the ball",
+     "attrs": [
+      "PHYSICAL",
+      "SHOOTING"
+     ],
+     "bias": -0.05
+    },
+    {
+     "id": "glance",
+     "label": "Glance it on",
+     "attrs": [
+      "PASSING",
+      "SHOOTING"
+     ],
+     "bias": -0.07
+    },
+    {
+     "id": "time",
+     "label": "Time the jump",
+     "attrs": [
+      "PACE",
+      "PHYSICAL"
+     ],
+     "bias": -0.06
+    }
+   ],
+   "goal": "Header! Into the net off the post.",
+   "miss": "Just wide. You hold your head.",
+   "kind": "header",
+   "weights": {
+    "DEFENDER": 3,
+    "STRIKER": 3,
+    "WINGER": 1
+   }
+  },
+  {
+   "id": "penalty",
+   "positions": [
+    "STRIKER",
+    "MIDFIELDER",
+    "WINGER"
+   ],
+   "text": "Penalty! You pick up the ball. Their keeper bounces on the line.",
+   "options": [
+    {
+     "id": "low_left",
+     "label": "Low into the left corner",
+     "attrs": [
+      "SHOOTING",
+      "PASSING"
+     ],
+     "bias": 0.22
+    },
+    {
+     "id": "middle",
+     "label": "Hard down the middle",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": 0.16
+    },
+    {
+     "id": "top_right",
+     "label": "Top right corner",
+     "attrs": [
+      "SHOOTING",
+      "DRIBBLING"
+     ],
+     "bias": 0.12
+    }
+   ],
+   "goal": "Cool as you like. Penalty scored!",
+   "miss": "The keeper guesses right and saves it.",
+   "kind": "penalty",
+   "weights": {
+    "STRIKER": 1,
+    "MIDFIELDER": 1,
+    "WINGER": 1
+   }
+  },
+  {
+   "id": "last_ditch",
+   "positions": [
+    "DEFENDER",
+    "MIDFIELDER"
+   ],
+   "text": "Last minute. Their striker breaks clear. Only you can stop this.",
+   "defensive": true,
+   "options": [
+    {
+     "id": "slide",
+     "label": "Slide tackle",
+     "attrs": [
+      "DEFENDING",
+      "PACE"
+     ],
+     "bias": 0.05
+    },
+    {
+     "id": "jockey",
+     "label": "Stay on your feet",
+     "attrs": [
+      "DEFENDING",
+      "PHYSICAL"
+     ],
+     "bias": 0.08
+    },
+    {
+     "id": "intercept",
+     "label": "Read the pass",
+     "attrs": [
+      "DEFENDING",
+      "PASSING"
+     ],
+     "bias": 0.03
+    }
+   ],
+   "goal": "Clean tackle! You save the game.",
+   "miss": "He skips past you and scores.",
+   "kind": "tackle",
+   "weights": {
+    "DEFENDER": 6,
+    "MIDFIELDER": 2
+   }
+  },
+  {
+   "id": "long_shot",
+   "kind": "shot",
+   "weights": {
+    "MIDFIELDER": 3,
+    "WINGER": 2,
+    "DEFENDER": 1,
+    "STRIKER": 1
+   },
+   "text": "Space opens thirty metres out. Nobody closes you down.",
+   "options": [
+    {
+     "id": "hit",
+     "label": "Hit it with everything",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": -0.14
+    },
+    {
+     "id": "dip",
+     "label": "Dip it over the keeper",
+     "attrs": [
+      "SHOOTING",
+      "PASSING"
+     ],
+     "bias": -0.12
+    },
+    {
+     "id": "carry",
+     "label": "Carry it closer",
+     "attrs": [
+      "DRIBBLING",
+      "PACE"
+     ],
+     "bias": -0.1
+    }
+   ],
+   "goal": "From thirty metres! Unstoppable.",
+   "miss": "Just over. The fans already had their arms up.",
+   "positions": [
+    "MIDFIELDER",
+    "WINGER",
+    "DEFENDER",
+    "STRIKER"
+   ]
+  },
+  {
+   "id": "volley",
+   "kind": "volley",
+   "weights": {
+    "STRIKER": 3,
+    "WINGER": 2,
+    "MIDFIELDER": 1
+   },
+   "text": "A clearance drops out of the sky right at your feet.",
+   "options": [
+    {
+     "id": "first",
+     "label": "Volley it first time",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": -0.06
+    },
+    {
+     "id": "side",
+     "label": "Side-foot it",
+     "attrs": [
+      "SHOOTING",
+      "PASSING"
+     ],
+     "bias": -0.02
+    },
+    {
+     "id": "chest",
+     "label": "Chest it down first",
+     "attrs": [
+      "DRIBBLING",
+      "SHOOTING"
+     ],
+     "bias": -0.04
+    }
+   ],
+   "goal": "A perfect volley. The net bulges.",
+   "miss": "You catch it wrong and it flies wide.",
+   "positions": [
+    "STRIKER",
+    "WINGER",
+    "MIDFIELDER"
+   ]
+  },
+  {
+   "id": "rebound",
+   "kind": "rebound",
+   "weights": {
+    "STRIKER": 3,
+    "WINGER": 1,
+    "DEFENDER": 1
+   },
+   "text": "The keeper parries a shot. The ball spins loose in the six-yard box.",
+   "options": [
+    {
+     "id": "pounce",
+     "label": "Pounce first",
+     "attrs": [
+      "PACE",
+      "SHOOTING"
+     ],
+     "bias": 0.1
+    },
+    {
+     "id": "lift",
+     "label": "Lift it over him",
+     "attrs": [
+      "SHOOTING",
+      "DRIBBLING"
+     ],
+     "bias": 0.04
+    },
+    {
+     "id": "bundle",
+     "label": "Bundle it in",
+     "attrs": [
+      "PHYSICAL",
+      "SHOOTING"
+     ],
+     "bias": 0.08
+    }
+   ],
+   "goal": "Tapped in! Right place, right time.",
+   "miss": "Blocked on the line!",
+   "positions": [
+    "STRIKER",
+    "WINGER",
+    "DEFENDER"
+   ]
+  },
+  {
+   "id": "two_v_one",
+   "kind": "two_v_one",
+   "weights": {
+    "STRIKER": 2,
+    "WINGER": 3,
+    "MIDFIELDER": 2
+   },
+   "text": "Two of you against one defender. Shoot or pass?",
+   "options": [
+    {
+     "id": "shoot",
+     "label": "Shoot yourself",
+     "attrs": [
+      "SHOOTING",
+      "PACE"
+     ],
+     "bias": -0.02
+    },
+    {
+     "id": "square",
+     "label": "Square it to your teammate",
+     "attrs": [
+      "PASSING",
+      "DRIBBLING"
+     ],
+     "bias": 0.04,
+     "assist": true
+    },
+    {
+     "id": "fake",
+     "label": "Fake the pass, then shoot",
+     "attrs": [
+      "DRIBBLING",
+      "SHOOTING"
+     ],
+     "bias": -0.05
+    }
+   ],
+   "goal": "Goal! The two-on-one worked perfectly.",
+   "miss": "The defender reads it and clears.",
+   "positions": [
+    "STRIKER",
+    "WINGER",
+    "MIDFIELDER"
+   ]
+  },
+  {
+   "id": "through_ball",
+   "kind": "pass",
+   "weights": {
+    "MIDFIELDER": 4,
+    "WINGER": 2
+   },
+   "text": "Your striker starts a run behind the defence.",
+   "options": [
+    {
+     "id": "thread",
+     "label": "Thread it through",
+     "attrs": [
+      "PASSING",
+      "DRIBBLING"
+     ],
+     "bias": 0.0,
+     "assist": true
+    },
+    {
+     "id": "chip",
+     "label": "Chip it over the line",
+     "attrs": [
+      "PASSING",
+      "SHOOTING"
+     ],
+     "bias": -0.03,
+     "assist": true
+    },
+    {
+     "id": "keep",
+     "label": "Keep it and shoot",
+     "attrs": [
+      "SHOOTING",
+      "PHYSICAL"
+     ],
+     "bias": -0.14
+    }
+   ],
+   "goal": "What a pass! Your striker finishes it.",
+   "miss": "Cut out. The run was a step too early.",
+   "positions": [
+    "MIDFIELDER",
+    "WINGER"
+   ]
+  },
+  {
+   "id": "dribble",
+   "kind": "dribble",
+   "weights": {
+    "WINGER": 4,
+    "STRIKER": 2,
+    "MIDFIELDER": 1
+   },
+   "text": "One defender between you and the goal.",
+   "options": [
+    {
+     "id": "stepover",
+     "label": "Step-over and go",
+     "attrs": [
+      "DRIBBLING",
+      "PACE"
+     ],
+     "bias": -0.04
+    },
+    {
+     "id": "knock",
+     "label": "Knock it past and sprint",
+     "attrs": [
+      "PACE",
+      "PHYSICAL"
+     ],
+     "bias": -0.06
+    },
+    {
+     "id": "cut",
+     "label": "Cut inside and shoot",
+     "attrs": [
+      "DRIBBLING",
+      "SHOOTING"
+     ],
+     "bias": -0.08
+    }
+   ],
+   "goal": "Skinned him and scored!",
+   "miss": "He stands his ground and takes the ball.",
+   "positions": [
+    "WINGER",
+    "STRIKER",
+    "MIDFIELDER"
+   ]
+  }
+ ]
 }

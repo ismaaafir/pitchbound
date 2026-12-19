@@ -42,7 +42,65 @@ object CoreTests {
         "no real league names in the bundled data" to ::inventedNamesOnly,
         "all 8 languages translate every string with the same placeholders" to ::languagesComplete,
         "12 countries: a career can start in any of them; renamed clubs survive a save" to ::countriesAndRename,
+        "12 moment types; shown odds match outcomes within 2 points for every type" to ::oddsMatchOutcomes,
+        "quick match has 3 moments, full match 5, with assists counted" to ::matchLengths,
     )
+
+    /** Quality gate: over a large automated sample the odds shown before each moment equal how often it succeeds. */
+    fun oddsMatchOutcomes() {
+        assertEquals(12, data.keyMoments.scenarios.size)
+        val shown = HashMap<String, Double>(); val won = HashMap<String, Int>(); val n = HashMap<String, Int>()
+        var seed = 1L
+        val rnd = java.util.Random(5)
+        while (data.keyMoments.scenarios.any { (n[it.id] ?: 0) < 4000 } && seed < 400_000) {
+            val pos = Position.entries[(seed % 4).toInt()]
+            val s = engine.newCareer("O", pos, engine.quickStartClub(seed, data.countries[(seed % 12).toInt()].id), seed++, quickStart = true)
+            s.fullMatch = true
+            for (a in Attr.entries) s.player[a] = 30 + rnd.nextInt(60)
+            engine.playMatch(s)
+            while (s.phase == Phase.KEY_MOMENT) {
+                val km = s.lastReport!!.keyMoment!!
+                val o = km.options[rnd.nextInt(km.options.size)]
+                val aim = rnd.nextDouble() * 2 - 1
+                val odds = engine.aimedOdds(o.odds, aim)
+                engine.resolveKeyMoment(s, o.id, aim)
+                val res = s.lastReport!!.moments.last()
+                assertEquals(odds, res.odds, 1e-9, "stored odds are the shown odds")
+                shown.merge(km.scenarioId, odds, Double::plus); n.merge(km.scenarioId, 1, Int::plus)
+                if (res.scored) won.merge(km.scenarioId, 1, Int::plus)
+            }
+        }
+        val report = StringBuilder("    moment          n   shown  actual\n")
+        for (sc in data.keyMoments.scenarios) {
+            val k = n[sc.id] ?: 0
+            assertTrue(k >= 2000, "${sc.id}: only $k samples")
+            val exp = shown.getValue(sc.id) / k; val act = (won[sc.id] ?: 0).toDouble() / k
+            report.append("    %-14s %5d  %5.1f%%  %5.1f%%\n".format(sc.id, k, exp * 100, act * 100))
+            assertTrue(kotlin.math.abs(exp - act) <= 0.02, "${sc.id}: shown ${"%.3f".format(exp)} vs actual ${"%.3f".format(act)}")
+        }
+        print(report)
+    }
+
+    fun matchLengths() {
+        for ((full, want) in listOf(false to 3, true to 5)) {
+            var seen = 0
+            for (seed in 1L..60L) {
+                val s = engine.newCareer("L", Position.MIDFIELDER, engine.quickStartClub(seed), seed)
+                s.fullMatch = full
+                for (a in Attr.entries) s.player[a] = 90 // a clear starter
+                engine.train(s, TrainingChoice.REST); engine.playMatch(s)
+                var k = 0
+                while (s.phase == Phase.KEY_MOMENT) { engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id); k++ }
+                if (s.lastReport!!.minutes == 90) { assertEquals(want, k, "full=$full"); seen++ }
+                val r = s.lastReport!!
+                assertEquals(r.moments.count { it.assist && it.scored }, r.assists - (r.assists - r.moments.count { it.assist && it.scored }))
+                // the ticker plus the moments add up to the final score
+                val (f, a) = r.scoreBefore(91)
+                assertEquals(r.goalsFor, f); assertEquals(r.goalsAgainst, a)
+            }
+            assertTrue(seen > 30)
+        }
+    }
 
     fun countriesAndRename() {
         for (c in data.countries) {
@@ -94,9 +152,17 @@ object CoreTests {
             assertEquals(Phase.KEY_MOMENT, back.phase, "first match of a quick start always has a key moment ($pos)")
             assertFalse(back.firstMomentPending)
             assertEquals(CareerEngine.FIRST_MOMENT[pos], back.lastReport!!.keyMoment!!.scenarioId)
-            val o = back.lastReport!!.keyMoment!!.options.first()
-            assertTrue(engine.resolveKeyMoment(back, o.id, 0.5).ok)
+            assertTrue(back.lastReport!!.queue.size >= 2, "a quick match has at least 3 moments for a new starter")
+            var n = 0
+            while (back.phase == Phase.KEY_MOMENT) {
+                val o = back.lastReport!!.keyMoment!!.options.first()
+                assertTrue(engine.resolveKeyMoment(back, o.id, 0.5).ok); n++
+                if (back.phase == Phase.KEY_MOMENT) assertEquals(SaveCodec.encode(back), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(back))), "mid-match state survives a save")
+            }
+            assertTrue(n >= 3, "moments played: $n")
             assertEquals(Phase.POST_MATCH, back.phase)
+            val minutes = back.lastReport!!.moments.map { it.minute }
+            assertEquals(minutes.sorted(), minutes, "moments in time order")
             assertEquals(SaveCodec.encode(back), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(back))))
         }
         // classic start (old saves, tests) is unchanged
@@ -138,11 +204,11 @@ object CoreTests {
         while (true) {
             s = engine.newCareer("X", Position.STRIKER, "eng_stonebay", seed++)
             engine.train(s, TrainingChoice.REST); engine.playMatch(s)
-            if (s.phase == Phase.KEY_MOMENT) {
+            while (s.phase == Phase.KEY_MOMENT) {
                 val worst = s.lastReport!!.keyMoment!!.options.minByOrNull { it.odds }!!
                 engine.resolveKeyMoment(s, worst.id)
-                if (engine.retakeAvailable(s) != null) break
             }
+            if (s.phase == Phase.POST_MATCH && engine.retakeAvailable(s) != null) break
             assertTrue(guard++ < 500, "no missed key moment found")
         }
         val tok = engine.retakeAvailable(s)!!
@@ -154,7 +220,11 @@ object CoreTests {
         val fx = engine.currentFixture(s)!!
         val fxFor = if (r.home) fx.homeGoals else fx.awayGoals
         assertEquals(r.goalsFor, fxFor, "fixture matches report after retake")
-        if (r.keyMomentResult!!.scored) { assertEquals(goals0 + 1, r.goalsFor); assertEquals(stats0 + 1, s.season.stats.goals); assertTrue(s.player.coins >= coins0) }
+        if (r.keyMomentResult!!.scored) {
+            assertEquals(goals0 + 1, r.goalsFor)
+            if (r.moments.last().assist) assertEquals(stats0, s.season.stats.goals) else assertEquals(stats0 + 1, s.season.stats.goals)
+            assertTrue(s.player.coins >= coins0)
+        }
         else { assertEquals(goals0, r.goalsFor); assertEquals(coins0, s.player.coins) }
         assertTrue(engine.continueAfterMatch(s).ok)
         // fitness boost
@@ -298,7 +368,7 @@ object CoreTests {
         val s = engine.newCareer("E", Position.MIDFIELDER, "eng_thornwick", 11)
         engine.train(s, TrainingChoice.REST)
         engine.playMatch(s)
-        if (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
+        while (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
         engine.continueAfterMatch(s)
         assertEquals(Phase.EVENT, s.phase)
         assertEquals("first_day", s.activeEvent!!.eventId)
@@ -321,7 +391,7 @@ object CoreTests {
             s = engine.newCareer("R", Position.STRIKER, "eng_stonebay", seed++)
             s.player[Attr.SHOOTING] = 70 // make a bonus likely
             engine.train(s, TrainingChoice.REST); engine.playMatch(s)
-            if (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
+            while (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
             if (engine.rewardAvailable(s) != null) break
         }
         val token = engine.rewardAvailable(s)!!

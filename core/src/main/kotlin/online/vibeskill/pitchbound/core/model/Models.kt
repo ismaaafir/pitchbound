@@ -122,9 +122,19 @@ enum class TxKind { WAGE, MATCH_BONUS, REWARDED_BONUS, SPONSOR, EVENT, SIGNING_B
 
 class EconomyTransaction(val seq: Long, val season: Int, val week: Int, val kind: TxKind, val amount: Long, val note: String)
 
-class KeyMomentOption(val id: String, val label: String, val attrs: List<Attr>, val odds: Double)
+class KeyMomentOption(val id: String, val label: String, val attrs: List<Attr>, val odds: Double, val assist: Boolean = false)
 
-class KeyMoment(val scenarioId: String, val text: String, val options: List<KeyMomentOption>)
+/** One decision inside a match, at [minute]. */
+class KeyMoment(val scenarioId: String, val text: String, val options: List<KeyMomentOption>, val minute: Int = 0)
+
+/** A moment the player has played: what was chosen, the true odds, and what happened. */
+class MomentPlay(
+    val minute: Int, val scenarioId: String, val optionId: String, val optionLabel: String, val odds: Double,
+    var scored: Boolean, var text: String, val assist: Boolean, val defensive: Boolean, var retaken: Boolean = false,
+)
+
+/** A goal in the match that did not come from one of the player's moments (for the score ticker). */
+class TickerEvent(val minute: Int, val forUs: Boolean)
 
 class KeyMomentResult(val optionId: String, val optionLabel: String, val odds: Double, val scored: Boolean, val text: String)
 
@@ -148,7 +158,21 @@ class MatchReport(
     var rewardToken: String? = null,
     var rewardClaimed: Boolean = false,
     var headline: String = "",
-)
+    /** Moments already played this match, in order. */
+    val moments: MutableList<MomentPlay> = mutableListOf(),
+    /** Moments still to come: scenario id and minute. */
+    val queue: MutableList<Pair<String, Int>> = mutableListOf(),
+    /** Goals that were not the player's moments, with their minute. */
+    val ticker: MutableList<TickerEvent> = mutableListOf(),
+) {
+    /** Score just before [minute] (ticker goals plus the player's moments). */
+    fun scoreBefore(minute: Int): Pair<Int, Int> {
+        var f = ticker.count { it.forUs && it.minute < minute }
+        var a = ticker.count { !it.forUs && it.minute < minute }
+        for (m in moments) if (m.minute < minute) { if (!m.defensive && m.scored) f++; if (m.defensive && !m.scored) a++ }
+        return f to a
+    }
+}
 
 class EventChoiceView(val id: String, val label: String, val preview: String)
 
@@ -207,4 +231,6 @@ class GameState(
     var firstMomentPending: Boolean = false,
     /** Clubs the player renamed (club id -> name). */
     val clubNames: MutableMap<String, String> = mutableMapOf(),
+    /** Full match (5 moments) instead of a quick match (3 moments). */
+    var fullMatch: Boolean = false,
 )

@@ -34,14 +34,19 @@ class EventDef(
     val whenCond: EventWhen, val speaker: String, val text: String, val choices: List<EventChoiceDef>,
 )
 
-class KeyOptionDef(val id: String, val label: String, val attrs: List<Attr>, val bias: Double)
+/** [assist]: the player passes and a teammate shoots; success counts as an assist, not a goal. */
+class KeyOptionDef(val id: String, val label: String, val attrs: List<Attr>, val bias: Double, val assist: Boolean = false)
 
+/** [kind] tells the pitch view how to stage the moment (shot, free_kick, header, penalty, tackle, volley, rebound, two_v_one, pass, dribble). */
 class KeyScenarioDef(
     val id: String, val positions: List<Position>, val text: String, val defensive: Boolean,
     val options: List<KeyOptionDef>, val goalText: String, val missText: String,
+    val kind: String = "shot", val weights: Map<Position, Double> = positions.associateWith { 1.0 },
 )
 
-class KeyMomentConfig(val base: Double, val slope: Double, val min: Double, val max: Double, val scenarios: List<KeyScenarioDef>)
+class KeyMomentConfig(val base: Double, val slope: Double, val min: Double, val max: Double, val scenarios: List<KeyScenarioDef>) {
+    val byId: Map<String, KeyScenarioDef> = scenarios.associateBy { it.id }
+}
 
 /** Tuning values. Kept in data so balance changes need no code change. */
 class Tuning(val raw: Map<String, Any?>) {
@@ -56,6 +61,13 @@ class Tuning(val raw: Map<String, Any?>) {
     val goalShare = posMap(raw.obj("goalShare"))
     val assistShare = posMap(raw.obj("assistShare"))
     val keyMomentChance = posMap(raw.obj("keyMomentChance"))
+    private val mpm = raw.obj("moments")
+    /** Moments per match by length and squad role. */
+    fun momentsPerMatch(full: Boolean, role: SquadRole): Int = mpm.obj(if (full) "full" else "quick").int(role.name)
+    /** Each of the player's moments removes this share of the team's other goals (they are part of the same chances). */
+    val momentThinning = mpm.dbl("thinning")
+    /** Share of the old per-goal scoring chance kept for goals outside the player's moments. */
+    val baseGoalShareFactor = mpm.dbl("baseGoalShareFactor")
 
     private val role = raw.obj("role")
     val starterMargin = role.int("starterMargin")
@@ -216,8 +228,11 @@ class GameData(
             return KeyMomentConfig(o.dbl("base"), o.dbl("slope"), o.dbl("min"), o.dbl("max"), o.objList("scenarios").map { s ->
                 KeyScenarioDef(
                     s.str("id"), s.strList("positions").map { Position.valueOf(it) }, Tr.t(s.str("text")), s.boolOr("defensive", false),
-                    s.objList("options").map { KeyOptionDef(it.str("id"), Tr.t(it.str("label")), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dblOr("bias", 0.0)) },
+                    s.objList("options").map { KeyOptionDef(it.str("id"), Tr.t(it.str("label")), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dblOr("bias", 0.0), it.boolOr("assist", false)) },
                     Tr.t(s.str("goal")), Tr.t(s.str("miss")),
+                    s.strOrNull("kind") ?: "shot",
+                    s.objOrNull("weights")?.let { w -> w.mapKeys { Position.valueOf(it.key) }.mapValues { (it.value as Number).toDouble() } }
+                        ?: s.strList("positions").associate { Position.valueOf(it) to 1.0 },
                 )
             })
         }

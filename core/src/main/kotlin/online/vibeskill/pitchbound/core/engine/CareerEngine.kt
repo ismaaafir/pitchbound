@@ -139,6 +139,9 @@ class CareerEngine(val data: GameData) {
 
     fun canShop(s: GameState) = s.phase in setOf(Phase.TRAINING, Phase.PRE_MATCH, Phase.POST_MATCH, Phase.SEASON_END)
 
+    /** Quick match (3 moments) or full match (5 moments); takes effect from the next match. */
+    fun setFullMatch(s: GameState, full: Boolean) { s.fullMatch = full }
+
     fun availableActions(s: GameState): List<Action> {
         val out = mutableListOf<Action>()
         when (s.phase) {
@@ -252,12 +255,23 @@ class CareerEngine(val data: GameData) {
             val influence = if (played) (ovr - own) * 0.25 * share + (p.morale - 50) / 25.0 * share else 0.0
             val ownEff = own + influence
             val (hs, aw) = if (home) League.simulateScore(ownEff, opp.toDouble(), rng) else League.simulateScore(opp.toDouble(), ownEff, rng).let { it.first to it.second }
-            val gf = if (home) hs else aw
-            val ga = if (home) aw else hs
+            var gf = if (home) hs else aw
+            var ga = if (home) aw else hs
+
+            // The player's moments for this match. They are part of the team's chances, so goals the simulation
+            // already gave the team are thinned to keep scores realistic.
+            val queue = if (!played) emptyList() else planMoments(s, role, minutes, firstMoment, rng)
+            val attacking = queue.count { !data.keyMoments.byId.getValue(it.first).defensive }
+            val defensive = queue.size - attacking
+            val keepFor = (1.0 - t.momentThinning * attacking).coerceAtLeast(0.25)
+            val keepAgainst = (1.0 - t.momentThinning * defensive).coerceAtLeast(0.35)
+            gf = (0 until gf).count { rng.chance(keepFor) }
+            ga = (0 until ga).count { rng.chance(keepAgainst) }
+
             var goals = 0; var assists = 0
             if (played) repeat(gf) {
-                val gp = (t.goalShare.getValue(p.position) * p[Attr.SHOOTING] / 55.0 * share).coerceAtMost(0.65)
-                val ap = (t.assistShare.getValue(p.position) * p[Attr.PASSING] / 55.0 * share).coerceAtMost(0.6)
+                val gp = (t.goalShare.getValue(p.position) * t.baseGoalShareFactor * p[Attr.SHOOTING] / 55.0 * share).coerceAtMost(0.4)
+                val ap = (t.assistShare.getValue(p.position) * t.baseGoalShareFactor * p[Attr.PASSING] / 55.0 * share).coerceAtMost(0.4)
                 val r = rng.nextDouble()
                 if (r < gp) goals++ else if (r < gp + ap) assists++
             }
@@ -270,11 +284,14 @@ class CareerEngine(val data: GameData) {
                 p.fitness = (p.fitness - (t.matchFitnessCost * share).roundToInt()).coerceIn(0, 100)
             }
             val report = MatchReport(s.season.number, s.week, oppId, home, gf, ga, played, minutes, rating, goals, assists)
+            repeat(gf) { report.ticker += TickerEvent(1 + rng.nextInt(90), true) }
+            repeat(ga) { report.ticker += TickerEvent(1 + rng.nextInt(90), false) }
+            report.ticker.sortBy { it.minute }
+            report.queue += queue
             s.lastReport = report
-            if (played && (firstMoment || rng.chance(t.keyMomentChance.getValue(p.position)))) buildKeyMoment(s, oppId, rng, firstMoment) else null
+            nextMoment(s, rng, firstMoment)
         }
         if (keyMoment != null) {
-            s.lastReport!!.keyMoment = keyMoment
             s.phase = Phase.KEY_MOMENT
             return ActionResult.ok(Tr.t("Key moment!"))
         }
@@ -282,23 +299,61 @@ class CareerEngine(val data: GameData) {
         return ActionResult.ok()
     }
 
-    private fun buildKeyMoment(s: GameState, oppId: String, rng: Rng, first: Boolean = false): KeyMoment? {
+    /** How many moments the player gets and which: by squad role, match length and position. */
+    private fun planMoments(s: GameState, role: SquadRole, minutes: Int, first: Boolean, rng: Rng): List<Pair<String, Int>> {
+        val p = s.player
+        val pool = data.keyMoments.scenarios.filter { (it.weights[p.position] ?: 0.0) > 0.0 }
+        if (pool.isEmpty()) return emptyList()
+        var n = t.momentsPerMatch(s.fullMatch, role)
+        if (minutes < 45) n = minOf(n, 2)
+        if (first) n = maxOf(n, 3)
+        val from = 91 - minutes
+        val mins = (0 until n).map { from + rng.nextInt(minutes.coerceAtLeast(1)) }.sorted().toMutableList()
+        for (i in 1 until mins.size) if (mins[i] <= mins[i - 1]) mins[i] = mins[i - 1] + 1
+        val out = ArrayList<Pair<String, Int>>()
+        for ((i, m) in mins.withIndex()) {
+            val firstPick = if (first && i == 0) FIRST_MOMENT[p.position]?.takeIf { id -> pool.any { it.id == id } } else null
+            // the same kind of moment twice in a row feels repetitive
+            val options = pool.filter { sc -> out.lastOrNull()?.first != sc.id }.ifEmpty { pool }
+            val id = firstPick ?: rng.weighted(options) { it.weights.getValue(p.position) }!!.id
+            out += id to m.coerceIn(1, 90)
+        }
+        // a penalty is rare: at most one a match
+        val pens = out.withIndex().filter { it.value.first == "penalty" }.drop(1)
+        for (pi in pens) out[pi.index] = (pool.firstOrNull { it.id != "penalty" }?.id ?: "penalty") to pi.value.second
+        return out
+    }
+
+    /** Pops the next queued moment into [MatchReport.keyMoment], or returns null when the player's match is over. */
+    private fun nextMoment(s: GameState, rng: Rng, first: Boolean = false): KeyMoment? {
+        val r = s.lastReport ?: return null
+        if (r.queue.isEmpty()) { r.keyMoment = null; return null }
+        val (id, minute) = r.queue.removeAt(0)
+        val km = buildKeyMoment(s, r.opponentId, id, minute, first && r.moments.isEmpty())
+        r.keyMoment = km
+        return km
+    }
+
+    private fun buildKeyMoment(s: GameState, oppId: String, scenarioId: String, minute: Int, first: Boolean): KeyMoment {
         val p = s.player
         val cfg = data.keyMoments
-        val pool = cfg.scenarios.filter { p.position in it.positions }
-        if (pool.isEmpty()) return null
-        // The very first moment of a career is the position's signature chance, with a small rookie boost.
-        val firstPick = FIRST_MOMENT[p.position]?.let { id -> pool.firstOrNull { it.id == id } }
-        val sc = if (first && firstPick != null) firstPick else rng.pick(pool)
+        val sc = cfg.byId.getValue(scenarioId)
+        // The very first moment of a career gets a small rookie boost.
         val boost = if (first) FIRST_MOMENT_BOOST else 0.0
         val keeper = s.clubStrength.getValue(oppId)
         val options = sc.options.map { o ->
-            val avg = o.attrs.map { p[it] }.average()
-            var odds = cfg.base + o.bias + boost + (avg - keeper) * cfg.slope
-            if (p.fitness < t.lowFitnessPenalty) odds -= (t.lowFitnessPenalty - p.fitness) / 200.0
-            KeyMomentOption(o.id, o.label, o.attrs, (odds.coerceIn(cfg.min, cfg.max) * 100).roundToInt() / 100.0)
+            KeyMomentOption(o.id, o.label, o.attrs, baseOdds(p, o.attrs, o.bias + boost, keeper), o.assist)
         }
-        return KeyMoment(sc.id, fill(s, sc.text, oppId), options)
+        return KeyMoment(sc.id, fill(s, sc.text, oppId), options, minute)
+    }
+
+    /** Odds before the shot input: attributes against the opponent, capped by the data's min and max. */
+    fun baseOdds(p: Player, attrs: List<Attr>, bias: Double, opponentStrength: Int): Double {
+        val cfg = data.keyMoments
+        val avg = attrs.map { p[it] }.average()
+        var odds = cfg.base + bias + (avg - opponentStrength) * cfg.slope
+        if (p.fitness < t.lowFitnessPenalty) odds -= (t.lowFitnessPenalty - p.fitness) / 200.0
+        return (odds.coerceIn(cfg.min, cfg.max) * 100).roundToInt() / 100.0
     }
 
     /** Odds after aiming: a good aim adds up to +15 points, a bad one costs up to 15. */
@@ -310,19 +365,30 @@ class CareerEngine(val data: GameData) {
         val r = s.lastReport ?: return ActionResult.rejected(Tr.t("No match"))
         val km = r.keyMoment ?: return ActionResult.rejected(Tr.t("No key moment"))
         val opt = km.options.firstOrNull { it.id == optionId } ?: return ActionResult.rejected(Tr.t("Unknown option"))
-        val sc = data.keyMoments.scenarios.first { it.id == km.scenarioId }
+        val sc = data.keyMoments.byId.getValue(km.scenarioId)
         val odds = aimedOdds(opt.odds, aim)
         val success = withRng(s) { it.nextDouble() < odds }
         s.season.stats.keyMomentsTried++
         if (success) s.season.stats.keyMomentsWon++
-        if (!sc.defensive) {
-            if (success) { r.goalsFor++; r.goals++; r.rating += 0.8 } else r.rating -= 0.2
+        applyMoment(r, sc.defensive, opt.assist, success, +1)
+        val text = fill(s, if (success) sc.goalText else sc.missText, r.opponentId)
+        r.moments += MomentPlay(km.minute, sc.id, opt.id, opt.label, odds, success, text, opt.assist, sc.defensive)
+        r.keyMomentResult = KeyMomentResult(opt.id, opt.label, odds, success, text)
+        val next = withRng(s) { rng -> nextMoment(s, rng) }
+        if (next == null) finalizeMatch(s)
+        return ActionResult.ok(text)
+    }
+
+    /** Score, goal/assist and rating effect of one moment ([sign] -1 undoes it, used by the retake). */
+    private fun applyMoment(r: MatchReport, defensive: Boolean, assist: Boolean, success: Boolean, sign: Int) {
+        if (!defensive) {
+            if (success) {
+                r.goalsFor += sign
+                if (assist) { r.assists += sign; r.rating += 0.45 * sign } else { r.goals += sign; r.rating += 0.7 * sign }
+            } else r.rating -= 0.1 * sign
         } else {
-            if (success) r.rating += 0.7 else { r.goalsAgainst++; r.rating -= 0.6 }
+            if (success) r.rating += 0.5 * sign else { r.goalsAgainst += sign; r.rating -= 0.5 * sign }
         }
-        r.keyMomentResult = KeyMomentResult(opt.id, opt.label, odds, success, fill(s, if (success) sc.goalText else sc.missText, r.opponentId))
-        finalizeMatch(s)
-        return ActionResult.ok(r.keyMomentResult!!.text)
     }
 
     private fun finalizeMatch(s: GameState) {
@@ -385,13 +451,16 @@ class CareerEngine(val data: GameData) {
 
     // ---- more opt-in rewarded moments (each token grants exactly once) -------------------
 
-    /** Token to retake a missed attacking key moment, available on the post-match screen. */
+    /**
+     * Token to retake the player's last missed chance (a shot or a pass), once per match. Offered right after the
+     * miss, between moments or on the result screen.
+     */
     fun retakeAvailable(s: GameState): String? {
         val r = s.lastReport ?: return null
-        val res = r.keyMomentResult ?: return null
-        val sc = data.keyMoments.scenarios.firstOrNull { it.id == r.keyMoment?.scenarioId } ?: return null
+        val last = r.moments.lastOrNull() ?: return null
         val tok = "rt:${s.careerId}:${s.season.number}:${s.week}"
-        return if (s.phase == Phase.POST_MATCH && !res.scored && !sc.defensive && tok !in s.rewardClaims) tok else null
+        val phaseOk = s.phase == Phase.POST_MATCH || s.phase == Phase.KEY_MOMENT
+        return if (phaseOk && !last.scored && !last.defensive && !last.retaken && tok !in s.rewardClaims) tok else null
     }
 
     /** Re-rolls the missed chance at the same odds. A goal updates score, stats, rating and bonus. */
@@ -400,29 +469,37 @@ class CareerEngine(val data: GameData) {
         if (retakeAvailable(s) != token) return RewardResult.NotAvailable
         s.rewardClaims += token
         val r = s.lastReport!!
-        val res = r.keyMomentResult!!
-        val sc = data.keyMoments.scenarios.first { it.id == r.keyMoment!!.scenarioId }
-        val success = withRng(s) { it.nextDouble() < res.odds }
+        val m = r.moments.last()
+        val sc = data.keyMoments.byId.getValue(m.scenarioId)
+        val success = withRng(s) { it.nextDouble() < m.odds }
+        m.retaken = true
         s.season.stats.keyMomentsTried++
         if (!success) {
-            r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, false, Tr.t("Retake: ") + fill(s, sc.missText, r.opponentId))
+            m.text = Tr.t("Retake: ") + fill(s, sc.missText, r.opponentId)
+            r.keyMomentResult = KeyMomentResult(m.optionId, m.optionLabel, m.odds, false, m.text)
             return RewardResult.Granted(0)
         }
         s.season.stats.keyMomentsWon++
+        val oldRating = r.rating; val oldGoals = r.goals; val oldAssists = r.assists
+        applyMoment(r, false, m.assist, false, -1)
+        applyMoment(r, false, m.assist, true, +1)
+        m.scored = true
+        m.text = Tr.t("Retake: ") + fill(s, sc.goalText, r.opponentId)
+        r.keyMomentResult = KeyMomentResult(m.optionId, m.optionLabel, m.odds, true, m.text)
+        if (s.phase != Phase.POST_MATCH) return RewardResult.Granted(0) // mid-match: the result is counted at full time
+        // after full time: the match is already in the table and the season stats
+        r.rating = ((r.rating.coerceIn(3.5, 10.0)) * 10).roundToInt() / 10.0
         val st = s.season.stats
-        val oldRating = r.rating
-        r.goalsFor++; r.goals++; st.goals++
-        r.rating = (((r.rating + 1.0).coerceIn(3.5, 10.0)) * 10).roundToInt() / 10.0
-        st.ratingSum += r.rating - oldRating
+        st.goals += r.goals - oldGoals; st.assists += r.assists - oldAssists; st.ratingSum += r.rating - oldRating
         val fx = currentFixture(s)!!
         if (r.home) fx.homeGoals = r.goalsFor else fx.awayGoals = r.goalsFor
-        r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, true, Tr.t("Retake: ") + fill(s, sc.goalText, r.opponentId))
         val newBonus = rules.matchBonus(playerLevel(s), r.rating, r.goals, r.assists)
         val extra = newBonus - r.bonus
         if (extra > 0) credit(s, TxKind.REWARDED_BONUS, extra.toLong(), Tr.t("Retake goal bonus"))
         r.bonus = maxOf(r.bonus, newBonus)
         if (r.bonus > 0 && r.rewardToken == null) r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
-        r.headline = Tr.f("{0} scores on the retake against {1}!", s.player.name, rules.clubName(r.opponentId))
+        r.headline = if (m.assist) Tr.f("{0} sets up the winner on the retake against {1}!", s.player.name, rules.clubName(r.opponentId))
+            else Tr.f("{0} scores on the retake against {1}!", s.player.name, rules.clubName(r.opponentId))
         s.peakOverall = maxOf(s.peakOverall, rules.overall(s.player))
         return RewardResult.Granted(maxOf(extra, 0))
     }

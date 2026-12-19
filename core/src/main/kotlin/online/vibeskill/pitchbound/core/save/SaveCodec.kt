@@ -77,6 +77,7 @@ object SaveCodec {
         "tutorialStep" to s.tutorialStep,
         "firstMomentPending" to s.firstMomentPending,
         "clubNames" to s.clubNames.toSortedMap(),
+        "fullMatch" to s.fullMatch,
     )
 
     private fun player(p: Player) = linkedMapOf(
@@ -107,7 +108,10 @@ object SaveCodec {
     private fun report(r: MatchReport) = linkedMapOf(
         "season" to r.season, "week" to r.week, "opponentId" to r.opponentId, "home" to r.home, "goalsFor" to r.goalsFor, "goalsAgainst" to r.goalsAgainst,
         "played" to r.played, "minutes" to r.minutes, "rating" to r.rating, "goals" to r.goals, "assists" to r.assists,
-        "keyMoment" to r.keyMoment?.let { k -> linkedMapOf("scenarioId" to k.scenarioId, "text" to k.text, "options" to k.options.map { linkedMapOf("id" to it.id, "label" to it.label, "attrs" to it.attrs.map { a -> a.name }, "odds" to it.odds) }) },
+        "keyMoment" to r.keyMoment?.let { k -> linkedMapOf("scenarioId" to k.scenarioId, "text" to k.text, "minute" to k.minute, "options" to k.options.map { linkedMapOf("id" to it.id, "label" to it.label, "attrs" to it.attrs.map { a -> a.name }, "odds" to it.odds, "assist" to it.assist) }) },
+        "moments" to r.moments.map { linkedMapOf("minute" to it.minute, "scenarioId" to it.scenarioId, "optionId" to it.optionId, "optionLabel" to it.optionLabel, "odds" to it.odds, "scored" to it.scored, "text" to it.text, "assist" to it.assist, "defensive" to it.defensive, "retaken" to it.retaken) },
+        "queue" to r.queue.map { listOf(it.first, it.second) },
+        "ticker" to r.ticker.map { listOf(it.minute, it.forUs) },
         "keyMomentResult" to r.keyMomentResult?.let { linkedMapOf("optionId" to it.optionId, "optionLabel" to it.optionLabel, "odds" to it.odds, "scored" to it.scored, "text" to it.text) },
         "wage" to r.wage, "bonus" to r.bonus, "rewardToken" to r.rewardToken, "rewardClaimed" to r.rewardClaimed, "headline" to r.headline,
     )
@@ -170,6 +174,7 @@ object SaveCodec {
         s.tutorialStep = m.intOr("tutorialStep", 3)
         s.firstMomentPending = m.boolOr("firstMomentPending", false)
         m.objOrNull("clubNames")?.forEach { (k, v) -> s.clubNames[k] = v as String }
+        s.fullMatch = m.boolOr("fullMatch", false)
         validate(s)
         return s
     }
@@ -179,13 +184,19 @@ object SaveCodec {
         r.int("apps"), r.int("goals"), r.int("assists"), r.dbl("avgRating"), r.int("leaguePos"), r.strList("honours"),
     )
 
+    @Suppress("UNCHECKED_CAST")
     private fun reportFrom(r: Map<String, Any?>) = MatchReport(
         r.int("season"), r.int("week"), r.str("opponentId"), r.bool("home"), r.int("goalsFor"), r.int("goalsAgainst"), r.bool("played"),
         r.int("minutes"), r.dbl("rating"), r.int("goals"), r.int("assists"),
-        keyMoment = r.objOrNull("keyMoment")?.let { k -> KeyMoment(k.str("scenarioId"), k.str("text"), k.objList("options").map { KeyMomentOption(it.str("id"), it.str("label"), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dbl("odds")) }) },
+        keyMoment = r.objOrNull("keyMoment")?.let { k -> KeyMoment(k.str("scenarioId"), k.str("text"), k.objList("options").map { KeyMomentOption(it.str("id"), it.str("label"), it.strList("attrs").map { a -> Attr.valueOf(a) }, it.dbl("odds"), it.boolOr("assist", false)) }, k.intOr("minute", 0)) },
         keyMomentResult = r.objOrNull("keyMomentResult")?.let { KeyMomentResult(it.str("optionId"), it.str("optionLabel"), it.dbl("odds"), it.bool("scored"), it.str("text")) },
         wage = r.intOr("wage", 0), bonus = r.intOr("bonus", 0), rewardToken = r.strOrNull("rewardToken"), rewardClaimed = r.boolOr("rewardClaimed", false), headline = r.strOrNull("headline") ?: "",
-    )
+    ).also { rep ->
+        (r["moments"] as? List<*>)?.forEach { x -> val m = x as Map<String, Any?>
+            rep.moments += MomentPlay(m.int("minute"), m.str("scenarioId"), m.str("optionId"), m.str("optionLabel"), m.dbl("odds"), m.bool("scored"), m.str("text"), m.bool("assist"), m.bool("defensive"), m.boolOr("retaken", false)) }
+        (r["queue"] as? List<*>)?.forEach { x -> val l = x as List<*>; rep.queue += (l[0] as String) to (l[1] as Number).toInt() }
+        (r["ticker"] as? List<*>)?.forEach { x -> val l = x as List<*>; rep.ticker += TickerEvent((l[0] as Number).toInt(), l[1] as Boolean) }
+    }
 
     /** Structural checks so a damaged save fails loudly instead of producing a broken career. */
     private fun validate(s: GameState) {
