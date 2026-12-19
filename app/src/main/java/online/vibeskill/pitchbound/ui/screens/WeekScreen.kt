@@ -40,6 +40,7 @@ class WeekCallbacks(
     /** The replay waiting to be shown before this match's result, if any. */
     val replay: Shot? = null,
     val replayShown: () -> Unit = {},
+    val setFullMatch: (Boolean) -> Unit = {},
 )
 
 private val attrGlyph = mapOf(
@@ -161,24 +162,92 @@ private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekC
         PbCard { SectionLabel(Tr.t("This week"), color = Pb.Amber); Spacer(Modifier.height(4.dp)); Text(s.lastTrainingNote, style = MaterialTheme.typography.titleLarge) }
     }
     fixtureCard(engine, s)
+    item {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (full in listOf(false, true)) {
+                val sel = s.fullMatch == full
+                OutlinedButton(onClick = { cb.setFullMatch(full) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(if (full) "len_full" else "len_quick"),
+                    border = androidx.compose.foundation.BorderStroke(if (sel) 2.dp else 1.dp, if (sel) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.4f))) {
+                    Text(if (full) Tr.t("Full match · 5 moments") else Tr.t("Quick match · 3 moments"), color = if (sel) Pb.Amber else Pb.Chalk,
+                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
     item { PrimaryButton(Tr.t("Kick off"), tag = "kickoff") { cb.act(Action.PlayMatch) } }
 }
 
 private fun LazyListScope.keyMoment(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
     val km = r.keyMoment ?: return
+    if (replayCard(engine, s, cb)) return
     val defensive = engine.data.keyMoments.scenarios.firstOrNull { it.id == km.scenarioId }?.defensive == true
-    item { KeyMomentBlock(engine, s, km, r.goalsFor, r.goalsAgainst, defensive, cb) }
+    item { MatchTicker(engine, s, r, km.minute) }
+    retakeButton(engine, s, cb)
+    item { KeyMomentBlock(engine, s, km, defensive, cb) }
+}
+
+/** Shows the replay of the moment just played (between moments and before the result). True when shown. */
+private fun LazyListScope.replayCard(engine: CareerEngine, s: GameState, cb: WeekCallbacks): Boolean {
+    val r = s.lastReport ?: return false
+    val shot = cb.replay ?: return false
+    if (!shot.key.startsWith(GameViewModel.matchKey(s) + ":")) return false
+    val ours = clubColor(engine.data.clubById[s.player.clubId]?.color, Pb.Amber)
+    val theirs = clubColor(engine.data.clubById[r.opponentId]?.color, Pb.Loss).let { if (closeColors(it, ours)) Pb.Chalk else it }
+    val idx = shot.key.substringAfterLast(':').toIntOrNull() ?: 0
+    val minute = r.moments.getOrNull(idx)?.minute ?: 0
+    item {
+        PbCard(highlight = true) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel(Tr.f("Key moment · {0}'", minute), Modifier.weight(1f), color = Pb.Amber)
+                val (f, a) = r.scoreBefore(minute + 1)
+                Text("$f – $a", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            MomentReplay(shot, ours, theirs, onDone = cb.replayShown)
+        }
+    }
+    return true
+}
+
+private fun LazyListScope.retakeButton(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
+    engine.retakeAvailable(s)?.let { tok ->
+        val odds = s.lastReport?.moments?.lastOrNull()?.odds ?: return
+        item { RewardButton(Tr.f("WATCH A VIDEO: RETAKE THE MISSED SHOT ({0})", pct(odds)), cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) } }
+    }
+}
+
+/** Score ticker: the minute, the score at that minute and every goal so far. */
+@Composable
+private fun MatchTicker(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int) {
+    val (f, a) = r.scoreBefore(minute)
+    val us = engine.rules.clubName(s.player.clubId); val them = engine.rules.clubName(r.opponentId)
+    PbCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Pill("$minute'", Pb.Amber, filled = true)
+            Spacer(Modifier.width(10.dp))
+            Text(if (r.home) "$us  $f – $a  $them" else "$them  $a – $f  $us", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                maxLines = 2, modifier = Modifier.weight(1f).testTag("ticker"))
+        }
+        val goals = (r.ticker.filter { it.minute < minute }.map { it.minute to it.forUs } +
+            r.moments.filter { (!it.defensive && it.scored) || (it.defensive && !it.scored) }.map { it.minute to !it.defensive }).sortedBy { it.first }
+        if (goals.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(goals.joinToString("   ") { (m, ours) -> "⚽ $m' " + (if (ours) us else them) }, style = MaterialTheme.typography.bodySmall, color = Pb.ChalkDim, maxLines = 2)
+        }
+        val left = r.queue.size + 1
+        Spacer(Modifier.height(4.dp))
+        Text(Tr.f("Your moment {0} of {1}", r.moments.size + 1, r.moments.size + left), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim)
+    }
 }
 
 @Composable
-private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, gf: Int, ga: Int, defensive: Boolean, cb: WeekCallbacks) {
+private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, defensive: Boolean, cb: WeekCallbacks) {
     var picked by remember { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PbCard(highlight = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel(Tr.t("Key moment"), Modifier.weight(1f), color = Pb.Amber)
-                Text("$gf – $ga", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                SectionLabel(Tr.f("Key moment · {0}'", km.minute), Modifier.weight(1f), color = Pb.Amber)
             }
             Spacer(Modifier.height(8.dp))
             Text(km.text, style = MaterialTheme.typography.headlineSmall)
@@ -212,36 +281,21 @@ private fun KeyMomentBlock(engine: CareerEngine, s: GameState, km: KeyMoment, gf
 
 private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val r = s.lastReport ?: return
-    val shot = cb.replay
-    if (shot != null && shot.key == "${s.careerId}:${s.season.number}:${s.week}") {
-        val ours = clubColor(engine.data.clubById[s.player.clubId]?.color, Pb.Amber)
-        val theirs = clubColor(engine.data.clubById[r.opponentId]?.color, Pb.Loss).let { if (closeColors(it, ours)) Pb.Chalk else it }
-        item {
-            PbCard(highlight = true) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel(Tr.t("Key moment"), Modifier.weight(1f), color = Pb.Amber)
-                    Text(engine.rules.clubName(r.opponentId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim)
-                }
-                Spacer(Modifier.height(8.dp))
-                MomentReplay(shot, ours, theirs, onDone = cb.replayShown)
-            }
-        }
-        return
-    }
+    if (replayCard(engine, s, cb)) return
     val result = when { r.goalsFor > r.goalsAgainst -> Tr.t("Win") to Pb.Win; r.goalsFor < r.goalsAgainst -> Tr.t("Loss") to Pb.Loss; else -> Tr.t("Draw") to Pb.Draw }
     val home = if (r.home) s.player.clubId else r.opponentId
     val away = if (r.home) r.opponentId else s.player.clubId
     item {
         PbCard(highlight = r.goals > 0) {
-            if (r.keyMomentResult?.scored == true && r.goals > 0) GoalBanner()
+            if (r.goals > 0) GoalBanner()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Pill(result.first, result.second, filled = true) }
             Spacer(Modifier.height(10.dp))
             Scoreboard(engine, home, away, if (r.home) r.goalsFor else r.goalsAgainst, if (r.home) r.goalsAgainst else r.goalsFor)
             Spacer(Modifier.height(10.dp))
             Text(r.headline, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            r.keyMomentResult?.let {
-                Spacer(Modifier.height(8.dp))
-                Text("${it.optionLabel} (${pct(it.odds)}): ${it.text}", color = if (it.scored) Pb.Win else Pb.Loss, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            for (m in r.moments) {
+                Spacer(Modifier.height(6.dp))
+                Text("${m.minute}'  ${m.optionLabel} (${pct(m.odds)}): ${m.text}", color = if (m.scored) Pb.Win else Pb.Loss, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -258,9 +312,7 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
             }
         }
     }
-    engine.retakeAvailable(s)?.let { tok ->
-        item { RewardButton(Tr.f("WATCH A VIDEO: RETAKE THE MISSED SHOT ({0})", pct(r.keyMomentResult!!.odds)), cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) } }
-    }
+    retakeButton(engine, s, cb)
     engine.rewardAvailable(s)?.let { tok ->
         item { RewardButton(Tr.f("WATCH A VIDEO: DOUBLE YOUR BONUS (+{0})", r.bonus), cb.rewardedReady, "rw_bonus") { cb.watchRewarded(tok) } }
     }

@@ -156,15 +156,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val km = g.lastReport?.keyMoment ?: return
         val o = km.options.getOrNull(index) ?: return
         val defensive = engine.data.keyMoments.scenarios.firstOrNull { it.id == km.scenarioId }?.defensive == true
+        val n = g.lastReport?.moments?.size ?: 0
         act(Action.KeyMomentChoice(o.id, aim))
-        val res = g.lastReport?.keyMomentResult ?: return
-        if (g.phase == Phase.POST_MATCH) {
-            replay.value = Shot("${g.careerId}:${g.season.number}:${g.week}", km.scenarioId, index, aim, res.scored, defensive)
-            Analytics.log(Analytics.KEY_MOMENT_REPLAY, "scenario" to km.scenarioId)
-        }
+        val done = g.lastReport?.moments?.getOrNull(n) ?: return
+        // every moment gets its replay, between moments too
+        replay.value = Shot(matchKey(g) + ":$n", km.scenarioId, index, aim, done.scored, defensive)
+        Analytics.log(Analytics.KEY_MOMENT_REPLAY, "scenario" to km.scenarioId)
+    }
+
+    /** Quick match (3 moments) or full match (5 moments), from the next kick-off. */
+    fun setFullMatch(full: Boolean) {
+        val g = game ?: return
+        engine.setFullMatch(g, full)
+        publish()
     }
 
     fun replayShown() { replay.value = null }
+
+    companion object {
+        fun matchKey(g: GameState) = "${g.careerId}:${g.season.number}:${g.week}"
+    }
 
     private fun refreshInterstitialWanted() {
         interstitialWanted.value = policy.mayLoad(SystemClock.elapsedRealtime())

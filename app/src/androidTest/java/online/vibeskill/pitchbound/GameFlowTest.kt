@@ -42,6 +42,20 @@ class GameFlowTest {
         if (phase() == Phase.KEY_MOMENT && exists("km_shoot")) click("km_shoot")
     }
 
+    /** Plays every moment of the current match (3 or 5), skipping the replay between them. */
+    private fun playMoments(onFirst: (() -> Unit)? = null, best: Boolean = true) {
+        var g = 0; var first = true
+        while (phase() == Phase.KEY_MOMENT && g++ < 8) {
+            val km = game().lastReport!!.keyMoment!!
+            val id = (if (best) km.options.maxByOrNull { it.odds }!! else km.options.first()).id
+            rule.waitUntil(20_000) { exists("km_$id") || exists("moment_replay") }
+            if (!exists("km_$id")) { rule.onNodeWithTag("moment_replay").performClick(); rule.waitUntil(15_000) { exists("km_$id") } }
+            if (first) { onFirst?.invoke(); first = false }
+            takeKm(id)
+            rule.waitForIdle()
+        }
+    }
+
     private fun click(tag: String) {
         rule.waitForIdle()
         if (!exists(tag)) {
@@ -87,10 +101,7 @@ class GameFlowTest {
         click("kickoff")
         waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
         if (firstMatch) assertEquals("the first match always has a key moment", Phase.KEY_MOMENT, phase())
-        if (phase() == Phase.KEY_MOMENT) {
-            if (takeShots) shot("x02-key-moment-season1")
-            takeKm(game().lastReport!!.keyMoment!!.options.first().id)
-        }
+        if (phase() == Phase.KEY_MOMENT) playMoments(onFirst = { if (takeShots) shot("x02-key-moment-season1") }, best = false)
         waitPhase(Phase.POST_MATCH)
         rule.waitUntil(15_000) { exists("continue") } // the animated replay plays first
         if (takeShots) shot("x03-match-result-season1")
@@ -206,7 +217,7 @@ class GameFlowTest {
         while (phase() != Phase.TRAINING && g++ < 10) {
             when (phase()) {
                 Phase.PRE_MATCH -> click("kickoff")
-                Phase.KEY_MOMENT -> takeKm(game().lastReport!!.keyMoment!!.options.maxByOrNull { it.odds }!!.id)
+                Phase.KEY_MOMENT -> playMoments()
                 Phase.POST_MATCH -> { rule.waitUntil(15_000) { exists("continue") }; click("continue") }
                 Phase.EVENT -> click("event_0")
                 Phase.EVENT_OUTCOME -> click("next_week")
@@ -227,6 +238,7 @@ class GameFlowTest {
                 if (!gotKm) { shot("02-key-moment"); gotKm = true }
                 click(best); rule.waitForIdle()
                 if (exists("km_shoot")) { if (!gotAim) { shot("02b-aim"); gotAim = true }; click("km_shoot") }
+                playMoments()
             }
             waitPhase(Phase.POST_MATCH)
             rule.waitUntil(15_000) { exists("continue") }

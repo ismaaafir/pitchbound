@@ -116,6 +116,7 @@ private fun Game(
         takeKeyMoment = vm::takeKeyMoment,
         replay = replay,
         replayShown = vm::replayShown,
+        setFullMatch = vm::setFullMatch,
         rewardedReady = rewardedReady,
         watchRewarded = { token ->
             Analytics.log(Analytics.REWARDED_STARTED)
