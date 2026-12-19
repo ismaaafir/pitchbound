@@ -145,7 +145,10 @@ for pair in "$@"; do
   # ANRs inside Google's full-screen ad (AdActivity) are reported apart from the game's own
   adan=$(grep -c "ANR in .*com.google.android.gms.ads.AdActivity" "$D/monkey.txt"); adan=${adan:-0}
   gamean=$((an - adan)); [ "$gamean" -lt 0 ] && gamean=0
-  if [ "$cr" -eq 0 ] && [ "$gamean" -eq 0 ] && ! grep -q "CRASH:" "$D/monkey.txt"; then
+  # monkey also reports crashes of system apps (e.g. com.google.android.as on API 33 images): only ours count
+  other=$(grep -o "CRASH: [a-z0-9._]*" "$D/monkey.txt" | grep -v "CRASH: $PKG" | sort -u | tr '\n' ' ')
+  [ -n "$other" ] && note "$L monkey: a system app crashed on this image ($other), not the game"
+  if [ "$cr" -eq 0 ] && [ "$gamean" -eq 0 ] && ! grep -q "CRASH: $PKG" "$D/monkey.txt"; then
     if [ "$adan" -gt 0 ]; then note "WARN: $L monkey 3,000 events: 0 crashes, 0 game ANRs; $adan ANR inside the Google ad screen (AdActivity, test ad on a software-rendered emulator)"
     else pass "$L monkey 3,000 events: 0 crashes/ANRs"; fi
   else fail "$L monkey: crashes $cr, game ANRs $gamean, ad-screen ANRs $adan"; fi
