@@ -43,7 +43,7 @@ private val colors = darkColorScheme(
     outline = Pb.Line, error = Pb.Loss,
 )
 
-/** Inter (SIL OFL 1.1), subset to Latin, bundled in res/font. */
+/** Inter 4.0 (SIL OFL 1.1, licenses/Inter-OFL.txt), subset to Latin incl. Turkish, Vietnamese and Cyrillic, bundled in res/font. */
 val Display = FontFamily(Font(R.font.display_black, FontWeight.Black))
 val Body = FontFamily(
     Font(R.font.body_regular, FontWeight.Normal),
