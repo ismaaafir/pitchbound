@@ -52,8 +52,8 @@ fun MomentAim(
     oddsFor: (ShotInput) -> Double,
     colors: SceneColors,
     seed: Long,
-    onShot: (ShotInput) -> Unit,
     modifier: Modifier = Modifier,
+    onShot: (ShotInput) -> Unit,
 ) {
     val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, assist, false, true, ShotInput.NONE, seed) }
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
