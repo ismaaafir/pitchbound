@@ -312,6 +312,12 @@ class GameState(
     var bootsOn: String? = null,
     /** Where the player finished at last year's Golden Pitch gala (0 = none yet). */
     var lastGalaRank: Int = 0,
+    /** Coach's targets for the season (see Extras). */
+    val objectives: MutableList<online.vibeskill.pitchbound.core.engine.Objective> = mutableListOf(),
+    var objectivesSeason: Int = 0,
+    val achievements: MutableSet<String> = mutableSetOf(),
+    /** Homes, cars and businesses bought (Extras.LIFE ids). */
+    val owned: MutableSet<String> = mutableSetOf(),
 )
 
 /** A message on the in-game phone. [from] is a role (agent, coach, sponsor, fans, national team, gala, family). */

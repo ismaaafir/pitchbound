@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
 import online.vibeskill.pitchbound.core.engine.Action
 import online.vibeskill.pitchbound.core.engine.CareerEngine
 import online.vibeskill.pitchbound.core.model.*
@@ -87,6 +89,21 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
                 enabled = open, tag = "sponsor_${d.id}",
             ) { act(Action.SignSponsor(d.id)) }
         }
+        item { SectionLabel(Tr.t("Life off the pitch · homes, cars, businesses"), Modifier.padding(top = 6.dp)) }
+        items(online.vibeskill.pitchbound.core.engine.Extras.LIFE) { l ->
+            val owned = l.id in s.owned
+            ChoiceRow(
+                title = l.glyph + "  " + l.name + if (owned) "  ✓" else "",
+                detail = listOfNotNull(
+                    if (l.weeklyMorale > 0) Tr.f("+{0} morale a week", l.weeklyMorale) else null,
+                    if (l.weeklyIncome > 0) Tr.f("+{0} coins a week", l.weeklyIncome) else null,
+                    if (l.rep > 0) Tr.f("+{0} reputation", l.rep) else null,
+                ).joinToString(" · "),
+                badge = if (owned) Tr.t("YOURS") else "${l.price}",
+                enabled = canShop && !owned && p.coins >= l.price,
+                tag = "life_${l.id}",
+            ) { act(Action.BuyLife(l.id)) }
+        }
         item { SectionLabel(Tr.t("Staff · one-time hire"), Modifier.padding(top = 6.dp)) }
         items(Facility.entries) { f ->
             val owned = f in p.facilities
@@ -111,6 +128,8 @@ fun CareerScreen(
     val w = engine.data.tuning.overallWeights.getValue(p.position)
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PlayerCard(engine, s) }
+        item { online.vibeskill.pitchbound.ui.ShareCardButton(engine, s) }
+        item { ObjectivesCard(engine, s) }
         item {
             PbCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -141,6 +160,7 @@ fun CareerScreen(
             }
         }
         item { SectionLabel(Tr.t("Trophy cabinet")) }
+        if (s.trophies.any { it.kind != "award" }) item { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.kind != "award" }) }
         if (s.trophies.isEmpty()) item { Text(Tr.t("Win a league, a cup or an award and it goes here."), color = Pb.ChalkDim) }
         else item {
             PbCard(Modifier.testTag("trophy_list")) {
@@ -156,6 +176,10 @@ fun CareerScreen(
                     }
             }
         }
+        item { SectionLabel(Tr.f("Achievements · {0} of {1}", s.achievements.size, online.vibeskill.pitchbound.core.engine.Extras.ACHIEVEMENTS.size)) }
+        item { AchievementsGrid(s) }
+        item { SectionLabel(Tr.t("All-time greats")) }
+        item { LegendsTable(s) }
         item { SectionLabel(Tr.t("Records")) }
         item {
             PbCard {
@@ -299,5 +323,72 @@ fun PhoneScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listState
                 Text(m.text, style = MaterialTheme.typography.bodyLarge)
             }
         }
+    }
+}
+
+
+/** The coach's three targets for the season, with progress bars. */
+@Composable
+fun ObjectivesCard(engine: CareerEngine, s: GameState) {
+    online.vibeskill.pitchbound.core.engine.Extras.ensureObjectives(engine, s)
+    PbCard {
+        SectionLabel(Tr.t("Season objectives"), color = Pb.Amber)
+        for (o in s.objectives) {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text((if (o.done) "✓ " else "") + o.label, Modifier.weight(1f), color = if (o.done) Pb.Win else Pb.Chalk, fontWeight = FontWeight.Bold)
+                Text(online.vibeskill.pitchbound.core.engine.Extras.progressText(s, o), color = Pb.ChalkDim, fontFamily = online.vibeskill.pitchbound.ui.theme.Numbers)
+            }
+            Spacer(Modifier.height(4.dp))
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { online.vibeskill.pitchbound.core.engine.Extras.progressFraction(s, o) },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CardShape), color = if (o.done) Pb.Win else Pb.Amber, trackColor = Pb.Night,
+            )
+            Text(Tr.f("Reward {0} coins", o.reward), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
+        }
+    }
+}
+
+@Composable
+private fun AchievementsGrid(s: GameState) {
+    val all = online.vibeskill.pitchbound.core.engine.Extras.ACHIEVEMENTS
+    PbCard {
+        for (row in all.chunked(2)) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (a in row) {
+                val got = a.id in s.achievements
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (got) "🏅" else "○", fontSize = 18.sp, color = if (got) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.5f))
+                    Spacer(Modifier.width(6.dp))
+                    Column {
+                        Text(a.name, color = if (got) Pb.Chalk else Pb.ChalkDim, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                        Text(a.desc, color = Pb.ChalkDim, fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp)
+                    }
+                }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LegendsTable(s: GameState) {
+    val ex = online.vibeskill.pitchbound.core.engine.Extras
+    val me = ex.myScore(s)
+    val rows = (ex.LEGENDS.map { Triple(it.name, it.score, false) } + Triple(s.player.name, me, true)).sortedByDescending { it.second }
+    val myIdx = rows.indexOfFirst { it.third }
+    val show = rows.indices.filter { it < 5 || kotlin.math.abs(it - myIdx) <= 1 }
+    PbCard {
+        var last = -1
+        for (i in show) {
+            if (last >= 0 && i > last + 1) Text("…", color = Pb.ChalkDim)
+            val (name, score, mine) = rows[i]
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${i + 1}", Modifier.width(28.dp), color = if (mine) Pb.Amber else Pb.ChalkDim, fontFamily = online.vibeskill.pitchbound.ui.theme.Numbers)
+                Text(name, Modifier.weight(1f), color = if (mine) Pb.Amber else Pb.Chalk, fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal)
+                Text("$score", color = if (mine) Pb.Amber else Pb.ChalkDim, fontFamily = online.vibeskill.pitchbound.ui.theme.Numbers)
+            }
+            last = i
+        }
+        Text(Tr.t("Score: goals + matches ÷ 4 + titles × 12 + Golden Pitch × 40"), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
     }
 }

@@ -48,6 +48,8 @@ class WeekCallbacks(
     val drilling: Attr? = null,
     val drill: (Attr) -> Unit = {},
     val drillDone: () -> Unit = {},
+    /** Opens today's daily shot. */
+    val openDaily: () -> Unit = {},
 )
 
 private val attrGlyph = mapOf(
@@ -136,6 +138,7 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
     val w = engine.data.tuning.overallWeights.getValue(p.position)
     if (s.tutorialStep == 0) item { Tip(Tr.f("First, choose how to spend the week. Training raises the skill you pick; the gold ones matter most for a {0}.", p.position.label.lowercase())) }
     fixtureCard(engine, s)
+    if (s.tutorialStep >= 3) item { DailyCard(engine, s, cb.openDaily) }
     item { SectionLabel(Tr.t("Choose this week's training"), Modifier.padding(top = 6.dp)) }
     val gain = rules.trainingGain(p)
     items(Attr.entries.sortedByDescending { w[it] ?: 0.0 }) { a ->
@@ -164,7 +167,7 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
     if (p.fitness < engine.data.tuning.lowFitnessPenalty) item { Tip(Tr.f("Fitness {0}: below {1} you play worse and train slower. Rest, or watch a video for full fitness.", p.fitness, engine.data.tuning.lowFitnessPenalty)) }
     engine.fitnessBoostAvailable(s)?.let { tok ->
         item { RewardButton(Tr.f("WATCH A VIDEO: FULL FITNESS ({0} → 100)", p.fitness), cb.rewardedReady, "rw_fitness") { cb.watchRewarded(tok) } }
-    }
+    }    if (s.tutorialStep >= 3) item { ObjectivesCard(engine, s) }
 }
 
 private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {

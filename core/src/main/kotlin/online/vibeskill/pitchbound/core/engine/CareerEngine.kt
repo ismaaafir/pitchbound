@@ -38,6 +38,8 @@ sealed class Action {
     data class BuyBoots(val id: String) : Action()
     data class WearBoots(val id: String) : Action()
     data class SignSponsor(val id: String) : Action()
+    /** Buy a home, a car or a business (Extras.LIFE). */
+    data class BuyLife(val id: String) : Action()
 }
 
 /**
@@ -204,6 +206,7 @@ class CareerEngine(val data: GameData) {
         is Action.BuyFacility -> buyFacility(s, a.facility)
         is Action.Negotiate -> negotiate(s, a.offerId)
         is Action.BuyBoots -> buyBoots(s, a.id)
+        is Action.BuyLife -> Extras.buyLife(this, s, a.id)
         is Action.WearBoots -> wearBoots(s, a.id)
         is Action.SignSponsor -> signSponsor(s, a.id)
     }
@@ -508,6 +511,25 @@ class CareerEngine(val data: GameData) {
     private fun score(r: MatchReport) = "${r.goalsFor}–${r.goalsAgainst}"
 
     /** Optional rewarded bonus: doubles this match's bonus exactly once per token. */
+    /**
+     * The daily shot: one seeded moment a day outside the career. Pays once per day (more for a goal and for a
+     * longer streak). [day] is yyyymmdd from the device clock.
+     */
+    fun claimDaily(s: GameState, day: String, scored: Boolean, streak: Int): Long {
+        val token = "daily:$day"
+        if (token in s.rewardClaims) return 0
+        s.rewardClaims += token
+        val amount = ((if (scored) 150L else 50L) * streak.coerceIn(1, 7)) * levelOf(s, s.player.clubId).let { 6 - it.coerceIn(1, 5) }.toLong()
+        credit(s, TxKind.REWARDED_BONUS, amount, Tr.t("Daily shot"))
+        return amount
+    }
+
+    /** Odds of the daily shot: your skills against a keeper of your own league. */
+    fun dailyOdds(s: GameState, sc: online.vibeskill.pitchbound.core.data.KeyScenarioDef): Double {
+        val o = sc.options.first()
+        return baseOdds(s.player, o.attrs, o.bias, s.clubStrength.getValue(s.player.clubId))
+    }
+
     fun claimRewardedBonus(s: GameState, token: String): RewardResult {
         if (token in s.rewardClaims) return RewardResult.AlreadyClaimed
         val r = s.lastReport
@@ -627,6 +649,7 @@ class CareerEngine(val data: GameData) {
 
     fun continueAfterMatch(s: GameState): ActionResult {
         if (s.phase != Phase.POST_MATCH) return ActionResult.rejected(Tr.t("Nothing to continue"))
+        Extras.afterMatch(this, s)
         val r = s.lastReport
         // summer: the national team's tournament
         if (r != null && r.comp.startsWith(Competitions.NATIONS)) {
@@ -724,6 +747,7 @@ class CareerEngine(val data: GameData) {
         val p = s.player
         p.fitness = (p.fitness + t.weeklyRecovery + if (Facility.PHYSIO in p.facilities) t.physioBonus else 0).coerceIn(0, 100)
         Career.SPONSORS.firstOrNull { it.id == s.sponsor }?.let { credit(s, TxKind.SPONSOR, it.weekly.toLong(), it.name) }
+        Extras.weekly(this, s)
         s.totalWeeks++
         s.week++
         s.pendingTraining = null
@@ -1086,14 +1110,14 @@ class CareerEngine(val data: GameData) {
 
     // ---- economy ledger ----------------------------------------------------------------
 
-    private fun credit(s: GameState, kind: TxKind, amount: Long, note: String) {
+    internal fun credit(s: GameState, kind: TxKind, amount: Long, note: String) {
         require(amount >= 0)
         s.player.coins += amount
         s.transactions += EconomyTransaction(++s.txSeq, s.season.number, s.week, kind, amount, note)
         trimLedger(s)
     }
 
-    private fun debit(s: GameState, kind: TxKind, amount: Long, note: String) {
+    internal fun debit(s: GameState, kind: TxKind, amount: Long, note: String) {
         require(amount >= 0 && s.player.coins >= amount)
         s.player.coins -= amount
         s.transactions += EconomyTransaction(++s.txSeq, s.season.number, s.week, kind, -amount, note)

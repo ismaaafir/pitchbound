@@ -188,6 +188,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun replayShown() { replay.value = null }
 
+    /** Pays the daily shot (once a day) and returns the coins. */
+    fun claimDaily(day: String, scored: Boolean, streak: Int): Long {
+        val g = game ?: return 0
+        val c = engine.claimDaily(g, day, scored, streak)
+        if (c > 0) publish()
+        return c
+    }
+
     companion object {
         fun matchKey(g: GameState) = "${g.careerId}:${g.season.number}:${g.week}:${g.lastReport?.comp ?: "league"}"
     }

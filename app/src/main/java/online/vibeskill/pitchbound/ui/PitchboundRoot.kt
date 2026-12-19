@@ -117,8 +117,10 @@ private fun Game(
     LaunchedEffect(s.phase) { if (s.phase in setOf(Phase.KEY_MOMENT, Phase.EVENT, Phase.SEASON_END, Phase.RETIRED)) tab = Tab.WEEK }
     val replay by vm.replay.collectAsStateWithLifecycle()
     var drilling by rememberSaveable { mutableStateOf<Attr?>(null) }
+    var daily by rememberSaveable { mutableStateOf(false) }
     val cb = WeekCallbacks(
         drilling = drilling, drill = { drilling = it }, drillDone = { drilling = null },
+        openDaily = { daily = true },
         act = vm::act,
         takeKeyMoment = vm::takeKeyMoment,
         replay = replay,
@@ -135,6 +137,7 @@ private fun Game(
     )
     // a moment or its film owns the whole screen: no header, no tabs
     if (momentFullScreen(s, cb)) { MomentScreen(vm.engine, s, cb); return }
+    if (daily && s.phase == Phase.TRAINING) { DailyShotScreen(vm.engine, s, vm::claimDaily) { daily = false }; return }
     // Read here (outside key(rev)) so the counters animate between game updates.
     val coins = s.player.coins
     val overall = vm.engine.rules.overall(s.player)

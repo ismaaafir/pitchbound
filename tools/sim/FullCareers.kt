@@ -37,6 +37,7 @@ fun main() {
                     }
                     Phase.RETIRED -> break
                 }
+                if (e.canShop(s)) Extras.LIFE.firstOrNull { it.id !in s.owned && s.player.coins > it.price * 3 }?.let { Extras.buyLife(e, s, it.id) }
                 val before = s.phase
                 e.apply(s, a)
                 if (a is Action.AcceptOffer) { clubs += s.player.clubId; if (s.loanFrom != null) loans++ }
@@ -64,6 +65,7 @@ fun main() {
             val h = s.history
             val goals = h.sumOf { it.goals }; val apps = h.sumOf { it.apps }
             val best = h.minOf { it.tier }
+            println("   achievements %d/%d · all-time rank %d · objectives done this season %d/%d · owned %s".format(s.achievements.size, Extras.ACHIEVEMENTS.size, Extras.legendRank(s), s.objectives.count { it.done }, s.objectives.size, s.owned))
             println("   first top division at %s (ovr %d) · first level-1 league at %s · rep 80 at %s · world's best at %s".format(ageTop, ovrAtTop, ageLevel1, ageRep80, ageGala))
             println("%-9s retired %d after %2d seasons | apps %3d goals %3d assists %3d | best tier %d | clubs %d loans %d | caps %d (nat goals %d) nat games %d cup games %d | trophies %d (%s) | captain %s | talks %d | max coins %,d".format(
                 tag, s.player.age, h.size, apps, goals, h.sumOf { it.assists }, best, clubs.size, loans, s.natCaps, s.natGoals, natMatches, cupMatches,

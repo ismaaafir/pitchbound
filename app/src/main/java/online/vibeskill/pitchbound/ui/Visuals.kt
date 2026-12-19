@@ -103,7 +103,10 @@ fun PlayerCard(engine: CareerEngine, s: GameState, modifier: Modifier = Modifier
                 Text("$ovr", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 56.sp, lineHeight = 56.sp, color = tierColor)
                 Text(p.position.short, style = MaterialTheme.typography.titleMedium, color = Pb.Chalk)
             }
-            ClubCrest(engine, p.clubId, 56.dp)
+            Box(contentAlignment = Alignment.BottomEnd) {
+                PlayerPortrait(p.look, online.vibeskill.pitchbound.ui.scene.argbOf(engine.data.clubById[p.clubId]?.color, 0xFF1E4FD8.toInt()), size = 104.dp)
+                ClubCrest(engine, p.clubId, 34.dp)
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(p.name.uppercase(), style = MaterialTheme.typography.headlineSmall, color = Pb.Chalk)

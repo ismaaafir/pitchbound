@@ -74,6 +74,8 @@ object SaveCodec {
         "contractYears" to s.contractYears, "goalBonus" to s.goalBonus, "loanFrom" to s.loanFrom, "seasonsAtClub" to s.seasonsAtClub, "captain" to s.captain,
         "inbox" to s.inbox.map { listOf(it.season, it.week, it.from, it.text) },
         "sponsor" to s.sponsor, "boots" to s.boots.sorted(), "bootsOn" to s.bootsOn, "lastGalaRank" to s.lastGalaRank,
+        "objectives" to s.objectives.map { listOf(it.kind, it.target, it.reward, it.done) }, "objectivesSeason" to s.objectivesSeason,
+        "achievements" to s.achievements.sorted(), "owned" to s.owned.sorted(),
         "seasonEnd" to s.seasonEnd?.let { se ->
             linkedMapOf("record" to record(se.record), "tables" to se.tables.mapKeys { it.key.toString() }, "promoted" to se.promoted, "relegated" to se.relegated, "reputationChange" to se.reputationChange)
         },
@@ -188,6 +190,10 @@ object SaveCodec {
         s.seasonsAtClub = m.intOr("seasonsAtClub", 0); s.captain = m.boolOr("captain", false)
         (m["inbox"] as? List<*>)?.forEach { x -> val l = x as List<*>; s.inbox += PhoneMsg((l[0] as Number).toInt(), (l[1] as Number).toInt(), l[2] as String, l[3] as String) }
         s.sponsor = m.strOrNull("sponsor"); s.boots += m.strList("boots"); s.bootsOn = m.strOrNull("bootsOn"); s.lastGalaRank = m.intOr("lastGalaRank", 0)
+        (m["objectives"] as? List<*>)?.forEach { o -> val l = o as List<*>
+            s.objectives += online.vibeskill.pitchbound.core.engine.Objective(l[0] as String, (l[1] as Number).toInt(), (l[2] as Number).toInt(), l[3] as Boolean) }
+        s.objectivesSeason = m.intOr("objectivesSeason", 0)
+        s.achievements += m.strList("achievements"); s.owned += m.strList("owned")
         s.seasonEnd = m.objOrNull("seasonEnd")?.let { x ->
             SeasonEndSummary(recordFrom(x.obj("record")), x.obj("tables").mapKeys { it.key.toInt() }.mapValues { (_, v) -> (v as List<*>).map { it as String } },
                 x.strList("promoted"), x.strList("relegated"), x.int("reputationChange"))
