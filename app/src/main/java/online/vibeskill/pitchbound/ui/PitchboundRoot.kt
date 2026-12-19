@@ -29,12 +29,13 @@ import online.vibeskill.pitchbound.ads.AdGateway
 import online.vibeskill.pitchbound.analytics.Analytics
 import online.vibeskill.pitchbound.core.model.GameState
 import online.vibeskill.pitchbound.core.model.Phase
+import online.vibeskill.pitchbound.core.model.Attr
 import online.vibeskill.pitchbound.data.AgePrefs
 import online.vibeskill.pitchbound.data.Connectivity
 import online.vibeskill.pitchbound.ui.screens.*
 import online.vibeskill.pitchbound.ui.theme.Pb
 
-private enum class Tab(val label: String, val glyph: String) { WEEK(Tr.t("Week"), "⚽"), UPGRADES(Tr.t("Upgrades"), "▲"), CAREER(Tr.t("Career"), "★"), LEAGUE(Tr.t("League"), "≡") }
+private enum class Tab(val label: String, val glyph: String) { WEEK(Tr.t("Week"), "⚽"), UPGRADES(Tr.t("Shop"), "▲"), CAREER(Tr.t("Career"), "★"), LEAGUE(Tr.t("League"), "≡"), PHONE(Tr.t("Phone"), "✉") }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -106,12 +107,14 @@ private fun Game(
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
     val weekList = rememberLazyListState(); val upList = rememberLazyListState()
-    val careerList = rememberLazyListState(); val leagueList = rememberLazyListState()
+    val careerList = rememberLazyListState(); val leagueList = rememberLazyListState(); val phoneList = rememberLazyListState()
     LaunchedEffect(s.phase, s.week) { weekList.scrollToItem(0) }
     // big moments always bring you back to the week view
     LaunchedEffect(s.phase) { if (s.phase in setOf(Phase.KEY_MOMENT, Phase.EVENT, Phase.SEASON_END, Phase.RETIRED)) tab = Tab.WEEK }
     val replay by vm.replay.collectAsStateWithLifecycle()
+    var drilling by rememberSaveable { mutableStateOf<Attr?>(null) }
     val cb = WeekCallbacks(
+        drilling = drilling, drill = { drilling = it }, drillDone = { drilling = null },
         act = vm::act,
         takeKeyMoment = vm::takeKeyMoment,
         replay = replay,
@@ -158,6 +161,7 @@ private fun Game(
             Tab.UPGRADES -> key(rev) { UpgradesScreen(vm.engine, s, vm::act, cp, upList) }
             Tab.CAREER -> key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList) }
             Tab.LEAGUE -> key(rev) { LeagueScreen(vm.engine, s, cp, leagueList) }
+            Tab.PHONE -> key(rev) { PhoneScreen(vm.engine, s, cp, phoneList) }
         }
     }
 }

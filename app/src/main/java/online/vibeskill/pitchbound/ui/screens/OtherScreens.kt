@@ -62,6 +62,30 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
                 tag = "buy_${a.name}",
             ) { act(Action.BuyAttr(a)) }
         }
+        item { SectionLabel(Tr.t("Boots · they add to your skills in match moments"), Modifier.padding(top = 6.dp)) }
+        items(online.vibeskill.pitchbound.core.engine.Career.BOOTS) { b ->
+            val owned = b.id in s.boots
+            val on = s.bootsOn == b.id
+            ChoiceRow(
+                title = b.name + if (on) "  ✓" else "",
+                detail = if (b.attr == null) (if (b.bonus == 0) Tr.t("Classic studs") else Tr.f("+{0} to every skill", b.bonus)) else Tr.f("+{0} {1}", b.bonus, b.attr!!.label),
+                badge = if (on) Tr.t("ON") else if (owned) Tr.t("WEAR") else "${b.price}",
+                enabled = canShop && (owned && !on || !owned && p.coins >= b.price),
+                tag = "boots_${b.id}",
+                leading = { Box(Modifier.size(28.dp).background(androidx.compose.ui.graphics.Color(b.color), CardShape)) },
+            ) { act(if (owned) Action.WearBoots(b.id) else Action.BuyBoots(b.id)) }
+        }
+        item { SectionLabel(Tr.t("Sponsors"), Modifier.padding(top = 6.dp)) }
+        items(online.vibeskill.pitchbound.core.engine.Career.SPONSORS) { d ->
+            val mine = s.sponsor == d.id
+            val open = engine.availableSponsors(s).any { it.id == d.id }
+            ChoiceRow(
+                title = d.name + if (mine) "  ✓" else "",
+                detail = Tr.f("{0} a week · {1} per goal · needs reputation {2}", d.weekly, d.perGoal, d.minRep),
+                badge = if (mine) Tr.t("SIGNED") else if (open) Tr.t("SIGN") else "🔒",
+                enabled = open, tag = "sponsor_${d.id}",
+            ) { act(Action.SignSponsor(d.id)) }
+        }
         item { SectionLabel(Tr.t("Staff · one-time hire"), Modifier.padding(top = 6.dp)) }
         items(Facility.entries) { f ->
             val owned = f in p.facilities
@@ -93,6 +117,40 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
                     StatBar(a.label, p[a], p.trainingProgress[a.ordinal].toFloat(), emphasis = (w[a] ?: 0.0) >= 0.15)
                 }
                 if (p.facilities.isNotEmpty()) Text(Tr.t("Staff: ") + p.facilities.joinToString { it.label }, color = Pb.ChalkDim, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+        item {
+            val st = s.season.stats
+            PbCard {
+                SectionLabel(Tr.t("Contract"), color = Pb.Amber)
+                Spacer(Modifier.height(6.dp))
+                val status = if (s.captain) Tr.t("Captain") else rules.role(s).label
+                Text(Tr.f("{0} · {1} a week · {2} seasons left", status, p.wage, s.contractYears), style = MaterialTheme.typography.titleMedium)
+                if (s.goalBonus > 0) Text(Tr.f("Goal bonus: {0} coins", s.goalBonus), color = Pb.ChalkDim)
+                s.loanFrom?.let { Text(Tr.f("On loan from {0}", rules.clubName(it)), color = Pb.Amber) }
+                Text(Tr.f("Market value: {0}", online.vibeskill.pitchbound.core.engine.Career.money(engine.marketValue(s))), color = Pb.Amber, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    BigStat("${st.wins}", Tr.t("Won"), Pb.Win); BigStat("${st.draws}", Tr.t("Drawn")); BigStat("${st.losses}", Tr.t("Lost"), Pb.Loss)
+                    BigStat("${s.natCaps}", Tr.t("Caps"), Pb.Amber)
+                }
+            }
+        }
+        item { SectionLabel(Tr.t("Trophy cabinet")) }
+        if (s.trophies.isEmpty()) item { Text(Tr.t("Win a league, a cup or an award and it goes here."), color = Pb.ChalkDim) }
+        else item {
+            PbCard {
+                s.trophies.reversed().forEach { tr ->
+                    Text((if (tr.kind == "award") "🏅 " else "🏆 ") + "${tr.name} · ${tr.year}", color = if (tr.kind == "award") Pb.Chalk else Pb.Amber, modifier = Modifier.padding(vertical = 2.dp))
+                }
+            }
+        }
+        item { SectionLabel(Tr.t("Records")) }
+        item {
+            PbCard {
+                online.vibeskill.pitchbound.core.engine.Career.records(s).forEach { (k, v) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(k, Modifier.weight(1f), color = Pb.ChalkDim); Text(v, fontFamily = Numbers) }
+                }
             }
         }
         item { SectionLabel(Tr.t("Career history")) }
@@ -161,6 +219,63 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
                 Text("${r.played}", Modifier.width(40.dp), fontFamily = Numbers)
                 Text(signed(r.gd), Modifier.width(40.dp), fontFamily = Numbers)
                 Text("${r.points}", Modifier.width(40.dp), fontFamily = Numbers, fontWeight = FontWeight.Bold)
+            }
+        }
+        item { SectionLabel(Tr.t("Top scorers"), Modifier.padding(top = 10.dp)) }
+        itemsIndexed(online.vibeskill.pitchbound.core.engine.Career.topScorers(engine, s, showTier)) { i, r ->
+            Row(Modifier.fillMaxWidth().background(if (r.player) Pb.TurfHigh else Pb.Turf, CardShape).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${i + 1}", Modifier.width(28.dp), fontFamily = Numbers)
+                Column(Modifier.weight(1f)) {
+                    Text(r.name, fontWeight = if (r.player) FontWeight.Bold else FontWeight.Normal, color = if (r.player) Pb.Amber else Pb.Chalk)
+                    Text(engine.rules.clubName(r.clubId), style = MaterialTheme.typography.labelMedium, color = Pb.ChalkDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text("${r.goals}", fontFamily = Numbers, fontWeight = FontWeight.Bold)
+            }
+        }
+        for (cup in s.cups) {
+            item { SectionLabel(cup.name + (cup.winner?.let { " · " + Tr.f("won by {0}", engine.comps.teamName(it)) } ?: ""), Modifier.padding(top = 10.dp), color = Pb.Amber) }
+            if (cup.groups.isNotEmpty()) itemsIndexed(cup.groups) { gi, g ->
+                PbCard {
+                    Text(Tr.f("Group {0}", ('A' + gi).toString()), style = MaterialTheme.typography.titleSmall)
+                    engine.comps.groupTable(cup, g).forEach { (team, pts, _) ->
+                        Row(Modifier.fillMaxWidth()) { Text(engine.comps.teamName(team), Modifier.weight(1f), color = if (team == "nat:" + s.nation) Pb.Amber else Pb.Chalk); Text("$pts", fontFamily = Numbers) }
+                    }
+                }
+            }
+            val firstKo = cup.groupStageRounds()
+            items(cup.rounds.indices.filter { it >= firstKo }.reversed()) { r ->
+                PbCard {
+                    Text(engine.comps.roundName(cup, r), style = MaterialTheme.typography.titleSmall, color = Pb.ChalkDim)
+                    cup.rounds[r].forEach { t ->
+                        val mine = t.involves(s.player.clubId) || t.involves("nat:" + s.nation)
+                        val score = if (t.played) "${t.hg}–${t.ag}" + (if (t.pens) " " + Tr.t("(pens)") else "") else "vs"
+                        Text("${engine.comps.teamName(t.home)}  $score  ${engine.comps.teamName(t.away)}", color = if (mine) Pb.Amber else Pb.Chalk,
+                            fontWeight = if (t.winner != null && mine) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(vertical = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The in-game phone: every message from the agent, coach, sponsors, family, fans and the gala. */
+@Composable
+fun PhoneScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listState: LazyListState) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Text(Tr.t("Phone"), style = MaterialTheme.typography.headlineSmall) }
+        if (s.inbox.isEmpty()) item { Text(Tr.t("No messages yet. Your agent, coach and fans will write here."), color = Pb.ChalkDim) }
+        items(s.inbox.reversed()) { m ->
+            PbCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("💬", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(m.from, style = MaterialTheme.typography.titleMedium, color = Pb.Amber)
+                        Text(Tr.f("Season {0} · week {1}", m.season, m.week + 1), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(m.text, style = MaterialTheme.typography.bodyLarge)
             }
         }
     }

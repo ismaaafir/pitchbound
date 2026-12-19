@@ -8,7 +8,7 @@ import online.vibeskill.pitchbound.core.json.Json
  * Tables live in /pitchbound/i18n/<lang>.json (flat object). Supported: tr, pt, es, id (0.3.0); fr, it, de, vi (1.0.0).
  */
 object Tr {
-    val supported = setOf("tr", "pt", "es", "id", "fr", "it", "de", "vi")
+    val supported = setOf("tr", "pt", "es", "id", "fr", "it", "de", "vi", "ru")
     var lang: String = "en"; private set
     private var table: Map<String, String> = emptyMap()
 

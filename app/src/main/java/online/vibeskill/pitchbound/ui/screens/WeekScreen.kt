@@ -44,6 +44,10 @@ class WeekCallbacks(
     val replay: Shot? = null,
     val replayShown: () -> Unit = {},
     val setFullMatch: (Boolean) -> Unit = {},
+    /** The skill whose timing drill is open, if any. */
+    val drilling: Attr? = null,
+    val drill: (Attr) -> Unit = {},
+    val drillDone: () -> Unit = {},
 )
 
 private val attrGlyph = mapOf(
@@ -144,8 +148,9 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
             highlight = key,
             tag = "train_${a.name}",
             leading = { Glyph(attrGlyph.getValue(a), key) },
-        ) { cb.act(Action.Train(TrainingChoice.train(a))) }
+        ) { cb.drill(a) }
     }
+    cb.drilling?.let { a -> item { TimingDrill(a.label) { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) } } }
     item { SectionLabel(Tr.t("Or"), Modifier.padding(top = 4.dp)) }
     item {
         ChoiceRow(Tr.t("Rest"), tag = "rest", detail = Tr.f("+{0} fitness, +{1} morale (fitness now {2})", engine.data.tuning.restFitness, engine.data.tuning.restMorale, p.fitness),
@@ -390,15 +395,28 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
     }
     item { SectionLabel(Tr.f("Transfer window · your overall {0}", engine.rules.overall(s.player))) }
     itemsIndexed(s.offers) { i, o ->
-        ChoiceRow(
-            tag = "offer_$i",
-            title = (if (o.isRenewal) Tr.t("Stay at ") else "") + engine.rules.clubName(o.clubId),
-            detail = Tr.f("{0} · {1} · {2}/wk ({3}) · +{4} to sign", engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)), o.role.label, o.wage, signed(o.wage - s.player.wage), o.signingBonus),
-            badge = if (o.tier < engine.playerLevel(s)) "↑" else null,
-            badgeColor = Pb.Win,
-            highlight = o.tier < engine.playerLevel(s),
-            leading = { ClubCrest(engine, o.clubId, 44.dp) },
-        ) { cb.act(Action.AcceptOffer(o.id)) }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val terms = buildString {
+                append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
+                append(" · ").append(o.role.label).append(" · ").append(Tr.f("{0}/wk ({1})", o.wage, signed(o.wage - s.player.wage)))
+                if (!o.stay) append(" · ").append(Tr.f("{0} seasons", o.years))
+                if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", o.goalBonus))
+                if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", o.signingBonus))
+                if (o.fee > 0) append(" · ").append(Tr.f("fee {0}", online.vibeskill.pitchbound.core.engine.Career.money(o.fee)))
+            }
+            ChoiceRow(
+                tag = "offer_$i",
+                title = when { o.loan -> Tr.t("Loan: "); o.stay -> ""; o.isRenewal -> Tr.t("Stay at "); else -> "" } + (if (o.stay) o.note else engine.rules.clubName(o.clubId)),
+                detail = terms,
+                badge = if (o.tier < engine.playerLevel(s)) "↑" else null,
+                badgeColor = Pb.Win,
+                highlight = o.tier < engine.playerLevel(s),
+                leading = { ClubCrest(engine, o.clubId, 44.dp) },
+            ) { cb.act(Action.AcceptOffer(o.id)) }
+            if (!o.negotiated && !o.stay) TextButton(onClick = { cb.act(Action.Negotiate(o.id)) }, modifier = Modifier.align(Alignment.End).testTag("talk_$i")) {
+                Text(Tr.t("Ask for more"), color = Pb.Amber, fontWeight = FontWeight.Bold)
+            }
+        }
     }
     engine.extraOfferAvailable(s)?.let { tok ->
         item { RewardButton(Tr.t("WATCH A VIDEO: GET ONE MORE TRANSFER OFFER"), cb.rewardedReady, "rw_offer") { cb.watchRewarded(tok) } }

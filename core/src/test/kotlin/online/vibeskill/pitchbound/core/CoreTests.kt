@@ -40,7 +40,7 @@ object CoreTests {
         "1.0 quick start: matchday first, a guaranteed key moment, saved across process death" to ::quickStartFirstMoment,
         "1.0 ad pacing: interstitial >= 100 s apart, max 5 a session, none preloaded in the first-session grace" to ::adPacing10,
         "no real league names in the bundled data" to ::inventedNamesOnly,
-        "all 8 languages translate every string with the same placeholders" to ::languagesComplete,
+        "all 9 languages translate every string with the same placeholders" to ::languagesComplete,
         "12 countries: a career can start in any of them; renamed clubs survive a save" to ::countriesAndRename,
         "12 moment types; shown odds match outcomes within 2 points for every type" to ::oddsMatchOutcomes,
         "quick match has 3 moments, full match 5, with assists counted" to ::matchLengths,
@@ -257,7 +257,7 @@ object CoreTests {
     }
 
     fun languagesComplete() {
-        val langs = listOf("pt", "es", "tr", "id", "fr", "it", "de", "vi")
+        val langs = listOf("pt", "es", "tr", "id", "fr", "it", "de", "vi", "ru")
         val tables = langs.associateWith { l ->
             val text = CoreTests::class.java.getResourceAsStream("/pitchbound/i18n/$l.json")!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
             Json.parseObject(text).filterKeys { !it.startsWith("_") }.mapValues { it.value as String }

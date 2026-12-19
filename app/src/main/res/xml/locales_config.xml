@@ -10,4 +10,5 @@
     <locale android:name="it" />
     <locale android:name="de" />
     <locale android:name="vi" />
+    <locale android:name="ru" />
 </locale-config>

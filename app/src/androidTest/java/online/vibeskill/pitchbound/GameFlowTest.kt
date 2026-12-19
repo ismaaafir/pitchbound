@@ -64,6 +64,12 @@ class GameFlowTest {
 
     private fun click(tag: String) {
         rule.waitForIdle()
+        if (tag.startsWith("train_")) { clickRaw(tag); rule.waitForIdle(); if (exists("drill_skip")) rule.onNodeWithTag("drill_skip").performClick(); return }
+        clickRaw(tag)
+    }
+
+    private fun clickRaw(tag: String) {
+        rule.waitForIdle()
         if (!exists(tag)) {
             val lists = rule.onAllNodes(hasScrollToNodeAction())
             if (lists.fetchSemanticsNodes().isNotEmpty()) lists[0].performScrollToNode(hasTestTag(tag))
