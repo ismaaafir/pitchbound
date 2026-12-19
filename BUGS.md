@@ -18,6 +18,6 @@ Found while building and testing the new app. Status: FIXED (commit on `newapp/1
 | 12 | ads, RU | Unity waterfall for Russia has no real fill expected (Google paused ads in Russia in 2022; Unity stopped business there) | WONTFIX: game is fully playable without ads |
 
 ## Still to run (quality gate)
-- Full career per position (striker, midfielder, defender, goalkeeper) through the UI, bugs added here.
+- Full career per position (striker, winger, midfielder, defender) through the UI, bugs added here.
 - Clipped/untranslated text pass on the store screenshot run for all 10 languages.
 - Stability gate repeated on the final commit.
