@@ -46,10 +46,6 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
     val privacyRequired by ads.privacyOptionsRequired.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val activity = LocalContext.current as Activity
-    val iap = (activity.application as online.vibeskill.pitchbound.PitchboundApp).removeInterstitials
-    LaunchedEffect(Unit) { iap.start() }
-    val iapPrice by iap.price.collectAsState()
-    val iapOwned by iap.owned.collectAsState()
 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) {
@@ -110,6 +106,10 @@ private fun Game(
     ads: AdGateway, activity: Activity, snackbar: SnackbarHostState, online: Boolean = true,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.WEEK) }
+    val iap = (activity.application as online.vibeskill.pitchbound.PitchboundApp).removeInterstitials
+    LaunchedEffect(Unit) { iap.start() }
+    val iapPrice by iap.price.collectAsState()
+    val iapOwned by iap.owned.collectAsState()
     val weekList = rememberLazyListState(); val upList = rememberLazyListState()
     val careerList = rememberLazyListState(); val leagueList = rememberLazyListState(); val phoneList = rememberLazyListState()
     LaunchedEffect(s.phase, s.week) { weekList.scrollToItem(0) }
