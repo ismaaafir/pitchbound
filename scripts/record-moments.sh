@@ -10,12 +10,12 @@ adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 demo enter; demo clock -e hhmm 1930; demo network -e mobile show -e level 4 -e datatype none; demo battery -e level 100 -e plugged false; demo notifications -e visible false
 
-# 1. 46-second recording of the moment reel (12 moment types in turn); warm the process up first
+# 1. ~60-second recording of the moment reel (12 moment types in turn); warm the process up first
 adb shell am start -n $ACT > /dev/null
 sleep 20
 adb shell am start -S -n $ACT > /dev/null
 sleep 3
-adb shell screenrecord --time-limit 52 --bit-rate 8000000 /sdcard/moments.mp4
+adb shell screenrecord --time-limit 75 --bit-rate 8000000 /sdcard/moments.mp4
 adb pull /sdcard/moments.mp4 $OUT/moments-46s.mp4
 
 # 2. stills (burst every ~0.35 s through one moment) per locale, for store screenshots 1-2
