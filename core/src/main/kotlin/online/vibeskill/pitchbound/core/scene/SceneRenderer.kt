@@ -231,6 +231,14 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         for (k in 0 until 3) { val a = f.ballSpin + k * 2.1; c.fillEllipse(p.first + cos(a) * r * 0.5, p.second + sin(a) * r * 0.5, r * 0.28, r * 0.28, 0xFF2B2B2B.toInt()) }
     }
 
+    /** One figure at a screen spot, [px] pixels per metre (icon, store art); [head] enlarges the head for art. */
+    fun drawFigure(c: Canvas2D, a: Actor, x: Double, y: Double, px: Double, head: Double = 1.0) {
+        headScale = head; showMarker = false
+        try { drawActor(c, { _ -> Triple(x, y, px) }, a) } finally { headScale = 1.0; showMarker = true }
+    }
+    private var headScale = 1.0
+    private var showMarker = true
+
     private fun drawActor(c: Canvas2D, P: (V3) -> Triple<Double, Double, Double>, a: Actor) {
         val base = P(a.pos)
         val s = base.third
@@ -328,7 +336,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         // rounded shoulders over the arm joints
         for (sd in listOf(-1.0, 1.0)) c.fillEllipse(n.first + sd * tw * 0.8, n.second + s * 0.03, limb * 0.62, limb * 0.55, if (sd < 0) shade(kit, 0.9) else kit)
         // head: outline, ears, face (when facing us) and hair
-        val hd = pt(pose.head); val hr = 0.125 * s
+        val hd0 = pt(pose.head); val hr = 0.125 * s * headScale
+        val hd = hd0.first to (hd0.second - (headScale - 1) * 0.125 * s * 0.8)
         if (hairStyle == 3) { // the afro sits behind the head
             if (ol > 0) c.fillEllipse(hd.first, hd.second - hr * 0.3, hr * 1.42 + ol, hr * 1.3 + ol, ink)
             c.fillEllipse(hd.first, hd.second - hr * 0.3, hr * 1.42, hr * 1.3, hair)
@@ -350,7 +359,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             else c.line(hd.first - hr * 0.22, hd.second + hr * 0.55, hd.first + hr * 0.22, hd.second + hr * 0.55, hr * 0.08, shade(skin, 0.6))
             if ((hash ushr 12) % 4 == 0) c.fillEllipse(hd.first, hd.second + hr * 0.75, hr * 0.62, hr * 0.32, (hair and 0x00FFFFFF) or 0x99000000.toInt()) // beard
         }
-        if (a.hero) { // a small marker over the player so he is easy to find
+        if (a.hero && showMarker) { // a small marker over the player so he is easy to find
             val my = hd.second - hr * 3.2
             c.fillPoly(doubleArrayOf(hd.first - hr * 0.7, hd.first + hr * 0.7, hd.first), doubleArrayOf(my, my, my + hr * 0.9), 3, 0xFFF2D43B.toInt())
         }
