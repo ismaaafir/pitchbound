@@ -29,7 +29,8 @@ enum class Phase { TRAINING, PRE_MATCH, KEY_MOMENT, POST_MATCH, EVENT, EVENT_OUT
 
 enum class TrainingKind { TRAIN, REST, SPONSOR }
 
-data class TrainingChoice(val kind: TrainingKind, val attr: Attr? = null) {
+/** [drill] 0..3 = taps landed in the timing drill (more progress from the session). */
+data class TrainingChoice(val kind: TrainingKind, val attr: Attr? = null, val drill: Int = 0) {
     companion object {
         fun train(a: Attr) = TrainingChoice(TrainingKind.TRAIN, a)
         val REST = TrainingChoice(TrainingKind.REST)
@@ -75,6 +76,10 @@ class TableRow(val clubId: String) {
 
 class SeasonStats {
     var apps = 0; var goals = 0; var assists = 0; var ratingSum = 0.0; var keyMomentsWon = 0; var keyMomentsTried = 0
+    var wins = 0; var draws = 0; var losses = 0
+    /** League ratings in order (Player of the Month). */
+    val ratings: MutableList<Double> = mutableListOf()
+    var leagueGoals = 0
     val avgRating get() = if (apps == 0) 0.0 else ratingSum / apps
 }
 
@@ -213,6 +218,12 @@ class ActiveEvent(
     var outcome: String? = null,
 )
 
+/**
+ * A contract on the table. [tier] is the world level of the club's league. [years] contract length,
+ * [goalBonus] coins per goal, [fee] the transfer fee the buying club pays (0 = free agent or renewal),
+ * [loan] a one-season loan (wage paid by the loan club, back to the parent club after).
+ * [negotiated] = the player already pushed for better terms once.
+ */
 class TransferOffer(
     val id: String,
     val clubId: String,
@@ -222,6 +233,13 @@ class TransferOffer(
     val role: SquadRole,
     val isRenewal: Boolean,
     val note: String,
+    val years: Int = 2,
+    val goalBonus: Int = 0,
+    val fee: Long = 0,
+    val loan: Boolean = false,
+    val negotiated: Boolean = false,
+    /** Contract continues unchanged (no new signature). */
+    val stay: Boolean = false,
 )
 
 class SeasonEndSummary(val record: SeasonRecord, val tables: Map<Int, List<String>>, val promoted: List<String>, val relegated: List<String>, val reputationChange: Int)
@@ -272,4 +290,23 @@ class GameState(
     val trophies: MutableList<Trophy> = mutableListOf(),
     /** Last season's league champions (top division, every country): they enter the Golden Club Cup. */
     val lastChampions: MutableSet<String> = mutableSetOf(),
+    /** Seasons left on the contract, including this one. */
+    var contractYears: Int = 2,
+    /** Coins per goal in the current contract. */
+    var goalBonus: Int = 0,
+    /** Parent club while on loan. */
+    var loanFrom: String? = null,
+    var seasonsAtClub: Int = 0,
+    var captain: Boolean = false,
+    /** Messages on the in-game phone, newest last. */
+    val inbox: MutableList<PhoneMsg> = mutableListOf(),
+    /** Sponsor deal id, boots owned and worn. */
+    var sponsor: String? = null,
+    val boots: MutableSet<String> = mutableSetOf(),
+    var bootsOn: String? = null,
+    /** Where the player finished at last year's Golden Pitch gala (0 = none yet). */
+    var lastGalaRank: Int = 0,
 )
+
+/** A message on the in-game phone. [from] is a role (agent, coach, sponsor, fans, national team, gala, family). */
+class PhoneMsg(val season: Int, val week: Int, val from: String, val text: String)

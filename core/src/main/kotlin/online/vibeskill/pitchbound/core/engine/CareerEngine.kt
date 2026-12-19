@@ -33,6 +33,11 @@ sealed class Action {
     data class AcceptOffer(val offerId: String) : Action()
     data class BuyAttr(val attr: Attr) : Action()
     data class BuyFacility(val facility: Facility) : Action()
+    /** Push for better terms on a contract offer (once per offer; the club may walk away). */
+    data class Negotiate(val offerId: String) : Action()
+    data class BuyBoots(val id: String) : Action()
+    data class WearBoots(val id: String) : Action()
+    data class SignSponsor(val id: String) : Action()
 }
 
 /**
@@ -171,12 +176,18 @@ class CareerEngine(val data: GameData) {
             Phase.POST_MATCH -> out += Action.ContinueAfterMatch
             Phase.EVENT -> s.activeEvent?.choices?.forEach { out += Action.EventChoice(it.id) }
             Phase.EVENT_OUTCOME -> out += Action.ContinueAfterEvent
-            Phase.SEASON_END -> s.offers.forEach { out += Action.AcceptOffer(it.id) }
+            Phase.SEASON_END -> {
+                s.offers.forEach { out += Action.AcceptOffer(it.id) }
+                s.offers.filter { !it.negotiated && !it.stay }.forEach { out += Action.Negotiate(it.id) }
+            }
             Phase.RETIRED -> {}
         }
         if (canShop(s)) {
             Attr.entries.filter { s.player[it] < t.attrMax && s.player.coins >= rules.attrCost(s.player[it]) }.forEach { out += Action.BuyAttr(it) }
             Facility.entries.filter { it !in s.player.facilities && s.player.coins >= rules.facilityCost(it) }.forEach { out += Action.BuyFacility(it) }
+            Career.BOOTS.filter { it.id !in s.boots && s.player.coins >= it.price }.forEach { out += Action.BuyBoots(it.id) }
+            s.boots.filter { it != s.bootsOn }.forEach { out += Action.WearBoots(it) }
+            availableSponsors(s).forEach { out += Action.SignSponsor(it.id) }
         }
         return out
     }
@@ -191,6 +202,10 @@ class CareerEngine(val data: GameData) {
         is Action.AcceptOffer -> acceptOffer(s, a.offerId)
         is Action.BuyAttr -> buyAttribute(s, a.attr)
         is Action.BuyFacility -> buyFacility(s, a.facility)
+        is Action.Negotiate -> negotiate(s, a.offerId)
+        is Action.BuyBoots -> buyBoots(s, a.id)
+        is Action.WearBoots -> wearBoots(s, a.id)
+        is Action.SignSponsor -> signSponsor(s, a.id)
     }
 
     // ---- weekly actions ----------------------------------------------------------------
@@ -201,7 +216,7 @@ class CareerEngine(val data: GameData) {
         val note: String = when (choice.kind) {
             TrainingKind.TRAIN -> {
                 val a = choice.attr ?: return ActionResult.rejected(Tr.t("Pick an attribute"))
-                val gain = rules.trainingGain(p)
+                val gain = rules.trainingGain(p) * (1 + 0.2 * choice.drill.coerceIn(0, 3))
                 val before = p[a]
                 addProgress(p, a, gain)
                 p.fitness = (p.fitness - t.trainingFitnessCost).coerceIn(0, 100)
@@ -360,17 +375,19 @@ class CareerEngine(val data: GameData) {
         val boost = if (first) FIRST_MOMENT_BOOST else 0.0
         val keeper = comps.strengthOf(s, oppId)
         val options = sc.options.map { o ->
-            KeyMomentOption(o.id, o.label, o.attrs, baseOdds(p, o.attrs, o.bias + boost, keeper), o.assist)
+            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost, keeper), o.assist)
         }
         return KeyMoment(sc.id, fill(s, sc.text, oppId), options, minute)
     }
 
     /** Odds before the shot input: attributes against the opponent, capped by the data's min and max. */
-    fun baseOdds(p: Player, attrs: List<Attr>, bias: Double, opponentStrength: Int): Double {
+    fun baseOdds(p: Player, attrs: List<Attr>, bias: Double, opponentStrength: Int): Double =
+        oddsFrom(attrs.map { p[it] }.average(), p.fitness, bias, opponentStrength)
+
+    private fun oddsFrom(avg: Double, fitness: Int, bias: Double, opponentStrength: Int): Double {
         val cfg = data.keyMoments
-        val avg = attrs.map { p[it] }.average()
         var odds = cfg.base + bias + (avg - opponentStrength) * cfg.slope
-        if (p.fitness < t.lowFitnessPenalty) odds -= (t.lowFitnessPenalty - p.fitness) / 200.0
+        if (fitness < t.lowFitnessPenalty) odds -= (t.lowFitnessPenalty - fitness) / 200.0
         return (odds.coerceIn(cfg.min, cfg.max) * 100).roundToInt() / 100.0
     }
 
@@ -441,6 +458,10 @@ class CareerEngine(val data: GameData) {
             if (nations) { s.natCaps++; s.natGoals += r.goals } else {
                 val st = s.season.stats
                 st.apps++; st.goals += r.goals; st.assists += r.assists; st.ratingSum += r.rating
+                when { r.goalsFor > r.goalsAgainst -> st.wins++; r.goalsFor < r.goalsAgainst -> st.losses++; else -> st.draws++ }
+                if (r.comp == "league") { st.ratings += r.rating; st.leagueGoals += r.goals }
+                val perGoal = s.goalBonus + (Career.SPONSORS.firstOrNull { it.id == s.sponsor }?.perGoal ?: 0)
+                if (r.goals > 0 && perGoal > 0) credit(s, TxKind.SPONSOR, (perGoal * r.goals).toLong(), Tr.t("Goal bonuses"))
             }
             val main = t.overallWeights.getValue(p.position).maxByOrNull { it.value }!!.key
             addProgress(p, main, t.matchProgress)
@@ -552,9 +573,10 @@ class CareerEngine(val data: GameData) {
     }
 
     /** Token for a full fitness recovery on a tired training week. */
+    /** Full fitness by video: up to twice per in-game week. */
     fun fitnessBoostAvailable(s: GameState): String? {
-        val tok = "fit:${s.careerId}:${s.totalWeeks}"
-        return if (s.phase == Phase.TRAINING && s.player.fitness < 70 && tok !in s.rewardClaims) tok else null
+        if (s.player.fitness >= 70 || (s.phase != Phase.TRAINING && s.phase != Phase.PRE_MATCH)) return null
+        return (1..2).map { "fit:${s.careerId}:${s.totalWeeks}:$it" }.firstOrNull { it !in s.rewardClaims }
     }
 
     fun claimFitnessBoost(s: GameState, token: String): RewardResult {
@@ -681,6 +703,7 @@ class CareerEngine(val data: GameData) {
         e.attrs.forEach { (a, v) -> p[a] = (p[a] + v).coerceIn(1, t.attrMax) }
         ev.chosenId = c.id
         ev.outcome = fill(s, c.result, s.lastReport?.opponentId)
+        phone(s, ev.speaker, ev.text + "\n→ " + c.label + "\n" + ev.outcome)
         s.peakOverall = maxOf(s.peakOverall, rules.overall(p))
         s.phase = Phase.EVENT_OUTCOME
         return ActionResult.ok(ev.outcome!!)
@@ -696,6 +719,7 @@ class CareerEngine(val data: GameData) {
     private fun advanceWeek(s: GameState) {
         val p = s.player
         p.fitness = (p.fitness + t.weeklyRecovery + if (Facility.PHYSIO in p.facilities) t.physioBonus else 0).coerceIn(0, 100)
+        Career.SPONSORS.firstOrNull { it.id == s.sponsor }?.let { credit(s, TxKind.SPONSOR, it.weekly.toLong(), it.name) }
         s.totalWeeks++
         s.week++
         s.pendingTraining = null
@@ -744,6 +768,14 @@ class CareerEngine(val data: GameData) {
             }
         }
         if (p.clubId in promoted && pos == 1) honours += Tr.f("Promoted with {0}", rules.clubName(p.clubId))
+        // awards (all invented): player of the month, top scorer, best young player, team of the season
+        val league = rules.leagueName(country, tier)
+        val months = st.ratings.chunked(4).count { it.size >= 3 && it.average() >= 7.4 }
+        repeat(months) { award(s, Tr.f("Player of the Month · {0}", league), honours) }
+        val top = Career.topScorers(this, s, tier, 1).firstOrNull()
+        if (top != null && top.player && st.leagueGoals >= 5) award(s, Tr.f("Top scorer · {0}", league), honours)
+        if (p.age <= 21 && st.apps >= 8 && st.avgRating >= 7.0) award(s, Tr.f("Best young player · {0}", league), honours)
+        if (st.apps >= 10 && st.avgRating >= 7.2) award(s, Tr.f("Team of the season · {0}", league), honours)
         val role = rules.role(s)
         val repDelta = ((st.avgRating - 6.0).coerceAtLeast(-1.0) * t.repPerRatingPoint * (if (st.apps > 0) 1 else 0) +
             st.goals * t.repPerGoal + st.assists * t.repPerAssist + t.repTierBonus(level) +
@@ -756,6 +788,15 @@ class CareerEngine(val data: GameData) {
         )
         s.history += record
         s.peakOverall = maxOf(s.peakOverall, rules.overall(p))
+        // the year-end gala for the world's best player (invented)
+        val gala = withRng(s) { rng -> Career.gala(this, s, record, rng) }
+        phone(s, Tr.t("Golden Pitch Gala"), Tr.f("The Golden Pitch {0}: 1. {1}  2. {2}  3. {3}. You finished {4}.", gala.year,
+            gala.top3[0].first, gala.top3[1].first, gala.top3[2].first, if (gala.playerRank <= 50) ordinalOf(gala.playerRank) else "—"))
+        if (gala.playerRank == 1) award(s, Tr.f("Golden Pitch {0}", gala.year), null)
+        s.lastGalaRank = gala.playerRank
+        // contract and squad status
+        s.contractYears = (s.contractYears - 1).coerceAtLeast(0)
+        s.seasonsAtClub++
         s.seasonEnd = SeasonEndSummary(record, tables, promoted, relegated, repDelta)
         s.lastChampions.clear(); s.lastChampions += champions
         if (p.age + 1 > t.retireAge) {
@@ -790,6 +831,20 @@ class CareerEngine(val data: GameData) {
         return ActionResult.ok()
     }
 
+    private fun award(s: GameState, name: String, honours: MutableList<String>?) {
+        s.trophies += Trophy(name, s.season.year, rules.clubName(s.player.clubId), "award")
+        honours?.add(name)
+        phone(s, Tr.t("Awards"), Tr.f("You won: {0}", name))
+    }
+
+    private fun ordinalOf(n: Int) = Tr.f("#{0}", n)
+
+    /** Adds a message to the in-game phone (last 40 kept). */
+    fun phone(s: GameState, from: String, text: String) {
+        s.inbox += PhoneMsg(s.season.number, s.week, from, text)
+        while (s.inbox.size > 40) s.inbox.removeAt(0)
+    }
+
     private fun retire(s: GameState) {
         val p = s.player
         s.hall += CareerSummary(
@@ -808,48 +863,110 @@ class CareerEngine(val data: GameData) {
         val out = mutableListOf<TransferOffer>()
         val curStrength = s.clubStrength.getValue(p.clubId)
         val curLevel = levelOf(s, p.clubId)
-        if (ovr >= curStrength + t.releaseMargin) {
+        val parent = s.loanFrom
+        if (parent != null) {
+            // end of a loan: back to the parent club, on the old contract
+            val role = rules.roleFor(ovr, s.clubStrength.getValue(parent))
+            out += TransferOffer("parent", parent, levelOf(s, parent), p.wage, 0, role, true, Tr.f("Back to {0}", rules.clubName(parent)), years = s.contractYears.coerceAtLeast(1), goalBonus = s.goalBonus, stay = true)
+        } else if (s.contractYears > 0) {
+            // still under contract: stay as you are, or take an improved deal if you have earned it
+            val role = rules.roleFor(ovr, curStrength)
+            out += TransferOffer("stay", p.clubId, curLevel, p.wage, 0, role, true, Tr.f("Stay at {0} ({1} more seasons)", rules.clubName(p.clubId), s.contractYears), years = s.contractYears, goalBonus = s.goalBonus, stay = true)
+            val better = rules.baseWage(curLevel, role, agent)
+            if (better > p.wage * 1.1) out += TransferOffer("renew", p.clubId, curLevel, better, better * 2, role, true, Tr.f("New deal at {0}", rules.clubName(p.clubId)), years = 3 + rng.nextInt(2), goalBonus = goalBonusFor(curLevel))
+        } else if (ovr >= curStrength + t.releaseMargin) {
             val role = rules.roleFor(ovr, curStrength)
             val wage = maxOf(p.wage, rules.baseWage(curLevel, role, agent))
-            out += TransferOffer("renew", p.clubId, curLevel, wage, wage, role, true, Tr.f("Stay at {0}", rules.clubName(p.clubId)))
+            out += TransferOffer("renew", p.clubId, curLevel, wage, wage, role, true, Tr.f("Stay at {0}", rules.clubName(p.clubId)), years = 2 + rng.nextInt(3), goalBonus = goalBonusFor(curLevel))
         }
         val interestBoost = p.interest / 5
+        val home = rules.countryOf(parent ?: p.clubId)
         val candidates = data.clubs.map { it.id }.filter { id ->
             val str = s.clubStrength.getValue(id); val tr = levelOf(s, id)
-            id != p.clubId && str >= ovr - t.strengthWindowBelow && str <= ovr + t.strengthWindowAbove &&
-                p.reputation + interestBoost >= t.minRepFor(tr)
+            // clubs abroad want a slightly bigger name
+            val abroad = if (rules.countryOf(id) != home) 6 else 0
+            id != p.clubId && id != parent && str >= ovr - t.strengthWindowBelow && str <= ovr + t.strengthWindowAbove &&
+                p.reputation + interestBoost >= t.minRepFor(tr) + abroad
         }
         val n = t.baseOffers + (if (agent) 1 else 0) + (if (p.interest >= 50) 1 else 0)
         // prefer stronger clubs, with some luck
         val ranked = candidates.map { it to s.clubStrength.getValue(it) + rng.nextInt(10) }.sortedByDescending { it.second }.map { it.first }
-        for (id in ranked.take(n)) out += offerFrom(s, id, ovr, agent)
+        for (id in ranked.take(n)) out += offerFrom(s, id, ovr, agent, rng)
+        // a loan when you are stuck on the bench at a strong club
+        if (parent == null && rules.roleFor(ovr, curStrength) == SquadRole.BENCH && p.age <= 24) {
+            data.clubs.map { it.id }.filter { it != p.clubId && rules.roleFor(ovr, s.clubStrength.getValue(it)) == SquadRole.STARTER && s.clubStrength.getValue(it) >= ovr - 8 }
+                .maxByOrNull { s.clubStrength.getValue(it) }?.let { id ->
+                    val tr = levelOf(s, id)
+                    out += TransferOffer("loan:$id", id, tr, rules.baseWage(tr, SquadRole.STARTER, agent), 0, SquadRole.STARTER, false,
+                        Tr.f("One-season loan to {0} · {1}", rules.clubName(id), rules.leagueName(rules.countryOf(id), s.clubTier.getValue(id))), years = 1, loan = true)
+                }
+        }
         if (out.isEmpty()) {
             // never a dead end: a club from the bottom division always wants a free player
-            val home = playerCountry(s)
             val fallback = data.clubs.filter { it.country == home }.map { it.id }.filter { it != p.clubId && s.clubTier.getValue(it) == data.bottomTier }
                 .minByOrNull { s.clubStrength.getValue(it) } ?: data.clubs.first { it.id != p.clubId }.id
-            out += offerFrom(s, fallback, ovr, agent)
+            out += offerFrom(s, fallback, ovr, agent, rng)
         }
         return out
     }
 
-    private fun offerFrom(s: GameState, id: String, ovr: Int, agent: Boolean): TransferOffer {
+    private fun goalBonusFor(level: Int) = when (level) { 1 -> 100; 2 -> 45; 3 -> 20; 4 -> 10; else -> 5 }
+
+    private fun offerFrom(s: GameState, id: String, ovr: Int, agent: Boolean, rng: Rng? = null): TransferOffer {
         val tr = levelOf(s, id)
         val role = rules.roleFor(ovr, s.clubStrength.getValue(id))
         val wage = rules.baseWage(tr, role, agent)
         val diff = wage - s.player.wage
         val sign = if (diff >= 0) "+$diff" else "−${-diff}"
+        val years = 1 + (rng?.nextInt(4) ?: 1)
+        val fee = if (s.contractYears > 0 && s.loanFrom == null) Career.marketValue(ovr, s.player.age, s.player.reputation, levelOf(s, s.player.clubId)) else 0L
         return TransferOffer("o:$id", id, tr, wage, wage * t.signingBonusWeeks, role, false,
-            Tr.f("{0} at {1} · {2} · {3}/wk ({4})", role.label, rules.clubName(id), rules.leagueName(rules.countryOf(id), s.clubTier.getValue(id)), wage, sign))
+            Tr.f("{0} at {1} · {2} · {3}/wk ({4})", role.label, rules.clubName(id), rules.leagueName(rules.countryOf(id), s.clubTier.getValue(id)), wage, sign),
+            years = years, goalBonus = goalBonusFor(tr), fee = fee)
+    }
+
+    /** Ask for more: the club improves wage, bonus and signing fee, or walks away. Once per offer. */
+    fun negotiate(s: GameState, offerId: String): ActionResult {
+        if (s.phase != Phase.SEASON_END) return ActionResult.rejected(Tr.t("Transfer window is closed"))
+        val i = s.offers.indexOfFirst { it.id == offerId }
+        if (i < 0) return ActionResult.rejected(Tr.t("Unknown offer"))
+        val o = s.offers[i]
+        if (o.negotiated || o.stay) return ActionResult.rejected(Tr.t("They won't move on these terms"))
+        val p = s.player
+        val leverage = 0.4 + (rules.overall(p) - s.clubStrength.getValue(o.clubId)) * 0.03 + p.reputation / 250.0 + (if (Facility.AGENT in p.facilities) 0.15 else 0.0)
+        val yes = withRng(s) { it.nextDouble() < leverage.coerceIn(0.15, 0.9) }
+        val list = s.offers.toMutableList()
+        return if (yes) {
+            val wage = ((o.wage * 1.15) / 5).roundToInt() * 5
+            list[i] = TransferOffer(o.id, o.clubId, o.tier, wage, (o.signingBonus * 1.25).roundToInt(), o.role, o.isRenewal, o.note.substringBefore(" · ") + " · " + Tr.f("{0}/wk after talks", wage),
+                o.years, (o.goalBonus * 1.3).roundToInt() + 10, o.fee, o.loan, negotiated = true)
+            s.offers = list
+            ActionResult.ok(Tr.f("{0} agree: {1} a week.", rules.clubName(o.clubId), wage))
+        } else if (list.size > 1) {
+            list.removeAt(i); s.offers = list
+            ActionResult.ok(Tr.f("{0} walk away from the talks.", rules.clubName(o.clubId)))
+        } else {
+            list[i] = TransferOffer(o.id, o.clubId, o.tier, o.wage, o.signingBonus, o.role, o.isRenewal, o.note, o.years, o.goalBonus, o.fee, o.loan, negotiated = true)
+            s.offers = list
+            ActionResult.ok(Tr.f("{0} won't improve the offer.", rules.clubName(o.clubId)))
+        }
     }
 
     fun acceptOffer(s: GameState, offerId: String): ActionResult {
         if (s.phase != Phase.SEASON_END) return ActionResult.rejected(Tr.t("Transfer window is closed"))
         val o = s.offers.firstOrNull { it.id == offerId } ?: return ActionResult.rejected(Tr.t("Unknown offer"))
         val p = s.player
+        val oldClub = p.clubId
         p.clubId = o.clubId
         p.wage = o.wage
         if (o.signingBonus > 0) credit(s, TxKind.SIGNING_BONUS, o.signingBonus.toLong(), if (o.isRenewal) Tr.t("Renewal bonus") else Tr.t("Signing bonus"))
+        when {
+            o.loan -> { s.loanFrom = s.loanFrom ?: oldClub; s.contractYears = s.contractYears.coerceAtLeast(1) }
+            o.stay -> { if (o.id == "parent") s.loanFrom = null }
+            else -> { s.contractYears = o.years; s.goalBonus = o.goalBonus; s.loanFrom = null }
+        }
+        if (oldClub != o.clubId) s.seasonsAtClub = 0
+        if (o.fee > 0) phone(s, Tr.t("Agent"), Tr.f("Done deal! {0} paid a {1} fee for you.", rules.clubName(o.clubId), Career.money(o.fee)))
         if (!o.isRenewal) p.interest = maxOf(5, p.interest / 2)
         p.age++
         withRng(s) { rng ->
@@ -869,6 +986,10 @@ class CareerEngine(val data: GameData) {
         s.cupTie = null
         p.morale = (p.morale + 5).coerceIn(0, 100)
         p.fitness = 100
+        // captain: a regular starter who has been at the club two seasons and is well known
+        val wasCaptain = s.captain
+        s.captain = rules.role(s) == SquadRole.STARTER && s.seasonsAtClub >= 2 && p.reputation >= 40 && s.loanFrom == null
+        if (s.captain && !wasCaptain) phone(s, Tr.t("Coach"), Tr.f("You are the new captain of {0}.", rules.clubName(p.clubId)))
         s.week = 0
         s.offers = emptyList()
         s.seasonEnd = null
@@ -901,6 +1022,38 @@ class CareerEngine(val data: GameData) {
         p.facilities += f
         return ActionResult.ok("${f.label} hired")
     }
+
+    fun buyBoots(s: GameState, id: String): ActionResult {
+        if (!canShop(s)) return ActionResult.rejected(Tr.t("Finish the current decision first"))
+        val b = Career.BOOTS.firstOrNull { it.id == id } ?: return ActionResult.rejected(Tr.t("Unknown boots"))
+        if (id in s.boots) return ActionResult.rejected(Tr.t("Already yours"))
+        if (s.player.coins < b.price) return ActionResult.rejected(Tr.f("Need {0} more coins", b.price - s.player.coins))
+        debit(s, TxKind.UPGRADE, b.price, b.name)
+        s.boots += id; s.bootsOn = id
+        return ActionResult.ok(Tr.f("{0}: on your feet", b.name))
+    }
+
+    fun wearBoots(s: GameState, id: String): ActionResult {
+        if (id !in s.boots) return ActionResult.rejected(Tr.t("Not yours yet"))
+        s.bootsOn = id
+        return ActionResult.ok()
+    }
+
+    /** Sponsors that would sign you now (better than your current deal). */
+    fun availableSponsors(s: GameState): List<SponsorDef> {
+        val cur = Career.SPONSORS.indexOfFirst { it.id == s.sponsor }
+        return Career.SPONSORS.withIndex().filter { (i, d) -> i > cur && s.player.reputation >= d.minRep }.map { it.value }
+    }
+
+    fun signSponsor(s: GameState, id: String): ActionResult {
+        val d = availableSponsors(s).firstOrNull { it.id == id } ?: return ActionResult.rejected(Tr.t("Not available"))
+        s.sponsor = d.id
+        phone(s, d.name, Tr.f("Welcome aboard! {0} a week and {1} per goal.", d.weekly, d.perGoal))
+        return ActionResult.ok(Tr.f("Signed with {0}", d.name))
+    }
+
+    /** Market value now. */
+    fun marketValue(s: GameState) = Career.marketValue(rules.overall(s.player), s.player.age, s.player.reputation, playerLevel(s))
 
     // ---- economy ledger ----------------------------------------------------------------
 

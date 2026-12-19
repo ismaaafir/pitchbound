@@ -47,7 +47,51 @@ object CoreTests {
         "moment scenes: every type, option and outcome animates sanely and ends where the result says" to ::scenesSane,
         "shot input: aim, power and curve move the odds the right way" to ::shotInput,
         "cups and national team: ties are played, winners crowned, shoot-outs decided, summer tournaments every 2 years" to ::competitions,
+        "contracts: years run down, talks improve or end an offer, loans return, captaincy, awards, sponsors and boots" to ::contractsAndExtras,
     )
+
+    fun contractsAndExtras() {
+        var talksYes = 0; var talksNo = 0; var loans = 0; var captains = 0; var awards = 0; var stays = 0
+        for (i in 0 until 40) {
+            val s = engine.newCareer("C", Position.entries[i % 4], engine.quickStartClub(i.toLong(), data.countries[i % 12].id), 900L + i)
+            val bot = RandomBot(i.toLong())
+            var guard = 0
+            while (s.season.number <= 4 && s.phase != Phase.RETIRED && guard++ < 8000) {
+                if (s.phase == Phase.SEASON_END) {
+                    assertTrue(s.offers.isNotEmpty())
+                    if (s.offers.any { it.stay }) stays++
+                    if (s.offers.any { it.loan }) loans++
+                    val o = s.offers.firstOrNull { !it.negotiated && !it.stay }
+                    if (o != null) {
+                        val before = s.offers.size; val w = o.wage
+                        assertTrue(engine.negotiate(s, o.id).ok)
+                        val after = s.offers.firstOrNull { it.id == o.id }
+                        if (after != null && after.wage > w) talksYes++ else talksNo++
+                        assertTrue(s.offers.isNotEmpty())
+                        assertTrue(engine.negotiate(s, o.id).ok.not() || s.offers.size < before, "second talks are refused")
+                    }
+                    val years0 = s.contractYears
+                    val pick = s.offers.first()
+                    assertTrue(engine.acceptOffer(s, pick.id).ok)
+                    if (pick.stay) assertEquals(years0, s.contractYears) else if (!pick.loan) assertEquals(pick.years, s.contractYears)
+                    if (pick.loan) assertNotNull(s.loanFrom)
+                    if (s.captain) captains++
+                    continue
+                }
+                engine.apply(s, bot.pick(engine, s))
+                // give the bot some money to spend in the shop
+                if (s.phase == Phase.TRAINING && s.player.coins > 3000 && s.boots.isEmpty()) assertTrue(engine.buyBoots(s, "strike").ok)
+                engine.availableSponsors(s).firstOrNull()?.let { assertTrue(engine.signSponsor(s, it.id).ok) }
+            }
+            awards += s.trophies.count { it.kind == "award" }
+            assertTrue(engine.marketValue(s) > 0)
+            assertEquals(SaveCodec.encode(s), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(s))))
+        }
+        println("    talks yes $talksYes / no $talksNo, loans offered $loans, stay offers $stays, captain seasons $captains, awards $awards")
+        assertTrue(talksYes > 0 && talksNo > 0)
+        assertTrue(stays > 0)
+        assertTrue(awards > 0)
+    }
 
     fun competitions() {
         var sawCupNight = 0; var sawShootout = 0; var sawSummer = 0; var cupWinners = 0; var trophies = 0
@@ -334,7 +378,7 @@ object CoreTests {
         if (xt != null) {
             assertEquals(RewardResult.Granted(1), engine.claimExtraOffer(e, xt))
             assertEquals(n0 + 1, e.offers.size)
-            assertEquals(e.offers.size, e.offers.map { it.clubId }.toSet().size, "no duplicate clubs")
+            assertEquals(e.offers.filter { !it.isRenewal }.size, e.offers.filter { !it.isRenewal }.map { it.clubId }.toSet().size, "no duplicate clubs")
             assertEquals(RewardResult.AlreadyClaimed, engine.claimExtraOffer(e, xt))
             assertEquals(n0 + 1, e.offers.size)
             // survives save/load and the new offer can be accepted

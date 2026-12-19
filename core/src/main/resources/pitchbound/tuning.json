@@ -47,7 +47,7 @@
     "bonusPerGoal": 40,
     "bonusPerAssist": 25,
     "attrCostBase": 300,
-    "attrCostGrowth": 1.08,
+    "attrCostGrowth": 1.09,
     "attrCostPivot": 40,
     "attrMax": 99,
     "facilityCost": {"PERSONAL_TRAINER": 2200, "PHYSIO": 1600, "AGENT": 3200},

@@ -59,7 +59,7 @@ object SaveCodec {
         "transactions" to s.transactions.map { linkedMapOf("seq" to it.seq, "season" to it.season, "week" to it.week, "kind" to it.kind.name, "amount" to it.amount, "note" to it.note) },
         "txSeq" to s.txSeq,
         "rewardClaims" to s.rewardClaims.sorted(),
-        "pendingTraining" to s.pendingTraining?.let { linkedMapOf("kind" to it.kind.name, "attr" to it.attr?.name) },
+        "pendingTraining" to s.pendingTraining?.let { linkedMapOf("kind" to it.kind.name, "attr" to it.attr?.name, "drill" to it.drill) },
         "lastTrainingNote" to s.lastTrainingNote,
         "lastReport" to s.lastReport?.let(::report),
         "activeEvent" to s.activeEvent?.let { e ->
@@ -69,7 +69,11 @@ object SaveCodec {
         },
         "eventLastWeek" to s.eventLastWeek.toSortedMap(),
         "eventCount" to s.eventCount.toSortedMap(),
-        "offers" to s.offers.map { linkedMapOf("id" to it.id, "clubId" to it.clubId, "tier" to it.tier, "wage" to it.wage, "signingBonus" to it.signingBonus, "role" to it.role.name, "isRenewal" to it.isRenewal, "note" to it.note) },
+        "offers" to s.offers.map { linkedMapOf("id" to it.id, "clubId" to it.clubId, "tier" to it.tier, "wage" to it.wage, "signingBonus" to it.signingBonus, "role" to it.role.name, "isRenewal" to it.isRenewal, "note" to it.note,
+            "years" to it.years, "goalBonus" to it.goalBonus, "fee" to it.fee, "loan" to it.loan, "negotiated" to it.negotiated, "stay" to it.stay) },
+        "contractYears" to s.contractYears, "goalBonus" to s.goalBonus, "loanFrom" to s.loanFrom, "seasonsAtClub" to s.seasonsAtClub, "captain" to s.captain,
+        "inbox" to s.inbox.map { listOf(it.season, it.week, it.from, it.text) },
+        "sponsor" to s.sponsor, "boots" to s.boots.sorted(), "bootsOn" to s.bootsOn, "lastGalaRank" to s.lastGalaRank,
         "seasonEnd" to s.seasonEnd?.let { se ->
             linkedMapOf("record" to record(se.record), "tables" to se.tables.mapKeys { it.key.toString() }, "promoted" to se.promoted, "relegated" to se.relegated, "reputationChange" to se.reputationChange)
         },
@@ -99,7 +103,8 @@ object SaveCodec {
         "number" to se.number, "year" to se.year,
         "divisions" to se.divisions.mapKeys { it.key.toString() },
         "fixtures" to se.fixtures.mapKeys { it.key.toString() }.mapValues { (_, l) -> l.map { listOf(it.week, it.homeId, it.awayId, it.homeGoals, it.awayGoals) } },
-        "stats" to linkedMapOf("apps" to se.stats.apps, "goals" to se.stats.goals, "assists" to se.stats.assists, "ratingSum" to se.stats.ratingSum, "kmWon" to se.stats.keyMomentsWon, "kmTried" to se.stats.keyMomentsTried),
+        "stats" to linkedMapOf("apps" to se.stats.apps, "goals" to se.stats.goals, "assists" to se.stats.assists, "ratingSum" to se.stats.ratingSum, "kmWon" to se.stats.keyMomentsWon, "kmTried" to se.stats.keyMomentsTried,
+            "w" to se.stats.wins, "d" to se.stats.draws, "l" to se.stats.losses, "ratings" to se.stats.ratings, "leagueGoals" to se.stats.leagueGoals),
     )
 
     private fun record(r: SeasonRecord) = linkedMapOf(
@@ -141,6 +146,8 @@ object SaveCodec {
             sm.objOrNull("stats")?.let { x ->
                 st.apps = x.int("apps"); st.goals = x.int("goals"); st.assists = x.int("assists"); st.ratingSum = x.dbl("ratingSum")
                 st.keyMomentsWon = x.intOr("kmWon", 0); st.keyMomentsTried = x.intOr("kmTried", 0)
+                st.wins = x.intOr("w", 0); st.draws = x.intOr("d", 0); st.losses = x.intOr("l", 0); st.leagueGoals = x.intOr("leagueGoals", 0)
+                (x["ratings"] as? List<*>)?.forEach { st.ratings += (it as Number).toDouble() }
             }
             Season(
                 sm.int("number"), sm.int("year"),
@@ -165,7 +172,7 @@ object SaveCodec {
         s.transactions += m.objList("transactions").map { EconomyTransaction(it.long("seq"), it.int("season"), it.int("week"), TxKind.valueOf(it.str("kind")), it.long("amount"), it.str("note")) }
         s.txSeq = m.long("txSeq")
         s.rewardClaims += m.strList("rewardClaims")
-        s.pendingTraining = m.objOrNull("pendingTraining")?.let { TrainingChoice(TrainingKind.valueOf(it.str("kind")), it.strOrNull("attr")?.let { a -> Attr.valueOf(a) }) }
+        s.pendingTraining = m.objOrNull("pendingTraining")?.let { TrainingChoice(TrainingKind.valueOf(it.str("kind")), it.strOrNull("attr")?.let { a -> Attr.valueOf(a) }, it.intOr("drill", 0)) }
         s.lastTrainingNote = m.strOrNull("lastTrainingNote") ?: ""
         s.lastReport = m.objOrNull("lastReport")?.let(::reportFrom)
         s.activeEvent = m.objOrNull("activeEvent")?.let { e ->
@@ -173,7 +180,12 @@ object SaveCodec {
         }
         m.objOrNull("eventLastWeek")?.forEach { (k, v) -> s.eventLastWeek[k] = (v as Number).toInt() }
         m.objOrNull("eventCount")?.forEach { (k, v) -> s.eventCount[k] = (v as Number).toInt() }
-        s.offers = m.objList("offers").map { TransferOffer(it.str("id"), it.str("clubId"), it.int("tier"), it.int("wage"), it.int("signingBonus"), SquadRole.valueOf(it.str("role")), it.bool("isRenewal"), it.str("note")) }
+        s.offers = m.objList("offers").map { TransferOffer(it.str("id"), it.str("clubId"), it.int("tier"), it.int("wage"), it.int("signingBonus"), SquadRole.valueOf(it.str("role")), it.bool("isRenewal"), it.str("note"),
+            it.intOr("years", 2), it.intOr("goalBonus", 0), (it["fee"] as? Number)?.toLong() ?: 0L, it.boolOr("loan", false), it.boolOr("negotiated", false), it.boolOr("stay", false)) }
+        s.contractYears = m.intOr("contractYears", 2); s.goalBonus = m.intOr("goalBonus", 0); s.loanFrom = m.strOrNull("loanFrom")
+        s.seasonsAtClub = m.intOr("seasonsAtClub", 0); s.captain = m.boolOr("captain", false)
+        (m["inbox"] as? List<*>)?.forEach { x -> val l = x as List<*>; s.inbox += PhoneMsg((l[0] as Number).toInt(), (l[1] as Number).toInt(), l[2] as String, l[3] as String) }
+        s.sponsor = m.strOrNull("sponsor"); s.boots += m.strList("boots"); s.bootsOn = m.strOrNull("bootsOn"); s.lastGalaRank = m.intOr("lastGalaRank", 0)
         s.seasonEnd = m.objOrNull("seasonEnd")?.let { x ->
             SeasonEndSummary(recordFrom(x.obj("record")), x.obj("tables").mapKeys { it.key.toInt() }.mapValues { (_, v) -> (v as List<*>).map { it as String } },
                 x.strList("promoted"), x.strList("relegated"), x.int("reputationChange"))
