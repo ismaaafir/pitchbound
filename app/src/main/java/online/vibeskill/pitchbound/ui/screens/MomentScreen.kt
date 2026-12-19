@@ -104,11 +104,10 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 }
             } else {
                 val o = km.options[i]
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    SmallButton(Tr.t("Change shot"), "km_back", Modifier.weight(1f)) { picked = null }
-                    SmallButton(if (o.assist) Tr.f("Play it without timing ({0})", pct(o.odds)) else Tr.f("Shoot without aiming ({0})", pct(o.odds)), "km_shoot", Modifier.weight(1.6f)) {
-                        cb.takeKeyMoment(i, null)
-                    }
+                // small text links: the gesture on the pitch is the main control
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    LinkText("‹ " + Tr.t("Change shot"), "km_back") { picked = null }
+                    LinkText(if (o.assist) Tr.f("Play it without timing ({0})", pct(o.odds)) else Tr.f("Shoot without aiming ({0})", pct(o.odds)), "km_shoot") { cb.takeKeyMoment(i, null) }
                 }
             }
         }
@@ -161,4 +160,10 @@ private fun SmallButton(label: String, tag: String, modifier: Modifier, onClick:
     Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
         modifier = modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 14.dp).testTag(tag))
+}
+
+@Composable
+private fun LinkText(label: String, tag: String, onClick: () -> Unit) {
+    Text(label, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1,
+        modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp).testTag(tag))
 }

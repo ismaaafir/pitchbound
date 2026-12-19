@@ -166,13 +166,19 @@ fun CareerScreen(
             PbCard(Modifier.testTag("trophy_list")) {
                 // titles one by one (newest first); awards grouped, so a long career's monthly awards stay readable
                 s.trophies.filter { it.kind != "award" }.reversed().forEach { tr ->
-                    Text("🏆 ${tr.name} · ${tr.year}", color = Pb.Amber, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                        online.vibeskill.pitchbound.ui.MiniTrophy(tr.kind); Spacer(Modifier.width(8.dp))
+                        Text("${tr.name} · ${tr.year}", color = Pb.Amber, fontWeight = FontWeight.Bold)
+                    }
                 }
                 s.trophies.filter { it.kind == "award" }.groupBy { it.name }.entries
                     .sortedWith(compareByDescending<Map.Entry<String, List<Trophy>>> { it.value.size }.thenByDescending { e -> e.value.maxOf { it.year } })
                     .forEach { (name, list) ->
                         val years = if (list.size == 1) "${list[0].year}" else "×${list.size} · ${list.minOf { it.year }}–${list.maxOf { it.year }}"
-                        Text("🏅 $name · $years", color = Pb.Chalk, modifier = Modifier.padding(vertical = 2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                            online.vibeskill.pitchbound.ui.MiniTrophy("award"); Spacer(Modifier.width(8.dp))
+                            Text("$name · $years", color = Pb.Chalk)
+                        }
                     }
             }
         }
@@ -357,7 +363,7 @@ private fun AchievementsGrid(s: GameState) {
             for (a in row) {
                 val got = a.id in s.achievements
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (got) "🏅" else "○", fontSize = 18.sp, color = if (got) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.5f))
+                    if (got) online.vibeskill.pitchbound.ui.MiniTrophy("award") else Text("○", fontSize = 18.sp, color = Pb.ChalkDim.copy(alpha = 0.5f))
                     Spacer(Modifier.width(6.dp))
                     Column {
                         Text(a.name, color = if (got) Pb.Chalk else Pb.ChalkDim, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)

@@ -129,3 +129,15 @@ fun shareCard(context: Context, engine: CareerEngine, s: GameState) {
         .putExtra(Intent.EXTRA_TEXT, Tr.t("My player in Football Career: Pitchbound")).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(send, Tr.t("Share my player card")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+
+/** A small drawn trophy or medal for lists (no emoji). */
+@Composable
+fun MiniTrophy(kind: String) {
+    if (kind == "award") Canvas(Modifier.size(18.dp)) {
+        val w = size.width
+        drawLine(Color(0xFF1E4FD8), Offset(w * 0.35f, 0f), Offset(w * 0.5f, w * 0.45f), w * 0.18f)
+        drawLine(Color(0xFFC62828), Offset(w * 0.65f, 0f), Offset(w * 0.5f, w * 0.45f), w * 0.18f)
+        drawCircle(GOLD_DARK, w * 0.3f, Offset(w * 0.5f, w * 0.66f)); drawCircle(GOLD, w * 0.23f, Offset(w * 0.5f, w * 0.66f))
+    } else Canvas(Modifier.size(18.dp, 20.dp)) { trophy(kind) }
+}

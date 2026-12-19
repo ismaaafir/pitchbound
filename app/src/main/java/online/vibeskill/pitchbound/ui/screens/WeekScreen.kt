@@ -138,6 +138,9 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
     val w = engine.data.tuning.overallWeights.getValue(p.position)
     if (s.tutorialStep == 0) item { Tip(Tr.f("First, choose how to spend the week. Training raises the skill you pick; the gold ones matter most for a {0}.", p.position.label.lowercase())) }
     fixtureCard(engine, s)
+    if (s.tutorialStep >= 3) online.vibeskill.pitchbound.core.engine.Career.rival(engine, s)?.let { (name, _, goals) ->
+        item { RivalRace(s.player.name, s.season.stats.leagueGoals, name, goals) }
+    }
     if (s.tutorialStep >= 3) item { DailyCard(engine, s, cb.openDaily) }
     item { SectionLabel(Tr.t("Choose this week's training"), Modifier.padding(top = 6.dp)) }
     val gain = rules.trainingGain(p)
@@ -481,3 +484,22 @@ fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): onli
 
 /** A kit colour per nation (invented, from a fixed palette). */
 fun nationKit(id: String): String = listOf("#F2F2F2", "#1F3A93", "#C62828", "#F2C230", "#1B8A3A", "#FF7A1A", "#0D0D0D", "#6CB4EE", "#7B1FA2")[(id.hashCode() and 0x7fffffff) % 9]
+
+/** The scoring race with the career-long rival: two bars side by side. */
+@Composable
+private fun RivalRace(me: String, mine: Int, rival: String, theirs: Int) {
+    val top = maxOf(mine, theirs, 1).toFloat()
+    PbCard {
+        SectionLabel(Tr.t("Scoring race"), color = Pb.Amber)
+        for ((n, g, you) in listOf(Triple(me, mine, true), Triple(rival, theirs, false))) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(n, Modifier.width(120.dp), color = if (you) Pb.Amber else Pb.Chalk, fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 13.sp)
+                Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Pb.Night)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(g / top).background(if (you) Pb.Amber else Pb.Loss))
+                }
+                Text("$g", Modifier.width(34.dp), textAlign = TextAlign.End, fontFamily = Numbers, fontWeight = FontWeight.Black)
+            }
+        }
+    }
+}

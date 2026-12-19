@@ -172,7 +172,8 @@ fun MomentAim(
                 else -> Tr.t("Touch where you want the ball. Hold for power.")
             },
             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.BottomCenter).then(if (fullScreen) Modifier.navigationBarsPadding().padding(bottom = 96.dp) else Modifier.padding(12.dp)).clip(RoundedCornerShape(12.dp))
+            // full screen: the hint sits under the odds, never over the player
+            modifier = Modifier.align(if (fullScreen) Alignment.TopCenter else Alignment.BottomCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 172.dp) else Modifier.padding(12.dp)).clip(RoundedCornerShape(12.dp))
                 .background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
