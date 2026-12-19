@@ -19,7 +19,7 @@
   },
   "goalShare":   {"STRIKER": 0.42, "WINGER": 0.26, "MIDFIELDER": 0.14, "DEFENDER": 0.05},
   "assistShare": {"STRIKER": 0.14, "WINGER": 0.26, "MIDFIELDER": 0.30, "DEFENDER": 0.06},
-  "moments": {"quick": {"STARTER": 3, "ROTATION": 2, "BENCH": 1}, "full": {"STARTER": 5, "ROTATION": 3, "BENCH": 2}, "thinning": 0.18, "baseGoalShareFactor": 0.4},
+  "moments": {"quick": {"STARTER": 3, "ROTATION": 2, "BENCH": 1}, "full": {"STARTER": 5, "ROTATION": 3, "BENCH": 2}, "thinning": 0.18, "baseGoalShareFactor": 0.25},
   "keyMomentChance": {"STRIKER": 0.75, "WINGER": 0.6, "MIDFIELDER": 0.5, "DEFENDER": 0.35},
 
   "role": {"starterMargin": 2, "rotationMargin": -7, "rotationPlayChance": 0.6, "benchPlayChance": 0.25},
@@ -57,7 +57,7 @@
 
   "reputation": {"perRatingPointAboveSix": 7, "perGoal": 0.5, "perAssist": 0.3, "titleBonus": 6, "promotionBonus": 3, "tierBonus": {"1": 4, "2": 2, "3": 1, "4": 0, "5": 0}},
   "transfers": {
-    "minRepForTier": {"1": 55, "2": 32, "3": 14, "4": 0, "5": 0},
+    "minRepForTier": {"1": 70, "2": 50, "3": 30, "4": 12, "5": 0},
     "strengthWindowBelow": 12,
     "strengthWindowAbove": 4,
     "baseOffers": 2,

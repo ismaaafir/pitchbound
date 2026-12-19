@@ -36,10 +36,11 @@ Collects or shares user data: **Yes** · Encrypted in transit: **Yes** · Deleti
 | Data type | Collected | Shared | Ephemeral | Required | Purposes | Collected by |
 |---|---|---|---|---|---|---|
 | Location → Approximate location (from IP) | Yes | Yes | No | Required | Advertising or marketing; Fraud prevention, security & compliance | Google Mobile Ads + mediation SDKs (Unity, Liftoff, Mintegral, InMobi) |
-| App activity → App interactions | Yes | Yes | No | Required | Advertising or marketing; Analytics | ad SDKs; Firebase (only crash breadcrumbs) |
-| App info and performance → Crash logs | Yes | No | No | Required | App functionality; Analytics | Firebase Crashlytics |
-| App info and performance → Diagnostics | Yes | Yes | No | Required | App functionality; Analytics; Fraud prevention | Crashlytics; ad SDKs |
-| Device or other IDs | Yes | Yes | No | Required | Advertising or marketing; Analytics; Fraud prevention, security & compliance | Advertising ID (ad SDKs); Firebase installation ID |
+| App activity → App interactions | Yes | Yes | No | Required | Advertising or marketing; Analytics | ad SDKs |
+| App info and performance → Diagnostics | Yes | Yes | No | Required | Advertising or marketing; Fraud prevention | ad SDKs |
+| Device or other IDs | Yes | Yes | No | Required | Advertising or marketing; Analytics; Fraud prevention, security & compliance | Advertising ID (ad SDKs) |
+
+No Firebase or other analytics SDK. Crashes are seen through Google Play's Android vitals (collected by Google Play, not by the app). The app downloads one public settings file (ad caps) from GitHub at start; it sends nothing.
 
 Not collected: personal info (the player name stays on the device), financial info, health, messages, photos/videos, audio, files, calendar, contacts, web browsing, **precise location** (the app has no location permission and no location code).
 
@@ -66,4 +67,4 @@ Government app: No · Financial features: None · Health: No · News: No · Fore
 Keep the existing Google line (`google.com, pub-5310224633216220, DIRECT, f08c47fec0942fa0`) and add the lines each mediation partner gives in its dashboard (Unity, Liftoff, Mintegral, InMobi). Changing the website needs the owner's yes.
 
 ## Privacy policy changes (vibeskill.online/apps/pitchbound/privacy)
-Add: Firebase Crashlytics (crash reports, Firebase installation ID), Firebase Remote Config, the four mediation partners with links to their policies, the optional one-time purchase handled by Google Play (we keep only a "purchased" flag on the device), and video clips saved only when the player taps Share. Changing the website needs the owner's yes.
+Add: the four mediation partners with links to their policies, the optional one-time purchase handled by Google Play (we keep only a "purchased" flag on the device), video clips saved only when the player taps Share, and the settings file read from GitHub at start (GitHub sees the device's IP address, as for any web request). Changing the website needs the owner's yes.

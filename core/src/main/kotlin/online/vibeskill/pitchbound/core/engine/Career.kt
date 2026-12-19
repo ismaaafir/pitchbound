@@ -70,6 +70,25 @@ object Career {
         "Wolde", "Rocha", "Ferro", "Yilmazer", "Santika", "Thanh", "Moreau", "Ricci", "Keller", "Alvar", "Dorne", "Castell", "Brenner", "Lasso", "Oyelaran", "Varga", "Sorel", "Pradana")
 
     /** An invented player name, stable for a seed. */
+    /** Your career-long rival's name. */
+    fun rivalOf(s: GameState): String = rivalName(s.careerId.hashCode().toLong() * 7919 + 17)
+
+    /**
+     * The rival this season: at the strongest other club of your division, scoring at about your rate
+     * (a little ahead some seasons, a little behind in others). Null when you are not in a league table.
+     */
+    fun rival(engine: CareerEngine, s: GameState): Triple<String, String, Int>? {
+        val tier = engine.playerTier(s)
+        val ids = s.season.divisions[tier] ?: return null
+        if (s.player.clubId !in ids) return null
+        val club = ids.filter { it != s.player.clubId }.maxByOrNull { s.clubStrength.getValue(it) } ?: return null
+        val r = java.util.Random((s.careerId + s.season.number).hashCode().toLong())
+        val pace = 0.8 + r.nextDouble() * 0.45
+        val played = s.week.coerceAtLeast(0)
+        val goals = maxOf((s.season.stats.leagueGoals * pace).roundToInt(), (played * (0.5 + r.nextDouble() * 0.3)).roundToInt())
+        return Triple(rivalOf(s), club, goals)
+    }
+
     fun rivalName(seed: Long): String {
         val r = java.util.Random(seed)
         return FIRST[r.nextInt(FIRST.size)] + " " + LAST[r.nextInt(LAST.size)]
@@ -90,7 +109,14 @@ object Career {
             val share = 0.22 + r.nextDouble() * 0.18
             ScorerRow(rivalName(seed), id, (clubGoals * share).roundToInt(), false)
         }.toMutableList()
-        if (s.player.clubId in ids) rows += ScorerRow(s.player.name, s.player.clubId, s.season.stats.leagueGoals, true)
+        if (s.player.clubId in ids) {
+            rows += ScorerRow(s.player.name, s.player.clubId, s.season.stats.leagueGoals, true)
+            // your rival: the same named forward follows you up the leagues and keeps the scoring race close
+            rival(engine, s)?.let { (name, club, goals) ->
+                val i = rows.indexOfFirst { it.clubId == club && !it.player }
+                if (i >= 0) rows[i] = ScorerRow(name, club, goals, false)
+            }
+        }
         return rows.sortedWith(compareByDescending<ScorerRow> { it.goals }.thenByDescending { it.player }).take(limit)
     }
 
@@ -112,8 +138,11 @@ object Career {
     /** Year-end gala: score from the season (rating, goals, trophies, reputation, league level). Rivals are invented. */
     fun gala(engine: CareerEngine, s: GameState, rec: SeasonRecord, rng: Rng): GalaResult {
         val trophiesThisYear = s.trophies.count { it.year == rec.year && it.kind != "award" }
-        val mine = (rec.avgRating * 10 + rec.goals * 1.2 + rec.assists * 0.6 + trophiesThisYear * 8 + s.player.reputation * 0.5 - (rec.tier - 1) * 14).roundToInt()
-        val rivals = (0 until 6).map { i -> rivalName(s.seed + rec.year * 31L + i) to (120 + rng.nextInt(45) - i * 4) }
+        // the world's best is a great player on the biggest stage, not just a prolific one in a small league
+        val ovr = engine.rules.overall(s.player)
+        val level = engine.levelOf(s, s.player.clubId)
+        val mine = (ovr * 1.6 + rec.avgRating * 4 + rec.goals * 0.6 + rec.assists * 0.3 + trophiesThisYear * 6 + s.player.reputation * 0.2 - (level - 1) * 18).roundToInt()
+        val rivals = (0 until 6).map { i -> (if (i == 0) rivalOf(s) else rivalName(s.seed + rec.year * 31L + i)) to (185 + rng.nextInt(25) - i * 4) }
         val all = (rivals + (s.player.name to mine)).sortedByDescending { it.second }
         return GalaResult(rec.year, all.take(3), all.indexOfFirst { it.first == s.player.name && it.second == mine } + 1)
     }

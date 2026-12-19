@@ -1,0 +1,9 @@
+{
+  "interstitial_min_seconds": 100,
+  "interstitial_max_per_session": 5,
+  "interstitial_first_session_grace_seconds": 120,
+  "interstitial_after_rewarded_seconds": 30,
+  "interstitial_every_weeks": 3,
+  "remove_interstitials_iap_enabled": false,
+  "banner_enabled": true
+}

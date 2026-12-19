@@ -5,14 +5,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// Firebase is wired only when the new app's google-services.json is present (CI writes it from the
-// GOOGLE_SERVICES_JSON secret). Without it the app still builds and runs; the crash log stays local.
-val hasFirebase = file("google-services.json").exists()
-if (hasFirebase) {
-    apply(plugin = "com.google.gms.google-services")
-    apply(plugin = "com.google.firebase.crashlytics")
-}
-
 // AdMob ids of the NEW app (Football Career: Pitchbound) come from repo variables PITCHBOUND_ADMOB_*.
 // Until the owner creates that AdMob app, release builds fall back to Google's test ids and say so
 // (BuildConfig.ADS_IDS_PENDING); the release workflow refuses to publish a production AAB in that state.
@@ -90,8 +82,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    defaultConfig { buildConfigField("boolean", "HAS_FIREBASE", "$hasFirebase") }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -119,9 +109,6 @@ dependencies {
     implementation(libs.mintegral.adapter)
     implementation(libs.inmobi.adapter)
     implementation(libs.play.review)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.crashlytics)
-    implementation(libs.firebase.config)
     // Override the old versions the ads SDK brings in (see libs.versions.toml).
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.fragment)

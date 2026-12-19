@@ -5,7 +5,7 @@ import android.content.Context
 import com.android.billingclient.api.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import online.vibeskill.pitchbound.diag.Fb
+import online.vibeskill.pitchbound.diag.Remote
 import online.vibeskill.pitchbound.diag.RemoteKeys
 
 /**
@@ -27,7 +27,7 @@ class RemoveInterstitials(context: Context) : PurchasesUpdatedListener {
     private var details: ProductDetails? = null
     private var client: BillingClient? = null
 
-    val enabled: Boolean get() = Fb.bool(RemoteKeys.REMOVE_ADS_IAP) == true
+    val enabled: Boolean get() = Remote.bool(RemoteKeys.REMOVE_ADS_IAP) == true
 
     fun start() {
         if (!enabled || client != null) return

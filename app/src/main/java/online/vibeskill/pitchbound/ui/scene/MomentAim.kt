@@ -52,12 +52,13 @@ fun MomentAim(
     oddsFor: (ShotInput) -> Double,
     colors: SceneColors,
     seed: Long,
+    lean: Double = 0.0,
     modifier: Modifier = Modifier,
     /** Edge to edge (the full-screen moment) instead of the card shape. */
     fullScreen: Boolean = false,
     onShot: (ShotInput) -> Unit,
 ) {
-    val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, assist, false, true, ShotInput.NONE, seed) }
+    val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, assist, false, true, ShotInput.NONE, seed, lean) }
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
     val haptics = LocalHapticFeedback.current
     val aims = ShotModel.aims(kind, assist, false)
@@ -166,6 +167,8 @@ fun MomentAim(
                 fired -> ""
                 !aims -> Tr.t("Hold to weight the pass. Let go in the green.")
                 holding -> Tr.t("Let go in the green. Flick sideways to bend it.")
+                lean > 0.3 -> Tr.t("The keeper leans right. Beat him to the left.")
+                lean < -0.3 -> Tr.t("The keeper leans left. Beat him to the right.")
                 else -> Tr.t("Touch where you want the ball. Hold for power.")
             },
             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
@@ -188,8 +191,8 @@ fun powerAt(ms: Long): Double {
 
 /** The moment frozen just before the strike, while the player picks a technique. */
 @Composable
-fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier, fullScreen: Boolean = false) {
-    val scene = remember(scenarioId, seed) { MomentScene(scenarioId, kind, 0, false, defensive, true, ShotInput.NONE, seed) }
+fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier, fullScreen: Boolean = false, lean: Double = 0.0) {
+    val scene = remember(scenarioId, seed) { MomentScene(scenarioId, kind, 0, false, defensive, true, ShotInput.NONE, seed, lean) }
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
     var idle by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(scene) {

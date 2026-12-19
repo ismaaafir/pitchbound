@@ -54,7 +54,6 @@ jobs:
       ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_REWARDED_ID: ${{ vars.PITCHBOUND_ADMOB_REWARDED_ID }}
       ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_INTERSTITIAL_ID: ${{ vars.PITCHBOUND_ADMOB_INTERSTITIAL_ID }}
       ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_BANNER_ID: ${{ vars.PITCHBOUND_ADMOB_BANNER_ID }}
-      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
       ORG_GRADLE_PROJECT_PITCHBOUND_VERSION_CODE: ${{ inputs.version_code }}
       ORG_GRADLE_PROJECT_PITCHBOUND_VERSION_NAME: ${{ inputs.version_name }}
     steps:
@@ -74,9 +73,8 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "PITCHBOUND_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      - name: Firebase config (new app; optional until the owner creates it)
+      - name: Ad ids check
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then echo "$GOOGLE_SERVICES_JSON" > app/google-services.json; echo "Firebase: ON"; else echo "::warning::GOOGLE_SERVICES_JSON secret not set: building without Crashlytics/Remote Config"; fi
           if [ -z "${ORG_GRADLE_PROJECT_PITCHBOUND_ADMOB_APP_ID}" ]; then echo "::warning::PITCHBOUND_ADMOB_APP_ID not set: this build uses Google TEST ad ids. Internal testing only, never production."; echo "ADS_NOTE=TEST ADS ONLY (new AdMob app ids not set) - internal testing only" >> "$GITHUB_ENV"; else echo "ADS_NOTE=Real AdMob ids" >> "$GITHUB_ENV"; fi
 
       - name: Build bundle and APK
@@ -100,6 +98,6 @@ jobs:
           (cd out && sha256sum * > SHA256SUMS.txt)
           gh release create "v$V" out/* --title "Pitchbound $V" --notes "Built by run ${{ github.run_id }} from ${{ github.sha }}. Package online.vibeskill.football.career. $ADS_NOTE" --prerelease
 
-      - name: Remove keystore and Firebase config
+      - name: Remove keystore
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks" app/google-services.json
+        run: rm -f "$RUNNER_TEMP/upload.jks"

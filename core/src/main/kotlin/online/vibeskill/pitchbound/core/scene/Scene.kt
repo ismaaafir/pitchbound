@@ -116,6 +116,8 @@ class MomentScene(
     val success: Boolean,
     val input: ShotInput,
     seed: Long,
+    /** Where the keeper leans before the strike (see ShotModel.keeperLean). */
+    val keeperLean: Double = 0.0,
 ) {
     private val rnd = java.util.Random(seed)
     /** Which celebration the hero does after a goal (seeded, so a replay matches). */
@@ -165,7 +167,7 @@ class MomentScene(
         }
         ballStart = V3(startX, startY)
         shooterStart = V3(startX - 0.6 * side, startY + 1.8)
-        keeperStart = if (scenarioId == "one_on_one") V3(0.0, 4.0) else V3(0.0, 0.6)
+        keeperStart = if (scenarioId == "one_on_one") V3(keeperLean * 0.6, 4.0) else V3(keeperLean * 0.9, 0.6)
         tStrike = when (kind) { "pass", "two_v_one", "dribble", "rebound" -> 0.42; "header" -> 0.5; "tackle" -> 0.55; else -> 0.36 }
         tArrive = min(0.9, tStrike + if (kind == "pass") 0.38 else 0.26)
 
@@ -416,7 +418,7 @@ class MomentScene(
             return if (scored && t > tStrike + 0.2) Actor("keeper", Team.KEEPER, lerp(keeperStart, V3(keeperDiveTo, 0.8), seg(t, tStrike + 0.2, tStrike + 0.32)), Anim.DIVE, seg(t, tStrike + 0.2, tStrike + 0.34), dir = PI, mirror = keeperDiveTo < 0)
             else Actor("keeper", Team.KEEPER, keeperStart.copy(x = ball.x * 0.25), Anim.IDLE, (t * 2) % 1.0, dir = PI)
         }
-        val ready = keeperStart.copy(x = (ball.x * 0.3).coerceIn(-1.5, 1.5))
+        val ready = keeperStart.copy(x = (keeperStart.x + ball.x * 0.3).coerceIn(-1.5, 1.5))
         if (t < diveStart || verdict == Verdict.WALL || verdict == Verdict.BLOCKED || verdict == Verdict.INTERCEPTED || verdict == Verdict.LOST_BALL) {
             val rush = if (scenarioId == "one_on_one") keeperStart else ready
             return Actor("keeper", Team.KEEPER, rush, Anim.IDLE, (t * 2) % 1.0, dir = PI)

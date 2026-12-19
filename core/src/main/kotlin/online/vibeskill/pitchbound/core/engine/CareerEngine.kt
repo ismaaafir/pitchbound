@@ -391,7 +391,7 @@ class CareerEngine(val data: GameData) {
         return (odds.coerceIn(cfg.min, cfg.max) * 100).roundToInt() / 100.0
     }
 
-    /** Odds after aiming: a good aim adds up to +15 points, a bad one costs up to 15. */
+    /** Odds after aiming: a good aim adds up to +30 points, a bad one costs up to 30. */
     fun aimedOdds(base: Double, aim: Double): Double =
         ((base + aim.coerceIn(-1.0, 1.0) * AIM_WEIGHT).coerceIn(0.03, 0.95) * 100).roundToInt() / 100.0
 
@@ -466,7 +466,10 @@ class CareerEngine(val data: GameData) {
             }
             val main = t.overallWeights.getValue(p.position).maxByOrNull { it.value }!!.key
             addProgress(p, main, t.matchProgress)
-            p.reputation = (p.reputation + (r.rating - 6.5).roundToInt().coerceIn(-1, 2) + (if (nations || r.comp != "league") 1 else 0)).coerceIn(0, 100)
+            // fame grows with the stage: a star of a lower league is only known so far
+            val gain = (r.rating - 6.5).roundToInt().coerceIn(-1, 2) + (if (nations || r.comp != "league") 1 else 0)
+            val cap = if (nations) 100 else repCapFor(levelOf(s, p.clubId))
+            p.reputation = if (gain > 0 && p.reputation >= cap) p.reputation else (p.reputation + gain).coerceIn(0, maxOf(cap, p.reputation))
         }
         p.morale = (p.morale + when {
             !r.played -> -2
@@ -696,7 +699,7 @@ class CareerEngine(val data: GameData) {
         val p = s.player
         val e = c.effects
         p.morale = (p.morale + e.morale).coerceIn(0, 100)
-        p.reputation = (p.reputation + e.reputation).coerceIn(0, 100)
+        p.reputation = cappedRep(s, p.reputation, e.reputation)
         p.interest = (p.interest + e.interest).coerceIn(0, 100)
         p.fitness = (p.fitness + e.fitness).coerceIn(0, 100)
         if (e.coins > 0) credit(s, TxKind.EVENT, e.coins.toLong(), Tr.f("Event: {0}", def.id))
@@ -724,6 +727,15 @@ class CareerEngine(val data: GameData) {
         s.totalWeeks++
         s.week++
         s.pendingTraining = null
+        // the scoring race: a word from your agent twice a season
+        if (s.week == 5 || s.week == 10) Career.rival(this, s)?.let { (name, _, goals) ->
+            val mine = s.season.stats.leagueGoals
+            phone(s, Tr.t("Agent"), when {
+                goals > mine -> Tr.f("{0} leads the scoring race: {1} goals to your {2}. Time to answer.", name, goals, mine)
+                goals < mine -> Tr.f("You lead {0} in the scoring race, {1} goals to {2}. Keep it up.", name, mine, goals)
+                else -> Tr.f("Level with {0} on {1} goals. The race is on.", name, mine)
+            })
+        }
         if (s.tutorialStep == 2) s.tutorialStep = 3
         if (s.week >= weeksPerSeason) endSeason(s) else s.phase = Phase.TRAINING
     }
@@ -782,7 +794,7 @@ class CareerEngine(val data: GameData) {
             st.goals * t.repPerGoal + st.assists * t.repPerAssist + t.repTierBonus(level) +
             (if (pos == 1) t.repTitleBonus else 0) + (if (p.clubId in promoted) t.repPromotionBonus else 0) -
             (if (st.apps == 0) 3 else 0)).roundToInt()
-        p.reputation = (p.reputation + repDelta).coerceIn(0, 100)
+        p.reputation = cappedRep(s, p.reputation, repDelta)
         val record = SeasonRecord(
             s.season.number, s.season.year, p.age, p.clubId, rules.clubName(p.clubId), level, role,
             st.apps, st.goals, st.assists, (st.avgRating * 100).roundToInt() / 100.0, pos, honours,
@@ -892,7 +904,13 @@ class CareerEngine(val data: GameData) {
         val n = t.baseOffers + (if (agent) 1 else 0) + (if (p.interest >= 50) 1 else 0)
         // prefer stronger clubs, with some luck
         val ranked = candidates.map { it to s.clubStrength.getValue(it) + rng.nextInt(10) }.sortedByDescending { it.second }.map { it.first }
-        for (id in ranked.take(n)) out += offerFrom(s, id, ovr, agent, rng)
+        // a player who starts or leads at his club is not offered a smaller league for less money
+        val established = rules.roleFor(ovr, curStrength) != SquadRole.BENCH
+        val worthIt = ranked.filter { id ->
+            val lv = levelOf(s, id)
+            !established || lv < curLevel || (lv == curLevel && rules.baseWage(lv, rules.roleFor(ovr, s.clubStrength.getValue(id)), agent) >= p.wage)
+        }
+        for (id in (worthIt.ifEmpty { if (established) emptyList() else ranked }).take(n)) out += offerFrom(s, id, ovr, agent, rng)
         // a loan when you are stuck on the bench at a strong club
         if (parent == null && rules.roleFor(ovr, curStrength) == SquadRole.BENCH && p.age <= 24) {
             data.clubs.map { it.id }.filter { it != p.clubId && rules.roleFor(ovr, s.clubStrength.getValue(it)) == SquadRole.STARTER && s.clubStrength.getValue(it) >= ovr - 8 }
@@ -910,6 +928,16 @@ class CareerEngine(val data: GameData) {
         }
         return out
     }
+
+    /** Adds [delta] to a reputation without lifting it past what the player's league can give (losses always count). */
+    fun cappedRep(s: GameState, rep: Int, delta: Int): Int {
+        if (delta <= 0) return (rep + delta).coerceIn(0, 100)
+        val cap = maxOf(repCapFor(levelOf(s, s.player.clubId)), if (s.natCaps >= 10) 70 else 0)
+        return if (rep >= cap) rep else minOf(cap, rep + delta)
+    }
+
+    /** Highest reputation a player can reach from league games at this level (1 = top of the strongest leagues). */
+    fun repCapFor(level: Int) = when (level) { 1 -> 100; 2 -> 82; 3 -> 64; 4 -> 46; else -> 32 }
 
     private fun goalBonusFor(level: Int) = when (level) { 1 -> 100; 2 -> 45; 3 -> 20; 4 -> 10; else -> 5 }
 
@@ -1087,7 +1115,7 @@ class CareerEngine(val data: GameData) {
         /** First key moment of a career, by position (1.0.0 onboarding). */
         val FIRST_MOMENT = mapOf(Position.STRIKER to "one_on_one", Position.WINGER to "edge_of_box", Position.MIDFIELDER to "free_kick", Position.DEFENDER to "corner_header")
         const val FIRST_MOMENT_BOOST = 0.10
-        const val AIM_WEIGHT = 0.15
+        const val AIM_WEIGHT = 0.30
     }
 }
 

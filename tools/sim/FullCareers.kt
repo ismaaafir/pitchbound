@@ -16,6 +16,7 @@ fun main() {
         val tag = "${pos.short}/${country.id}"
         var steps = 0; var maxCoins = 0L; var natMatches = 0; var cupMatches = 0; var clubs = mutableSetOf(s.player.clubId)
         var captain = false; var loans = 0; var negotiated = 0; var lastSeason = s.season.number
+        var ageTop: Int? = null; var ageLevel1: Int? = null; var ageRep80: Int? = null; var ageGala: Int? = null; var ovrAtTop = 0
         try {
             while (s.phase != Phase.RETIRED && steps++ < 200_000) {
                 val p = s.player
@@ -40,6 +41,10 @@ fun main() {
                 e.apply(s, a)
                 if (a is Action.AcceptOffer) { clubs += s.player.clubId; if (s.loanFrom != null) loans++ }
                 if (s.captain) captain = true
+                if (ageTop == null && s.clubTier.getValue(s.player.clubId) == 1) { ageTop = s.player.age; ovrAtTop = e.rules.overall(s.player) }
+                if (ageLevel1 == null && e.levelOf(s, s.player.clubId) == 1) ageLevel1 = s.player.age
+                if (ageRep80 == null && s.player.reputation >= 80) ageRep80 = s.player.age
+                if (ageGala == null && s.trophies.any { it.name.startsWith("Golden Pitch") }) ageGala = s.player.age
                 maxCoins = maxOf(maxCoins, s.player.coins)
                 // invariants
                 if (s.player.coins < 0) problems += "$tag negative coins ${s.player.coins} after $a"
@@ -59,6 +64,7 @@ fun main() {
             val h = s.history
             val goals = h.sumOf { it.goals }; val apps = h.sumOf { it.apps }
             val best = h.minOf { it.tier }
+            println("   first top division at %s (ovr %d) · first level-1 league at %s · rep 80 at %s · world's best at %s".format(ageTop, ovrAtTop, ageLevel1, ageRep80, ageGala))
             println("%-9s retired %d after %2d seasons | apps %3d goals %3d assists %3d | best tier %d | clubs %d loans %d | caps %d (nat goals %d) nat games %d cup games %d | trophies %d (%s) | captain %s | talks %d | max coins %,d".format(
                 tag, s.player.age, h.size, apps, goals, h.sumOf { it.assists }, best, clubs.size, loans, s.natCaps, s.natGoals, natMatches, cupMatches,
                 s.trophies.size, s.trophies.groupingBy { it.kind }.eachCount(), captain, negotiated, maxCoins))

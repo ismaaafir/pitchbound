@@ -60,15 +60,17 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         }
         val km = r.keyMoment ?: return@Box
         val sc = engine.data.keyMoments.byId.getValue(km.scenarioId)
-        val seed = (GameViewModel.matchKey(s) + ":" + r.moments.size).hashCode().toLong()
+        val key = GameViewModel.matchKey(s) + ":" + r.moments.size
+        val seed = key.hashCode().toLong()
+        val lean = if (sc.defensive) 0.0 else ShotModel.keeperLean(key)
         var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
         val i = picked
-        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true)
+        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean)
         else {
             val o = km.options[i]
             MomentAim(sc.id, sc.kind, i, o.assist, o.odds,
-                oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp)) },
-                colors = colors, seed = seed, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
+                oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp, lean)) },
+                colors = colors, seed = seed, lean = lean, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
         }
         TopBand(engine, s, r, km.minute, after = false)
         // the situation, under the score; gone once an option is picked so the aim is clear

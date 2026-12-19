@@ -1,6 +1,6 @@
 {
  "note": "Match moments (3 a quick match, 5 a full match). Odds = clamp(base + bias + (avg(attrs) - opponent) * slope, min, max), then the shot input (aim, power, curve) moves it by up to 15 points. The odds shown are the true chance: outcomes are drawn with exactly that probability.",
- "base": 0.42,
+ "base": 0.32,
  "slope": 0.012,
  "min": 0.06,
  "max": 0.88,
@@ -376,7 +376,7 @@
    "id": "rebound",
    "kind": "rebound",
    "weights": {
-    "STRIKER": 3,
+    "STRIKER": 2,
     "WINGER": 1
    },
    "text": "The keeper parries a shot. The ball spins loose in the six-yard box.",
@@ -421,7 +421,7 @@
    "id": "two_v_one",
    "kind": "two_v_one",
    "weights": {
-    "STRIKER": 2,
+    "STRIKER": 3,
     "WINGER": 3,
     "MIDFIELDER": 2
    },
@@ -470,7 +470,8 @@
    "weights": {
     "MIDFIELDER": 4,
     "WINGER": 2,
-    "DEFENDER": 1
+    "DEFENDER": 1,
+    "STRIKER": 2
    },
    "text": "Your striker starts a run behind the defence.",
    "options": [

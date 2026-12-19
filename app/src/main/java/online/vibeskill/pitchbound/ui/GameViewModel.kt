@@ -39,7 +39,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = SaveRepository(app)
     // Caps come from Remote Config when Firebase is present (defaults = tuning.json), so they can be tuned without an update.
     private val policy = engine.data.tuning.let { t ->
-        fun rc(key: String, fallback: Int) = online.vibeskill.pitchbound.diag.Fb.long(key)?.toInt()?.takeIf { it >= 0 } ?: fallback
+        fun rc(key: String, fallback: Int) = online.vibeskill.pitchbound.diag.Remote.long(key)?.toInt()?.takeIf { it >= 0 } ?: fallback
         InterstitialPolicy(
             everyWeeks = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_EVERY_WEEKS, t.interstitialEveryWeeks),
             minSeconds = rc(online.vibeskill.pitchbound.diag.RemoteKeys.INTERSTITIAL_MIN_SECONDS, t.interstitialMinSeconds).coerceAtLeast(100),
@@ -164,8 +164,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val km = r0.keyMoment ?: return
         val o = km.options.getOrNull(index) ?: return
         val sc = engine.data.keyMoments.byId[km.scenarioId] ?: return
-        val quality = if (input == null) 0.0 else ShotModel.quality(sc.kind, o.assist, sc.defensive, input)
         val n = r0.moments.size
+        val lean = if (sc.defensive) 0.0 else ShotModel.keeperLean(matchKey(g) + ":$n")
+        val quality = if (input == null) 0.0 else ShotModel.quality(sc.kind, o.assist, sc.defensive, input, lean)
         act(Action.KeyMomentChoice(o.id, quality))
         val r = g.lastReport ?: return
         val done = r.moments.getOrNull(n) ?: return

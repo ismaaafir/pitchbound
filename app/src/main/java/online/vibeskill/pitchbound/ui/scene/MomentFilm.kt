@@ -46,7 +46,7 @@ data class Shot(
     val caption: String = "",
 ) {
     val seed: Long get() = key.hashCode().toLong() * 31 + scenarioId.hashCode()
-    fun scene() = MomentScene(scenarioId, kind, optionIndex, assist, defensive, scored, input, seed)
+    fun scene() = MomentScene(scenarioId, kind, optionIndex, assist, defensive, scored, input, seed, ShotModel.keeperLean(key))
 }
 
 private const val PLAY_MS = 3200

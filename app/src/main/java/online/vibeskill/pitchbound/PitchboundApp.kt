@@ -17,7 +17,7 @@ class PitchboundApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        online.vibeskill.pitchbound.diag.Fb.start(this)
+        online.vibeskill.pitchbound.diag.Remote.start(this)
         // In-game language: Turkish, Portuguese, Spanish, Indonesian (0.3.0); French, Italian, German, Vietnamese (1.0.0). Others: English.
         Tr.load(resources.configuration.locales[0].language)
         online.vibeskill.pitchbound.audio.Sfx.init(this)
@@ -33,7 +33,7 @@ class PitchboundApp : Application() {
     val ads: AdGateway by lazy {
         if (BuildConfig.DEBUG && underInstrumentation()) NoAdsGateway(showOffers = true) // UI tests: no ads are ever shown; offers keep their normal look for store screenshots
         else AdMobGateway(this, BuildConfig.ADMOB_REWARDED_ID, BuildConfig.ADMOB_INTERSTITIAL_ID,
-            if (online.vibeskill.pitchbound.diag.Fb.bool(online.vibeskill.pitchbound.diag.RemoteKeys.BANNER_ENABLED) == false) "" else BuildConfig.ADMOB_BANNER_ID)
+            if (online.vibeskill.pitchbound.diag.Remote.bool(online.vibeskill.pitchbound.diag.RemoteKeys.BANNER_ENABLED) == false) "" else BuildConfig.ADMOB_BANNER_ID)
     }
 
     private fun underInstrumentation(): Boolean =

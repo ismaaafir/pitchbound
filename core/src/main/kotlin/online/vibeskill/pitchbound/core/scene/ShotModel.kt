@@ -19,7 +19,7 @@ data class ShotInput(val targetX: Double, val targetY: Double, val power: Double
 
 /**
  * Turns the player's input into a quality score -1..1, which moves the moment's odds by up to
- * ±15 points (see CareerEngine.aimedOdds). Pure and deterministic, so the live odds on screen,
+ * ±30 points (see CareerEngine.aimedOdds). Pure and deterministic, so the live odds on screen,
  * the resolved odds and the tests all use the same numbers.
  */
 object ShotModel {
@@ -44,9 +44,17 @@ object ShotModel {
     /** Whether the moment wants curve (free kicks must bend round the wall). */
     fun wantsCurve(kind: String) = kind == "free_kick"
 
-    fun aimScore(x: Double, y: Double): Double {
+    /**
+     * Where the keeper is leaning before this moment (-1 left .. 1 right), from the moment's key, so the picture,
+     * the live odds and the result agree. Beating him to the other corner is worth a lot; shooting where he
+     * already stands is not.
+     */
+    fun keeperLean(key: String): Double = doubleArrayOf(-0.8, -0.5, 0.0, 0.5, 0.8, -0.65, 0.65)[(key.hashCode() and 0x7fffffff) % 7]
+
+    fun aimScore(x: Double, y: Double, lean: Double = 0.0): Double {
         val ax = abs(x)
         if (ax > 1.0 || y > 1.0) return -1.0                 // wide or over
+        val beat = if (ax > 0.3 && lean != 0.0) (if (x * lean < 0) 0.35 else -0.35) * abs(lean) else 0.0
         // the keeper covers the middle; the best spots are inside the posts, low or high
         val side = when {
             ax < 0.25 -> -0.6 + ax * 1.6                     // straight at the keeper
@@ -58,7 +66,7 @@ object ShotModel {
             y > 0.8 -> 0.3 - (y - 0.8) / 0.2 * 0.6            // top corner, with a risk of going over
             else -> 0.0
         }
-        return (side + height).coerceIn(-1.0, 1.0)
+        return (side + height + beat).coerceIn(-1.0, 1.0)
     }
 
     fun powerScore(power: Double, band: ClosedFloatingPointRange<Double>): Double = when {
@@ -77,12 +85,12 @@ object ShotModel {
     }
 
     /** Quality -1..1 for the input. Defensive moments are decided by the call alone (0). */
-    fun quality(kind: String, assist: Boolean, defensive: Boolean, input: ShotInput): Double {
+    fun quality(kind: String, assist: Boolean, defensive: Boolean, input: ShotInput, lean: Double = 0.0): Double {
         if (defensive) return 0.0
         val band = powerBand(kind, assist)
         val p = powerScore(input.power, band)
         if (!aims(kind, assist, defensive)) return (p * 0.8).coerceIn(-1.0, 1.0)
-        val a = aimScore(input.targetX, input.targetY)
+        val a = aimScore(input.targetX, input.targetY, if (kind == "header" || kind == "volley") lean * 0.5 else lean)
         val c = curveScore(input.curve, kind)
         val q = if (wantsCurve(kind)) 0.45 * a + 0.25 * p + 0.30 * c else 0.6 * a + 0.3 * p + 0.1 * c
         // aiming off target is a miss in the making whatever the power
