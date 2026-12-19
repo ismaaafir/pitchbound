@@ -43,8 +43,9 @@ fun NewCareerScreen(
     // Pre-filled with an invented name so the career starts in one tap; the player can type their own.
     var name by rememberSaveable { mutableStateOf(suggestedName(seed)) }
     var position by rememberSaveable { mutableStateOf(Position.STRIKER) }
-    val clubs = remember(seed) { engine.startingClubs(seed) }
-    var club by rememberSaveable { mutableStateOf(clubs.first()) }
+    var country by rememberSaveable { mutableStateOf(defaultCountry(engine)) }
+    val clubs = remember(seed, country) { engine.startingClubs(seed, countryId = country) }
+    var club by rememberSaveable(country) { mutableStateOf(clubs.first()) }
     val rules = engine.rules
     val t = engine.data.tuning
 
@@ -62,6 +63,7 @@ fun NewCareerScreen(
                         value = name, onValueChange = { name = it.take(24) }, singleLine = true,
                         label = { Text(Tr.t("Your player's name")) }, modifier = Modifier.fillMaxWidth().testTag("name"),
                     )
+                    CountryPicker(engine, country) { country = it }
                     // compact 2 x 2 position picker, so the start button stays on screen
                     for (row in Position.entries.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (p in row) {
@@ -76,7 +78,7 @@ fun NewCareerScreen(
                     }
                     Text(positionBlurb.getValue(position), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                     PrimaryButton(Tr.t("Start my career"), enabled = name.isNotBlank(), tag = "start_career") {
-                        onCreate(name.trim(), position, engine.quickStartClub(seed), seed)
+                        onCreate(name.trim(), position, engine.quickStartClub(seed, country), seed)
                     }
                     TextButton(onClick = { step = 1 }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("to_clubs")) {
                         Text(Tr.t("Or choose your first club"), color = Pb.ChalkDim)
@@ -87,7 +89,7 @@ fun NewCareerScreen(
                 Column(Modifier.safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     SectionLabel(Tr.t("Your first club"), color = Pb.Amber)
                     Text(Tr.t("Three clubs want you."), style = MaterialTheme.typography.displaySmall)
-                    Text(Tr.f("All play in {0}. A weaker squad means more minutes; a stronger one pushes you harder.", rules.tierName(engine.data.bottomTier)),
+                    Text(Tr.f("All play in {0}. A weaker squad means more minutes; a stronger one pushes you harder.", rules.leagueName(country, engine.data.bottomTier)),
                         style = MaterialTheme.typography.bodyLarge, color = Pb.ChalkDim)
                     for (id in clubs) {
                         val def = engine.data.clubById.getValue(id)
@@ -96,7 +98,7 @@ fun NewCareerScreen(
                         val role = rules.roleFor(estOverall, def.strength)
                         ChoiceRow(
                             def.name,
-                            Tr.f("Squad {0} · {1} · {2} coins a week", def.strength, role.label.lowercase(), rules.baseWage(def.tier, role, false)),
+                            Tr.f("Squad {0} · {1} · {2} coins a week", def.strength, role.label.lowercase(), rules.baseWage(engine.data.level(def.country, def.tier), role, false)),
                             highlight = id == club,
                             leading = { ClubCrest(engine, id, 48.dp) },
                         ) { club = id }
@@ -109,6 +111,46 @@ fun NewCareerScreen(
     }
 }
 
+
+/** Flag emoji from a two-letter region code (the game uses real countries, never real clubs). */
+fun flagOf(countryId: String): String {
+    val iso = COUNTRY_ISO[countryId] ?: return ""
+    if (iso == "GB-ENG") return "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F"
+    return iso.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+}
+
+private val COUNTRY_ISO = mapOf(
+    "ENG" to "GB-ENG", "ESP" to "ES", "ITA" to "IT", "GER" to "DE", "FRA" to "FR", "BRA" to "BR",
+    "ARG" to "AR", "TUR" to "TR", "MEX" to "MX", "USA" to "US", "IDN" to "ID", "VNM" to "VN",
+)
+
+/** Home country from the phone's language and region, so most players never need to change it. */
+fun defaultCountry(engine: CareerEngine): String {
+    val loc = java.util.Locale.getDefault()
+    val byRegion = mapOf("BR" to "BRA", "PT" to "BRA", "TR" to "TUR", "ID" to "IDN", "MX" to "MEX", "AR" to "ARG", "ES" to "ESP",
+        "VN" to "VNM", "IT" to "ITA", "FR" to "FRA", "DE" to "GER", "AT" to "GER", "US" to "USA", "GB" to "ENG")
+    val byLang = mapOf("pt" to "BRA", "tr" to "TUR", "id" to "IDN", "in" to "IDN", "es" to "ESP", "vi" to "VNM", "it" to "ITA", "fr" to "FRA", "de" to "GER")
+    val id = byRegion[loc.country] ?: byLang[loc.language] ?: "ENG"
+    return if (id in engine.data.countryById) id else engine.data.countries.first().id
+}
+
+@Composable
+private fun CountryPicker(engine: CareerEngine, selected: String, onPick: (String) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(
+        Modifier.fillMaxWidth().testTag("country_picker"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        state = androidx.compose.foundation.lazy.rememberLazyListState(engine.data.countries.indexOfFirst { it.id == selected }.coerceAtLeast(0)),
+    ) {
+        items(engine.data.countries.size) { i ->
+            val c = engine.data.countries[i]
+            FilterChip(
+                selected = c.id == selected, onClick = { onPick(c.id) },
+                label = { Text(flagOf(c.id) + "  " + c.name, fontWeight = if (c.id == selected) FontWeight.Bold else FontWeight.Normal) },
+                modifier = Modifier.heightIn(min = 44.dp).testTag("country_${c.id}"),
+            )
+        }
+    }
+}
 
 /** Neutral age screen (Families policy): no default answer and no hint about what an answer changes. */
 @Composable

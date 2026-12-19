@@ -54,11 +54,33 @@ class Rules(val data: GameData) {
         return t.baseProgress * trainer * fit * t.ageFactor(p.age)
     }
 
+    /** Name of a division without country ("Elite League"). */
     fun tierName(tier: Int) = t.tierNames[tier] ?: Tr.f("Division {0}", tier)
 
-    fun clubName(id: String) = data.clubById[id]?.name ?: id
+    fun countryOf(clubId: String): String = data.clubById.getValue(clubId).country
+    fun countryName(countryId: String): String = data.countryById[countryId]?.name ?: countryId
 
-    fun weeksPerSeason(): Int = (data.clubs.count { it.tier == data.tiers.first() } - 1) * 2
+    /** Full league name, e.g. "Brazil Elite League". Leagues are invented; the country is real. */
+    fun leagueName(countryId: String, division: Int) = Tr.f("{0} {1}", countryName(countryId), tierName(division))
+
+    /** World level of [clubId] when it plays in [division] (1 = strongest leagues on the planet). */
+    fun level(clubId: String, division: Int) = data.level(countryOf(clubId), division)
+
+    /** League name for a stored level (season records and offers keep the level, not the division). */
+    fun leagueNameAtLevel(clubId: String, level: Int): String {
+        val c = countryOf(clubId)
+        val div = (level - data.countryById.getValue(c).offset).coerceIn(data.tiers.first(), data.bottomTier)
+        return leagueName(c, div)
+    }
+
+    fun levelName(level: Int) = Tr.f("Level {0}", level)
+
+    fun clubName(id: String) = renamed[id] ?: data.clubById[id]?.name ?: id
+
+    /** Player renames (set by the app from the save). Names are the player's own text. */
+    var renamed: MutableMap<String, String> = mutableMapOf()
+
+    fun weeksPerSeason(): Int = (data.clubsPerDivision - 1) * 2
 
     /** Short human-readable effect preview, e.g. "+5 morale · −3 reputation". */
     fun describeEffects(e: online.vibeskill.pitchbound.core.data.EventEffects): String {

@@ -104,7 +104,7 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${r.year} · ${r.clubName}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${rules.tierName(r.tier)} · ${ordinal(r.leaguePos)} · ${r.role.label}", color = Pb.ChalkDim)
+                        Text("${rules.leagueNameAtLevel(r.clubId, r.tier)} · ${ordinal(r.leaguePos)} · ${r.role.label}", color = Pb.ChalkDim)
                     }
                     Text(Tr.f("{0} apps  {1} g  {2} a  {3}", r.apps, r.goals, r.assists, "%.2f".format(r.avgRating)), fontFamily = Numbers, color = Pb.Chalk)
                 }
@@ -116,7 +116,7 @@ fun CareerScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivac
             items(s.hall.reversed()) { c ->
                 PbCard {
                     Text("${c.name} · ${c.position.label}", style = MaterialTheme.typography.titleMedium)
-                    Text(Tr.f("{0} seasons · {1} apps · {2} goals · peak {3} · best {4}", c.seasons, c.apps, c.goals, c.peakOverall, rules.tierName(c.bestTier)), color = Pb.ChalkDim)
+                    Text(Tr.f("{0} seasons · {1} apps · {2} goals · peak {3} · best {4}", c.seasons, c.apps, c.goals, c.peakOverall, rules.levelName(c.bestTier)), color = Pb.ChalkDim)
                     if (c.honours.isNotEmpty()) Text("${c.honours.size} honours", color = Pb.Amber)
                 }
             }
@@ -133,7 +133,7 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
     val rows = engine.table(s, showTier)
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text(engine.rules.tierName(showTier), style = MaterialTheme.typography.headlineSmall)
+            Text(engine.rules.leagueName(engine.playerCountry(s), showTier), style = MaterialTheme.typography.headlineSmall)
             Text(Tr.f("Season {0} · top club goes up, bottom club goes down", s.season.year), color = Pb.ChalkDim)
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

@@ -76,6 +76,7 @@ object SaveCodec {
         "peakOverall" to s.peakOverall,
         "tutorialStep" to s.tutorialStep,
         "firstMomentPending" to s.firstMomentPending,
+        "clubNames" to s.clubNames.toSortedMap(),
     )
 
     private fun player(p: Player) = linkedMapOf(
@@ -168,6 +169,7 @@ object SaveCodec {
         s.peakOverall = m.intOr("peakOverall", 0)
         s.tutorialStep = m.intOr("tutorialStep", 3)
         s.firstMomentPending = m.boolOr("firstMomentPending", false)
+        m.objOrNull("clubNames")?.forEach { (k, v) -> s.clubNames[k] = v as String }
         validate(s)
         return s
     }

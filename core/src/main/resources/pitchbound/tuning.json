@@ -3,7 +3,7 @@
   "startAge": 17,
   "retireAge": 34,
   "declineAge": 30,
-  "tierNames": {"1": "Elite League", "2": "Challenge League", "3": "Rising League", "4": "Grassroots League"},
+  "tierNames": {"1": "Elite League", "2": "Challenge League", "3": "Rising League"},
 
   "startAttrs": {
     "STRIKER":    {"PACE": 46, "SHOOTING": 50, "PASSING": 38, "DRIBBLING": 44, "DEFENDING": 22, "PHYSICAL": 44},
@@ -38,9 +38,9 @@
   "fitness": {"weeklyRecovery": 9, "physioBonus": 6, "matchCost": 16, "lowFitnessPenalty": 60},
 
   "economy": {
-    "wageByTier": {"1": 1500, "2": 650, "3": 280, "4": 120},
+    "wageByTier": {"1": 1500, "2": 650, "3": 280, "4": 120, "5": 70},
     "roleWage": {"STARTER": 1.0, "ROTATION": 0.8, "BENCH": 0.6},
-    "bonusTierMult": {"1": 4.0, "2": 2.6, "3": 1.6, "4": 1.0},
+    "bonusTierMult": {"1": 4.0, "2": 2.6, "3": 1.6, "4": 1.0, "5": 0.7},
     "bonusPerRatingPoint": 60,
     "bonusRatingFloor": 5.5,
     "bonusPerGoal": 50,
@@ -54,9 +54,9 @@
     "signingBonusWeeks": 3
   },
 
-  "reputation": {"perRatingPointAboveSix": 7, "perGoal": 0.5, "perAssist": 0.3, "titleBonus": 6, "promotionBonus": 3, "tierBonus": {"1": 4, "2": 2, "3": 1, "4": 0}},
+  "reputation": {"perRatingPointAboveSix": 7, "perGoal": 0.5, "perAssist": 0.3, "titleBonus": 6, "promotionBonus": 3, "tierBonus": {"1": 4, "2": 2, "3": 1, "4": 0, "5": 0}},
   "transfers": {
-    "minRepForTier": {"1": 55, "2": 32, "3": 14, "4": 0},
+    "minRepForTier": {"1": 55, "2": 32, "3": 14, "4": 0, "5": 0},
     "strengthWindowBelow": 12,
     "strengthWindowAbove": 4,
     "baseOffers": 2,

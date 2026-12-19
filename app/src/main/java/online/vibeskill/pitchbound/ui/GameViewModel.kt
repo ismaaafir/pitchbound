@@ -80,6 +80,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     is SaveRepository.LoadResult.Loaded -> {
                         game = result.state
+                        engine.attach(result.state)
                         policy.onSessionStart(SystemClock.elapsedRealtime(), firstEverSession = false)
                         if (result.recoveredFromBackup) { Analytics.log(Analytics.SAVE_RECOVERED); messages.tryEmit(Tr.t("Your last move couldn't be read, so we restored the save before it.")) }
                         Analytics.log(Analytics.SESSION_START, "season" to result.state.season.number, "week" to result.state.week)
@@ -102,7 +103,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         _ui.value = _ui.value.copy(rev = _ui.value.rev + 1, game = g, creating = false, loading = false)
     }
 
-    fun startingClubs(seed: Long) = engine.startingClubs(seed)
+    fun startingClubs(seed: Long, countryId: String) = engine.startingClubs(seed, countryId = countryId)
+
+    /** Renames a club for this career (blank restores the original name). */
+    fun renameClub(clubId: String, name: String) {
+        val g = game ?: return
+        val r = engine.renameClub(g, clubId, name)
+        if (r.message.isNotEmpty()) messages.tryEmit(r.message)
+        if (r.ok) publish()
+    }
 
     fun beginNewCareer() { _ui.value = _ui.value.copy(creating = true) }
 

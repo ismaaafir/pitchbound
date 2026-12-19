@@ -7,7 +7,13 @@ import online.vibeskill.pitchbound.core.model.Attr
 import online.vibeskill.pitchbound.core.model.Position
 import online.vibeskill.pitchbound.core.model.SquadRole
 
-class ClubDef(val id: String, val name: String, val short: String, val tier: Int, val strength: Int, val color: String)
+/** [tier] is the club's starting division (1..3) inside its [country]. */
+class ClubDef(val id: String, val name: String, val short: String, val tier: Int, val strength: Int, val color: String, val country: String)
+
+/** A real country with invented clubs and leagues. [offset] shifts its divisions onto the world level scale (0 = strongest). */
+class CountryDef(val id: String, private val enName: String, val offset: Int) {
+    val name: String get() = Tr.t(enName)
+}
 
 class EventWhen(
     val minAge: Int?, val maxAge: Int?, val minRep: Int?, val maxRep: Int?,
@@ -133,25 +139,35 @@ class Tuning(val raw: Map<String, Any?>) {
 }
 
 class GameData(
+    val countries: List<CountryDef>,
     val clubs: List<ClubDef>,
     val tuning: Tuning,
     val events: List<EventDef>,
     val keyMoments: KeyMomentConfig,
 ) {
     val clubById: Map<String, ClubDef> = clubs.associateBy { it.id }
+    val countryById: Map<String, CountryDef> = countries.associateBy { it.id }
+    /** Divisions inside every country (1 = top). */
     val tiers: List<Int> = clubs.map { it.tier }.distinct().sorted()
     val bottomTier: Int get() = tiers.last()
+    /** World level of a country's division: 1 (best) .. [maxLevel]. Economy and reputation tables are keyed by level. */
+    fun level(countryId: String, division: Int) = division + countryById.getValue(countryId).offset
+    val maxLevel: Int get() = countries.maxOf { it.offset } + bottomTier
+    fun clubsOf(countryId: String) = clubs.filter { it.country == countryId }
+    val clubsPerDivision: Int get() = clubs.count { it.country == countries.first().id && it.tier == tiers.first() }
 
     init {
-        val perTier = clubs.groupBy { it.tier }
-        require(perTier.values.all { it.size == perTier.values.first().size && it.size % 2 == 0 }) { "Each division needs the same even number of clubs" }
+        val perDiv = clubs.groupBy { it.country to it.tier }
+        require(perDiv.values.all { it.size == perDiv.values.first().size && it.size % 2 == 0 }) { "Each division needs the same even number of clubs" }
+        require(clubs.all { it.country in countryById }) { "Club with an unknown country" }
+        require(countries.all { c -> tiers.all { (c.id to it) in perDiv } }) { "Every country needs every division" }
         require(events.map { it.id }.toSet().size == events.size) { "Duplicate event id" }
         events.forEach { e -> require(e.choices.isNotEmpty()) { "Event ${e.id} has no choices" } }
     }
 
     companion object {
         fun fromJson(clubs: String, tuning: String, events: String, keyMoments: String) = GameData(
-            parseClubs(clubs), Tuning(Json.parseObject(tuning)), parseEvents(events), parseKeyMoments(keyMoments),
+            parseCountries(clubs), parseClubs(clubs), Tuning(Json.parseObject(tuning)), parseEvents(events), parseKeyMoments(keyMoments),
         )
 
         /** Loads the bundled data files from the classpath (works on JVM and Android). */
@@ -163,7 +179,11 @@ class GameData(
         }
 
         private fun parseClubs(text: String) = Json.parseObject(text).objList("clubs").map {
-            ClubDef(it.str("id"), it.str("name"), it.str("short"), it.int("tier"), it.int("strength"), it.str("color"))
+            ClubDef(it.str("id"), it.str("name"), it.str("short"), it.int("tier"), it.int("strength"), it.str("color"), it.str("country"))
+        }
+
+        private fun parseCountries(text: String) = Json.parseObject(text).objList("countries").map {
+            CountryDef(it.str("id"), it.str("name"), it.int("offset"))
         }
 
         private fun parseEvents(text: String) = Json.parseObject(text).objList("events").map { e ->

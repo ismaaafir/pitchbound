@@ -205,4 +205,6 @@ class GameState(
     var tutorialStep: Int = 0,
     /** 1.0.0 quick start: the very first match always gives the player a key moment. */
     var firstMomentPending: Boolean = false,
+    /** Clubs the player renamed (club id -> name). */
+    val clubNames: MutableMap<String, String> = mutableMapOf(),
 )

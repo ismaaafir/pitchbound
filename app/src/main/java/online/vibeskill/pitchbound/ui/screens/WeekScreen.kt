@@ -311,7 +311,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClubCrest(engine, r.clubId, 52.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("${ordinal(r.leaguePos)} in ${engine.rules.tierName(r.tier)}", style = MaterialTheme.typography.headlineSmall)
+                Text("${ordinal(r.leaguePos)} in ${engine.rules.leagueNameAtLevel(r.clubId, r.tier)}", style = MaterialTheme.typography.headlineSmall)
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -329,10 +329,10 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         ChoiceRow(
             tag = "offer_$i",
             title = (if (o.isRenewal) Tr.t("Stay at ") else "") + engine.rules.clubName(o.clubId),
-            detail = Tr.f("{0} · {1} · {2}/wk ({3}) · +{4} to sign", engine.rules.tierName(o.tier), o.role.label, o.wage, signed(o.wage - s.player.wage), o.signingBonus),
-            badge = if (o.tier < engine.playerTier(s)) "↑" else null,
+            detail = Tr.f("{0} · {1} · {2}/wk ({3}) · +{4} to sign", engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)), o.role.label, o.wage, signed(o.wage - s.player.wage), o.signingBonus),
+            badge = if (o.tier < engine.playerLevel(s)) "↑" else null,
             badgeColor = Pb.Win,
-            highlight = o.tier < engine.playerTier(s),
+            highlight = o.tier < engine.playerLevel(s),
             leading = { ClubCrest(engine, o.clubId, 44.dp) },
         ) { cb.act(Action.AcceptOffer(o.id)) }
     }
@@ -343,8 +343,8 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
     item {
         val next = engine.data.tiers.filter { it < engine.playerTier(s) }.maxOrNull()
         if (next != null) {
-            val need = engine.data.tuning.minRepFor(next)
-            Text(Tr.f("{0} clubs look for reputation {1}+ and a squad level near your overall.", engine.rules.tierName(next), need), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
+            val need = engine.data.tuning.minRepFor(engine.data.level(engine.playerCountry(s), next))
+            Text(Tr.f("{0} clubs look for reputation {1}+ and a squad level near your overall.", engine.rules.leagueName(engine.playerCountry(s), next), need), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -358,7 +358,7 @@ private fun LazyListScope.retired(engine: CareerEngine, s: GameState, cb: WeekCa
             Text(Tr.f("{0} retires at {1}.", c.name, s.player.age), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BigStat("${c.apps}", Tr.t("Apps")); BigStat("${c.goals}", Tr.t("Goals")); BigStat("${c.peakOverall}", Tr.t("Peak")); BigStat("T${c.bestTier}", Tr.t("Best"))
+                BigStat("${c.apps}", Tr.t("Apps")); BigStat("${c.goals}", Tr.t("Goals")); BigStat("${c.peakOverall}", Tr.t("Peak")); BigStat("L${c.bestTier}", Tr.t("Best"))
             }
             Spacer(Modifier.height(8.dp))
             Text(Tr.t("Clubs: ") + c.clubs.joinToString(" → "), color = Pb.ChalkDim)

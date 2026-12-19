@@ -54,9 +54,22 @@ class CareerEngine(val data: GameData) {
 
     // ---- setup --------------------------------------------------------------------------
 
-    fun startingClubs(seed: Long, count: Int = 3): List<String> {
+    /** Clubs a new player can join: the bottom division of [countryId] (first country when not given). */
+    fun startingClubs(seed: Long, count: Int = 3, countryId: String = data.countries.first().id): List<String> {
         val rng = Rng(seed xor 0x5EED)
-        return data.clubs.filter { it.tier == data.bottomTier }.map { it.id }.shuffledWith(rng).take(count)
+        return data.clubs.filter { it.country == countryId && it.tier == data.bottomTier }.map { it.id }.shuffledWith(rng).take(count)
+    }
+
+    /** Points the shared name lookup at this career's renamed clubs. Call after loading a save. */
+    fun attach(s: GameState) { rules.renamed = s.clubNames }
+
+    /** Renames a club for this career (blank = back to the original name). */
+    fun renameClub(s: GameState, clubId: String, name: String): ActionResult {
+        if (clubId !in data.clubById) return ActionResult.rejected(Tr.t("Unknown club"))
+        val clean = name.trim().replace(Regex("\\s+"), " ").take(28)
+        if (clean.isEmpty()) s.clubNames.remove(clubId) else s.clubNames[clubId] = clean
+        attach(s)
+        return ActionResult.ok(Tr.f("Renamed to {0}", rules.clubName(clubId)))
     }
 
     /**
@@ -72,14 +85,15 @@ class CareerEngine(val data: GameData) {
         p.clubId = clubId
         val clubTier = data.clubs.associate { it.id to it.tier }.toMutableMap()
         val clubStrength = data.clubs.associate { it.id to it.strength }.toMutableMap()
-        val season = buildSeason(1, t.startYear, clubTier, rng)
+        val season = buildSeason(1, t.startYear, clubTier, rules.countryOf(clubId), rng)
         val s = GameState(
             version = SAVE_VERSION, careerId = "c" + java.lang.Long.toHexString(seed), seed = seed, rngState = rng.state,
             player = p, season = season, phase = Phase.TRAINING, week = 0,
             clubTier = clubTier, clubStrength = clubStrength,
         )
         s.hall.addAll(hall)
-        p.wage = rules.baseWage(clubTier.getValue(clubId), rules.role(s), false)
+        attach(s)
+        p.wage = rules.baseWage(playerLevel(s), rules.role(s), false)
         s.peakOverall = rules.overall(p)
         if (quickStart) {
             s.phase = Phase.PRE_MATCH
@@ -93,17 +107,30 @@ class CareerEngine(val data: GameData) {
         newCareer(name, position, clubId, seed, old.hall, quickStart)
 
     /** The starting club that gives a new player the most minutes (weakest squad), for the one-tap start. */
-    fun quickStartClub(seed: Long): String = startingClubs(seed).minBy { data.clubById.getValue(it).strength }
+    fun quickStartClub(seed: Long, countryId: String = data.countries.first().id): String =
+        startingClubs(seed, countryId = countryId).minBy { data.clubById.getValue(it).strength }
 
-    private fun buildSeason(number: Int, year: Int, clubTier: Map<String, Int>, rng: Rng): Season {
-        val divisions = data.tiers.associateWith { tier -> clubTier.filter { it.value == tier }.keys.sorted() }
+    /** The season's league programme is the player's country: its divisions, with promotion and relegation between them. */
+    private fun buildSeason(number: Int, year: Int, clubTier: Map<String, Int>, countryId: String, rng: Rng): Season {
+        val inCountry = data.clubsOf(countryId).map { it.id }.toSet()
+        val divisions = data.tiers.associateWith { tier -> clubTier.filter { it.value == tier && it.key in inCountry }.keys.sorted() }
         val fixtures = divisions.mapValues { (_, ids) -> League.fixtures(ids, rng) }
         return Season(number, year, divisions, fixtures)
     }
 
     // ---- queries -----------------------------------------------------------------------
 
+    /** The player's division (1..3) inside the current country. */
     fun playerTier(s: GameState) = s.clubTier.getValue(s.player.clubId)
+
+    /** World level of the player's league (economy and reputation scale). */
+    fun playerLevel(s: GameState) = levelOf(s, s.player.clubId)
+
+    fun levelOf(s: GameState, clubId: String) = rules.level(clubId, s.clubTier.getValue(clubId))
+
+    fun playerCountry(s: GameState) = rules.countryOf(s.player.clubId)
+
+    fun playerLeagueName(s: GameState) = rules.leagueName(playerCountry(s), playerTier(s))
 
     fun currentFixture(s: GameState): Fixture? =
         s.season.fixtures.getValue(playerTier(s)).firstOrNull { it.week == s.week && it.involves(s.player.clubId) }
@@ -206,7 +233,7 @@ class CareerEngine(val data: GameData) {
         s.firstMomentPending = false
         val keyMoment = withRng(s) { rng ->
             // other matches this week, every division
-            for (tr in data.tiers) for (f in s.season.fixtures.getValue(tr)) {
+            for (tr in s.season.fixtures.keys) for (f in s.season.fixtures.getValue(tr)) {
                 if (f.week != s.week || f.played || (tr == tier && f === fx)) continue
                 val (h, a) = League.simulateScore(s.clubStrength.getValue(f.homeId).toDouble(), s.clubStrength.getValue(f.awayId).toDouble(), rng)
                 f.homeGoals = h; f.awayGoals = a
@@ -321,7 +348,7 @@ class CareerEngine(val data: GameData) {
         r.wage = p.wage
         credit(s, TxKind.WAGE, p.wage.toLong(), Tr.t("Weekly wage"))
         if (r.played) {
-            r.bonus = rules.matchBonus(tier, r.rating, r.goals, r.assists)
+            r.bonus = rules.matchBonus(playerLevel(s), r.rating, r.goals, r.assists)
             if (r.bonus > 0) {
                 credit(s, TxKind.MATCH_BONUS, r.bonus.toLong(), Tr.t("Match bonus"))
                 r.rewardToken = "rw:${s.careerId}:${s.season.number}:${s.week}"
@@ -390,7 +417,7 @@ class CareerEngine(val data: GameData) {
         val fx = currentFixture(s)!!
         if (r.home) fx.homeGoals = r.goalsFor else fx.awayGoals = r.goalsFor
         r.keyMomentResult = KeyMomentResult(res.optionId, res.optionLabel, res.odds, true, Tr.t("Retake: ") + fill(s, sc.goalText, r.opponentId))
-        val newBonus = rules.matchBonus(playerTier(s), r.rating, r.goals, r.assists)
+        val newBonus = rules.matchBonus(playerLevel(s), r.rating, r.goals, r.assists)
         val extra = newBonus - r.bonus
         if (extra > 0) credit(s, TxKind.REWARDED_BONUS, extra.toLong(), Tr.t("Retake goal bonus"))
         r.bonus = maxOf(r.bonus, newBonus)
@@ -427,7 +454,7 @@ class CareerEngine(val data: GameData) {
         val ovr = rules.overall(p)
         val offered = s.offers.map { it.clubId }.toSet() + p.clubId
         return data.clubs.map { it.id }.filter { id ->
-            val str = s.clubStrength.getValue(id); val tr = s.clubTier.getValue(id)
+            val str = s.clubStrength.getValue(id); val tr = levelOf(s, id)
             id !in offered && str >= ovr - t.strengthWindowBelow - 4 && str <= ovr + t.strengthWindowAbove + 3 &&
                 p.reputation + p.interest / 5 + 6 >= t.minRepFor(tr)
         }.maxByOrNull { s.clubStrength.getValue(it) }
@@ -540,14 +567,16 @@ class CareerEngine(val data: GameData) {
     private fun endSeason(s: GameState) {
         val p = s.player
         val tier = playerTier(s)
-        val tables = data.tiers.associateWith { tr -> table(s, tr).map { it.clubId } }
+        val level = playerLevel(s)
+        val country = playerCountry(s)
+        val tables = s.season.divisions.keys.associateWith { tr -> table(s, tr).map { it.clubId } }
         val pos = tables.getValue(tier).indexOf(p.clubId) + 1
         val st = s.season.stats
         val honours = mutableListOf<String>()
-        if (pos == 1) honours += Tr.f("{0} champions {1}", rules.tierName(tier), s.season.year)
+        if (pos == 1) honours += Tr.f("{0} champions {1}", rules.leagueName(country, tier), s.season.year)
         if (st.apps >= 4 && st.avgRating >= 7.5) honours += Tr.f("Player of the season {0}", s.season.year)
         if (st.goals >= 12) honours += Tr.f("{0}-goal season {1}", st.goals, s.season.year)
-        // promotion / relegation: one up, one down between neighbouring divisions
+        // promotion / relegation in the player's country: one up, one down between neighbouring divisions
         val promoted = mutableListOf<String>(); val relegated = mutableListOf<String>()
         for (tr in data.tiers.drop(1)) {
             val up = tables.getValue(tr).first()
@@ -555,15 +584,29 @@ class CareerEngine(val data: GameData) {
             s.clubTier[up] = tr - 1; s.clubTier[down] = tr
             promoted += up; relegated += down
         }
+        // the other countries play their seasons off-screen: strength plus luck decides who goes up and down
+        withRng(s) { rng ->
+            for (c in data.countries) {
+                if (c.id == country) continue
+                val ids = data.clubsOf(c.id).map { it.id }
+                val ranked = data.tiers.associateWith { tr ->
+                    ids.filter { s.clubTier[it] == tr }.sorted().map { it to s.clubStrength.getValue(it) + rng.nextInt(12) }.sortedByDescending { it.second }.map { it.first }
+                }
+                for (tr in data.tiers.drop(1)) {
+                    val up = ranked.getValue(tr).first(); val down = ranked.getValue(tr - 1).last()
+                    s.clubTier[up] = tr - 1; s.clubTier[down] = tr
+                }
+            }
+        }
         if (p.clubId in promoted && pos == 1) honours += Tr.f("Promoted with {0}", rules.clubName(p.clubId))
         val role = rules.role(s)
         val repDelta = ((st.avgRating - 6.0).coerceAtLeast(-1.0) * t.repPerRatingPoint * (if (st.apps > 0) 1 else 0) +
-            st.goals * t.repPerGoal + st.assists * t.repPerAssist + t.repTierBonus(tier) +
+            st.goals * t.repPerGoal + st.assists * t.repPerAssist + t.repTierBonus(level) +
             (if (pos == 1) t.repTitleBonus else 0) + (if (p.clubId in promoted) t.repPromotionBonus else 0) -
             (if (st.apps == 0) 3 else 0)).roundToInt()
         p.reputation = (p.reputation + repDelta).coerceIn(0, 100)
         val record = SeasonRecord(
-            s.season.number, s.season.year, p.age, p.clubId, rules.clubName(p.clubId), tier, role,
+            s.season.number, s.season.year, p.age, p.clubId, rules.clubName(p.clubId), level, role,
             st.apps, st.goals, st.assists, (st.avgRating * 100).roundToInt() / 100.0, pos, honours,
         )
         s.history += record
@@ -594,15 +637,15 @@ class CareerEngine(val data: GameData) {
         val agent = Facility.AGENT in p.facilities
         val out = mutableListOf<TransferOffer>()
         val curStrength = s.clubStrength.getValue(p.clubId)
-        val curTier = s.clubTier.getValue(p.clubId)
+        val curLevel = levelOf(s, p.clubId)
         if (ovr >= curStrength + t.releaseMargin) {
             val role = rules.roleFor(ovr, curStrength)
-            val wage = maxOf(p.wage, rules.baseWage(curTier, role, agent))
-            out += TransferOffer("renew", p.clubId, curTier, wage, wage, role, true, Tr.f("Stay at {0}", rules.clubName(p.clubId)))
+            val wage = maxOf(p.wage, rules.baseWage(curLevel, role, agent))
+            out += TransferOffer("renew", p.clubId, curLevel, wage, wage, role, true, Tr.f("Stay at {0}", rules.clubName(p.clubId)))
         }
         val interestBoost = p.interest / 5
         val candidates = data.clubs.map { it.id }.filter { id ->
-            val str = s.clubStrength.getValue(id); val tr = s.clubTier.getValue(id)
+            val str = s.clubStrength.getValue(id); val tr = levelOf(s, id)
             id != p.clubId && str >= ovr - t.strengthWindowBelow && str <= ovr + t.strengthWindowAbove &&
                 p.reputation + interestBoost >= t.minRepFor(tr)
         }
@@ -612,7 +655,8 @@ class CareerEngine(val data: GameData) {
         for (id in ranked.take(n)) out += offerFrom(s, id, ovr, agent)
         if (out.isEmpty()) {
             // never a dead end: a club from the bottom division always wants a free player
-            val fallback = data.clubs.map { it.id }.filter { it != p.clubId && s.clubTier.getValue(it) == data.bottomTier }
+            val home = playerCountry(s)
+            val fallback = data.clubs.filter { it.country == home }.map { it.id }.filter { it != p.clubId && s.clubTier.getValue(it) == data.bottomTier }
                 .minByOrNull { s.clubStrength.getValue(it) } ?: data.clubs.first { it.id != p.clubId }.id
             out += offerFrom(s, fallback, ovr, agent)
         }
@@ -620,13 +664,13 @@ class CareerEngine(val data: GameData) {
     }
 
     private fun offerFrom(s: GameState, id: String, ovr: Int, agent: Boolean): TransferOffer {
-        val tr = s.clubTier.getValue(id)
+        val tr = levelOf(s, id)
         val role = rules.roleFor(ovr, s.clubStrength.getValue(id))
         val wage = rules.baseWage(tr, role, agent)
         val diff = wage - s.player.wage
         val sign = if (diff >= 0) "+$diff" else "−${-diff}"
         return TransferOffer("o:$id", id, tr, wage, wage * t.signingBonusWeeks, role, false,
-            Tr.f("{0} at {1} · {2} · {3}/wk ({4})", role.label, rules.clubName(id), rules.tierName(tr), wage, sign))
+            Tr.f("{0} at {1} · {2} · {3}/wk ({4})", role.label, rules.clubName(id), rules.leagueName(rules.countryOf(id), s.clubTier.getValue(id)), wage, sign))
     }
 
     fun acceptOffer(s: GameState, offerId: String): ActionResult {
@@ -649,7 +693,7 @@ class CareerEngine(val data: GameData) {
                 val base = club.strength
                 s.clubStrength[id] = (s.clubStrength.getValue(id) + rng.nextInt(5) - 2).coerceIn(base - 6, base + 6)
             }
-            s.season = buildSeason(s.season.number + 1, s.season.year + 1, s.clubTier, rng)
+            s.season = buildSeason(s.season.number + 1, s.season.year + 1, s.clubTier, rules.countryOf(p.clubId), rng)
         }
         p.morale = (p.morale + 5).coerceIn(0, 100)
         p.fitness = 100
@@ -713,7 +757,7 @@ class CareerEngine(val data: GameData) {
         .replace("{opponent}", oppId?.let { rules.clubName(it) } ?: Tr.t("the opposition"))
 
     companion object {
-        const val SAVE_VERSION = 2
+        const val SAVE_VERSION = 3
         /** First key moment of a career, by position (1.0.0 onboarding). */
         val FIRST_MOMENT = mapOf(Position.STRIKER to "one_on_one", Position.WINGER to "edge_of_box", Position.MIDFIELDER to "free_kick", Position.DEFENDER to "corner_header")
         const val FIRST_MOMENT_BOOST = 0.10

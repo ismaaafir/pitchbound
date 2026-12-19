@@ -1,32 +1,2659 @@
 {
-  "note": "All clubs and towns are fictional and original to Pitchbound.",
-  "clubs": [
-    {"id": "kingsport", "name": "Kingsport Athletic", "short": "KPA", "tier": 1, "strength": 82, "color": "#1E4FD8"},
-    {"id": "valemont", "name": "Valemont United", "short": "VAL", "tier": 1, "strength": 79, "color": "#C62828"},
-    {"id": "northgate", "name": "Northgate City", "short": "NGC", "tier": 1, "strength": 77, "color": "#00897B"},
-    {"id": "redcliff", "name": "Redcliff Rovers", "short": "RCR", "tier": 1, "strength": 76, "color": "#AD1457"},
-    {"id": "saltmere", "name": "Saltmere FC", "short": "SAL", "tier": 1, "strength": 75, "color": "#283593"},
-    {"id": "ironbridge", "name": "Ironbridge Albion", "short": "IRB", "tier": 1, "strength": 74, "color": "#5D4037"},
-
-    {"id": "ashby", "name": "Ashby Wanderers", "short": "ASH", "tier": 2, "strength": 70, "color": "#F9A825"},
-    {"id": "brookhaven", "name": "Brookhaven Town", "short": "BRK", "tier": 2, "strength": 69, "color": "#2E7D32"},
-    {"id": "eastmoor", "name": "Eastmoor County", "short": "EMC", "tier": 2, "strength": 67, "color": "#6A1B9A"},
-    {"id": "fairwind", "name": "Fairwind FC", "short": "FWD", "tier": 2, "strength": 66, "color": "#0277BD"},
-    {"id": "glenrock", "name": "Glenrock United", "short": "GLR", "tier": 2, "strength": 65, "color": "#455A64"},
-    {"id": "harlowvale", "name": "Harlow Vale", "short": "HAV", "tier": 2, "strength": 64, "color": "#EF6C00"},
-
-    {"id": "lowfield", "name": "Lowfield Athletic", "short": "LWF", "tier": 3, "strength": 60, "color": "#8E24AA"},
-    {"id": "marbury", "name": "Marbury Town", "short": "MAR", "tier": 3, "strength": 59, "color": "#00838F"},
-    {"id": "oakhurst", "name": "Oakhurst Rangers", "short": "OAK", "tier": 3, "strength": 57, "color": "#33691E"},
-    {"id": "pinecrest", "name": "Pinecrest FC", "short": "PIN", "tier": 3, "strength": 56, "color": "#1565C0"},
-    {"id": "quarrylane", "name": "Quarry Lane", "short": "QUL", "tier": 3, "strength": 55, "color": "#757575"},
-    {"id": "riverside", "name": "Riverside Borough", "short": "RVB", "tier": 3, "strength": 54, "color": "#D84315"},
-
-    {"id": "stonebay", "name": "Stonebay United", "short": "STB", "tier": 4, "strength": 50, "color": "#0D47A1"},
-    {"id": "thornwick", "name": "Thornwick FC", "short": "THW", "tier": 4, "strength": 49, "color": "#B71C1C"},
-    {"id": "uptonmills", "name": "Upton Mills", "short": "UPM", "tier": 4, "strength": 47, "color": "#F57F17"},
-    {"id": "westmarsh", "name": "Westmarsh Town", "short": "WMT", "tier": 4, "strength": 46, "color": "#1B5E20"},
-    {"id": "yarrowby", "name": "Yarrowby Rovers", "short": "YAR", "tier": 4, "strength": 45, "color": "#4A148C"},
-    {"id": "zennor", "name": "Zennor Athletic", "short": "ZEN", "tier": 4, "strength": 44, "color": "#37474F"}
-  ]
+ "note": "All clubs and towns are fictional and original to Pitchbound. Countries are real; clubs, leagues and cups are invented. Players can rename any club.",
+ "countries": [
+  {
+   "id": "ENG",
+   "name": "England",
+   "offset": 0
+  },
+  {
+   "id": "ESP",
+   "name": "Spain",
+   "offset": 0
+  },
+  {
+   "id": "ITA",
+   "name": "Italy",
+   "offset": 0
+  },
+  {
+   "id": "GER",
+   "name": "Germany",
+   "offset": 0
+  },
+  {
+   "id": "FRA",
+   "name": "France",
+   "offset": 0
+  },
+  {
+   "id": "BRA",
+   "name": "Brazil",
+   "offset": 1
+  },
+  {
+   "id": "ARG",
+   "name": "Argentina",
+   "offset": 1
+  },
+  {
+   "id": "TUR",
+   "name": "Turkey",
+   "offset": 1
+  },
+  {
+   "id": "MEX",
+   "name": "Mexico",
+   "offset": 1
+  },
+  {
+   "id": "USA",
+   "name": "United States",
+   "offset": 1
+  },
+  {
+   "id": "IDN",
+   "name": "Indonesia",
+   "offset": 2
+  },
+  {
+   "id": "VNM",
+   "name": "Vietnam",
+   "offset": 2
+  }
+ ],
+ "clubs": [
+  {
+   "id": "eng_kingsport",
+   "country": "ENG",
+   "name": "Kingsport Athletic",
+   "short": "KPA",
+   "tier": 1,
+   "strength": 86,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "eng_valemont",
+   "country": "ENG",
+   "name": "Valemont United",
+   "short": "VAL",
+   "tier": 1,
+   "strength": 85,
+   "color": "#C62828"
+  },
+  {
+   "id": "eng_northgate",
+   "country": "ENG",
+   "name": "Northgate City",
+   "short": "NGC",
+   "tier": 1,
+   "strength": 83,
+   "color": "#00897B"
+  },
+  {
+   "id": "eng_redcliff",
+   "country": "ENG",
+   "name": "Redcliff Rovers",
+   "short": "RCR",
+   "tier": 1,
+   "strength": 82,
+   "color": "#AD1457"
+  },
+  {
+   "id": "eng_saltmere",
+   "country": "ENG",
+   "name": "Saltmere FC",
+   "short": "SAL",
+   "tier": 1,
+   "strength": 80,
+   "color": "#283593"
+  },
+  {
+   "id": "eng_ironbridge",
+   "country": "ENG",
+   "name": "Ironbridge Albion",
+   "short": "IRB",
+   "tier": 1,
+   "strength": 79,
+   "color": "#5D4037"
+  },
+  {
+   "id": "eng_ashby",
+   "country": "ENG",
+   "name": "Ashby Wanderers",
+   "short": "ASH",
+   "tier": 1,
+   "strength": 77,
+   "color": "#F9A825"
+  },
+  {
+   "id": "eng_brookhaven",
+   "country": "ENG",
+   "name": "Brookhaven Town",
+   "short": "BRK",
+   "tier": 1,
+   "strength": 76,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "eng_eastmoor",
+   "country": "ENG",
+   "name": "Eastmoor County",
+   "short": "EMC",
+   "tier": 2,
+   "strength": 75,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "eng_fairwind",
+   "country": "ENG",
+   "name": "Fairwind FC",
+   "short": "FWD",
+   "tier": 2,
+   "strength": 74,
+   "color": "#0277BD"
+  },
+  {
+   "id": "eng_glenrock",
+   "country": "ENG",
+   "name": "Glenrock United",
+   "short": "GLR",
+   "tier": 2,
+   "strength": 72,
+   "color": "#455A64"
+  },
+  {
+   "id": "eng_harlowvale",
+   "country": "ENG",
+   "name": "Harlow Vale",
+   "short": "HAV",
+   "tier": 2,
+   "strength": 71,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "eng_lowfield",
+   "country": "ENG",
+   "name": "Lowfield Athletic",
+   "short": "LWF",
+   "tier": 2,
+   "strength": 70,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "eng_marbury",
+   "country": "ENG",
+   "name": "Marbury Town",
+   "short": "MAR",
+   "tier": 2,
+   "strength": 69,
+   "color": "#00838F"
+  },
+  {
+   "id": "eng_oakhurst",
+   "country": "ENG",
+   "name": "Oakhurst Rangers",
+   "short": "OAK",
+   "tier": 2,
+   "strength": 67,
+   "color": "#33691E"
+  },
+  {
+   "id": "eng_pinecrest",
+   "country": "ENG",
+   "name": "Pinecrest FC",
+   "short": "PIN",
+   "tier": 2,
+   "strength": 66,
+   "color": "#1565C0"
+  },
+  {
+   "id": "eng_quarrylane",
+   "country": "ENG",
+   "name": "Quarry Lane",
+   "short": "QUL",
+   "tier": 3,
+   "strength": 60,
+   "color": "#757575"
+  },
+  {
+   "id": "eng_riverside",
+   "country": "ENG",
+   "name": "Riverside Borough",
+   "short": "RVB",
+   "tier": 3,
+   "strength": 59,
+   "color": "#D84315"
+  },
+  {
+   "id": "eng_stonebay",
+   "country": "ENG",
+   "name": "Stonebay United",
+   "short": "STB",
+   "tier": 3,
+   "strength": 58,
+   "color": "#0D47A1"
+  },
+  {
+   "id": "eng_thornwick",
+   "country": "ENG",
+   "name": "Thornwick FC",
+   "short": "THW",
+   "tier": 3,
+   "strength": 57,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "eng_uptonmills",
+   "country": "ENG",
+   "name": "Upton Mills",
+   "short": "UPM",
+   "tier": 3,
+   "strength": 55,
+   "color": "#F57F17"
+  },
+  {
+   "id": "eng_westmarsh",
+   "country": "ENG",
+   "name": "Westmarsh Town",
+   "short": "WMT",
+   "tier": 3,
+   "strength": 54,
+   "color": "#1B5E20"
+  },
+  {
+   "id": "eng_yarrowby",
+   "country": "ENG",
+   "name": "Yarrowby Rovers",
+   "short": "YAR",
+   "tier": 3,
+   "strength": 53,
+   "color": "#4A148C"
+  },
+  {
+   "id": "eng_zennor",
+   "country": "ENG",
+   "name": "Zennor Athletic",
+   "short": "ZEN",
+   "tier": 3,
+   "strength": 52,
+   "color": "#37474F"
+  },
+  {
+   "id": "esp_sarabela",
+   "country": "ESP",
+   "name": "Atlético Sarabela",
+   "short": "SAR",
+   "tier": 1,
+   "strength": 86,
+   "color": "#AD1457"
+  },
+  {
+   "id": "esp_valdemora",
+   "country": "ESP",
+   "name": "Club Valdemora",
+   "short": "VLD",
+   "tier": 1,
+   "strength": 85,
+   "color": "#455A64"
+  },
+  {
+   "id": "esp_almaderos",
+   "country": "ESP",
+   "name": "Almaderos CF",
+   "short": "ALM",
+   "tier": 1,
+   "strength": 83,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "esp_navalrosa",
+   "country": "ESP",
+   "name": "Navalrosa CF",
+   "short": "NAV",
+   "tier": 1,
+   "strength": 82,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "esp_benamira",
+   "country": "ESP",
+   "name": "SD Benamira",
+   "short": "BEN",
+   "tier": 1,
+   "strength": 80,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "esp_rivaseca",
+   "country": "ESP",
+   "name": "CD Rivaseca",
+   "short": "RIV",
+   "tier": 1,
+   "strength": 79,
+   "color": "#D84315"
+  },
+  {
+   "id": "esp_azorella",
+   "country": "ESP",
+   "name": "UD Azorella",
+   "short": "AZO",
+   "tier": 1,
+   "strength": 77,
+   "color": "#37474F"
+  },
+  {
+   "id": "esp_castrillena",
+   "country": "ESP",
+   "name": "Atlético Castrillena",
+   "short": "CAS",
+   "tier": 1,
+   "strength": 76,
+   "color": "#283593"
+  },
+  {
+   "id": "esp_puertolirio",
+   "country": "ESP",
+   "name": "UD Puerto Lirio",
+   "short": "PUE",
+   "tier": 2,
+   "strength": 75,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "esp_campoluna",
+   "country": "ESP",
+   "name": "Club Campoluna",
+   "short": "CAM",
+   "tier": 2,
+   "strength": 74,
+   "color": "#4527A0"
+  },
+  {
+   "id": "esp_peaclara",
+   "country": "ESP",
+   "name": "Atlético Peñaclara",
+   "short": "PEN",
+   "tier": 2,
+   "strength": 72,
+   "color": "#C62828"
+  },
+  {
+   "id": "esp_albereda",
+   "country": "ESP",
+   "name": "CD Albereda",
+   "short": "ALB",
+   "tier": 2,
+   "strength": 71,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "esp_corvaln",
+   "country": "ESP",
+   "name": "Club Corvalán",
+   "short": "COR",
+   "tier": 2,
+   "strength": 70,
+   "color": "#1565C0"
+  },
+  {
+   "id": "esp_fuentecalma",
+   "country": "ESP",
+   "name": "CD Fuentecalma",
+   "short": "FUE",
+   "tier": 2,
+   "strength": 69,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "esp_monteluz",
+   "country": "ESP",
+   "name": "CD Monteluz",
+   "short": "MON",
+   "tier": 2,
+   "strength": 67,
+   "color": "#5D4037"
+  },
+  {
+   "id": "esp_montejuez",
+   "country": "ESP",
+   "name": "Atlético Montejuez",
+   "short": "MNT",
+   "tier": 2,
+   "strength": 66,
+   "color": "#00838F"
+  },
+  {
+   "id": "esp_torrenegra",
+   "country": "ESP",
+   "name": "SD Torrenegra",
+   "short": "TOR",
+   "tier": 3,
+   "strength": 60,
+   "color": "#F57F17"
+  },
+  {
+   "id": "esp_mirabrava",
+   "country": "ESP",
+   "name": "Club Mirabrava",
+   "short": "MIR",
+   "tier": 3,
+   "strength": 59,
+   "color": "#00897B"
+  },
+  {
+   "id": "esp_villafrida",
+   "country": "ESP",
+   "name": "CD Villafrida",
+   "short": "VIL",
+   "tier": 3,
+   "strength": 58,
+   "color": "#0277BD"
+  },
+  {
+   "id": "esp_robledal",
+   "country": "ESP",
+   "name": "UD Robledal",
+   "short": "ROB",
+   "tier": 3,
+   "strength": 57,
+   "color": "#558B2F"
+  },
+  {
+   "id": "esp_sanordal",
+   "country": "ESP",
+   "name": "Atlético San Ordal",
+   "short": "SAN",
+   "tier": 3,
+   "strength": 55,
+   "color": "#E65100"
+  },
+  {
+   "id": "esp_olivarra",
+   "country": "ESP",
+   "name": "Atlético Olivarra",
+   "short": "OLI",
+   "tier": 3,
+   "strength": 54,
+   "color": "#F9A825"
+  },
+  {
+   "id": "esp_lorcaa",
+   "country": "ESP",
+   "name": "Lorcaña CF",
+   "short": "LOR",
+   "tier": 3,
+   "strength": 53,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "esp_cerralba",
+   "country": "ESP",
+   "name": "SD Cerralba",
+   "short": "CER",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00695C"
+  },
+  {
+   "id": "ita_collemare",
+   "country": "ITA",
+   "name": "AC Collemare",
+   "short": "COL",
+   "tier": 1,
+   "strength": 86,
+   "color": "#AD1457"
+  },
+  {
+   "id": "ita_ponteluce",
+   "country": "ITA",
+   "name": "AS Ponteluce",
+   "short": "PON",
+   "tier": 1,
+   "strength": 85,
+   "color": "#455A64"
+  },
+  {
+   "id": "ita_torrebianca",
+   "country": "ITA",
+   "name": "US Torrebianca",
+   "short": "TRR",
+   "tier": 1,
+   "strength": 83,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "ita_sorrisano",
+   "country": "ITA",
+   "name": "AC Sorrisano",
+   "short": "SOR",
+   "tier": 1,
+   "strength": 82,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "ita_roccafiora",
+   "country": "ITA",
+   "name": "Rocca Fiora Calcio",
+   "short": "ROC",
+   "tier": 1,
+   "strength": 80,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "ita_bellacqua",
+   "country": "ITA",
+   "name": "AC Bellacqua",
+   "short": "BEL",
+   "tier": 1,
+   "strength": 79,
+   "color": "#D84315"
+  },
+  {
+   "id": "ita_terravalle",
+   "country": "ITA",
+   "name": "US Terravalle",
+   "short": "TER",
+   "tier": 1,
+   "strength": 77,
+   "color": "#37474F"
+  },
+  {
+   "id": "ita_altacosta",
+   "country": "ITA",
+   "name": "AC Altacosta",
+   "short": "ALT",
+   "tier": 1,
+   "strength": 76,
+   "color": "#283593"
+  },
+  {
+   "id": "ita_villadoro",
+   "country": "ITA",
+   "name": "SS Villadoro",
+   "short": "VLL",
+   "tier": 2,
+   "strength": 75,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "ita_castelrosso",
+   "country": "ITA",
+   "name": "AS Castelrosso",
+   "short": "CST",
+   "tier": 2,
+   "strength": 74,
+   "color": "#4527A0"
+  },
+  {
+   "id": "ita_marettina",
+   "country": "ITA",
+   "name": "Sporting Marettina",
+   "short": "MRE",
+   "tier": 2,
+   "strength": 72,
+   "color": "#C62828"
+  },
+  {
+   "id": "ita_santavela",
+   "country": "ITA",
+   "name": "Santa Vela Calcio",
+   "short": "SNT",
+   "tier": 2,
+   "strength": 71,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "ita_valmarina",
+   "country": "ITA",
+   "name": "Valmarina Calcio",
+   "short": "VLM",
+   "tier": 2,
+   "strength": 70,
+   "color": "#1565C0"
+  },
+  {
+   "id": "ita_fiumelargo",
+   "country": "ITA",
+   "name": "US Fiumelargo",
+   "short": "FIU",
+   "tier": 2,
+   "strength": 69,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "ita_borgoverde",
+   "country": "ITA",
+   "name": "Sporting Borgoverde",
+   "short": "BOR",
+   "tier": 2,
+   "strength": 67,
+   "color": "#5D4037"
+  },
+  {
+   "id": "ita_ravignano",
+   "country": "ITA",
+   "name": "AC Ravignano",
+   "short": "RAV",
+   "tier": 2,
+   "strength": 66,
+   "color": "#00838F"
+  },
+  {
+   "id": "ita_corvella",
+   "country": "ITA",
+   "name": "SS Corvella",
+   "short": "CRV",
+   "tier": 3,
+   "strength": 60,
+   "color": "#F57F17"
+  },
+  {
+   "id": "ita_lumarenza",
+   "country": "ITA",
+   "name": "AS Lumarenza",
+   "short": "LUM",
+   "tier": 3,
+   "strength": 59,
+   "color": "#00897B"
+  },
+  {
+   "id": "ita_serravento",
+   "country": "ITA",
+   "name": "Sporting Serravento",
+   "short": "SER",
+   "tier": 3,
+   "strength": 58,
+   "color": "#0277BD"
+  },
+  {
+   "id": "ita_lagofosco",
+   "country": "ITA",
+   "name": "AC Lagofosco",
+   "short": "LAG",
+   "tier": 3,
+   "strength": 57,
+   "color": "#558B2F"
+  },
+  {
+   "id": "ita_campolieto",
+   "country": "ITA",
+   "name": "US Campolieto",
+   "short": "CMP",
+   "tier": 3,
+   "strength": 55,
+   "color": "#E65100"
+  },
+  {
+   "id": "ita_olmeta",
+   "country": "ITA",
+   "name": "Sporting Olmeta",
+   "short": "OLM",
+   "tier": 3,
+   "strength": 54,
+   "color": "#F9A825"
+  },
+  {
+   "id": "ita_pietrasantanuova",
+   "country": "ITA",
+   "name": "US Pietrasanta Nuova",
+   "short": "PIE",
+   "tier": 3,
+   "strength": 53,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "ita_montebrina",
+   "country": "ITA",
+   "name": "US Montebrina",
+   "short": "MOA",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00695C"
+  },
+  {
+   "id": "ger_bergsee",
+   "country": "GER",
+   "name": "Bergsee 1907",
+   "short": "BER",
+   "tier": 1,
+   "strength": 86,
+   "color": "#AD1457"
+  },
+  {
+   "id": "ger_grnstedt",
+   "country": "GER",
+   "name": "FC Grünstedt",
+   "short": "GRU",
+   "tier": 1,
+   "strength": 85,
+   "color": "#455A64"
+  },
+  {
+   "id": "ger_lindenhagen",
+   "country": "GER",
+   "name": "SC Lindenhagen",
+   "short": "LIN",
+   "tier": 1,
+   "strength": 83,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "ger_sonnhagen",
+   "country": "GER",
+   "name": "Sonnhagen 1907",
+   "short": "SON",
+   "tier": 1,
+   "strength": 82,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "ger_felsenau",
+   "country": "GER",
+   "name": "SpVgg Felsenau",
+   "short": "FEL",
+   "tier": 1,
+   "strength": 80,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "ger_heideburg",
+   "country": "GER",
+   "name": "SC Heideburg",
+   "short": "HEI",
+   "tier": 1,
+   "strength": 79,
+   "color": "#D84315"
+  },
+  {
+   "id": "ger_rotbach",
+   "country": "GER",
+   "name": "FC Rotbach",
+   "short": "ROT",
+   "tier": 1,
+   "strength": 77,
+   "color": "#37474F"
+  },
+  {
+   "id": "ger_eichenburg",
+   "country": "GER",
+   "name": "SC Eichenburg",
+   "short": "EIC",
+   "tier": 1,
+   "strength": 76,
+   "color": "#283593"
+  },
+  {
+   "id": "ger_kirchwalde",
+   "country": "GER",
+   "name": "SC Kirchwalde",
+   "short": "KIR",
+   "tier": 2,
+   "strength": 75,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "ger_altmoor",
+   "country": "GER",
+   "name": "Altmoor 1907",
+   "short": "ATM",
+   "tier": 2,
+   "strength": 74,
+   "color": "#4527A0"
+  },
+  {
+   "id": "ger_kaltental",
+   "country": "GER",
+   "name": "TSV Kaltental",
+   "short": "KAL",
+   "tier": 2,
+   "strength": 72,
+   "color": "#C62828"
+  },
+  {
+   "id": "ger_dornstedt",
+   "country": "GER",
+   "name": "SpVgg Dornstedt",
+   "short": "DOR",
+   "tier": 2,
+   "strength": 71,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "ger_weidenfels",
+   "country": "GER",
+   "name": "SpVgg Weidenfels",
+   "short": "WEI",
+   "tier": 2,
+   "strength": 70,
+   "color": "#1565C0"
+  },
+  {
+   "id": "ger_ostermoor",
+   "country": "GER",
+   "name": "SpVgg Ostermoor",
+   "short": "OST",
+   "tier": 2,
+   "strength": 69,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "ger_steinwald",
+   "country": "GER",
+   "name": "SV Steinwald",
+   "short": "STE",
+   "tier": 2,
+   "strength": 67,
+   "color": "#5D4037"
+  },
+  {
+   "id": "ger_reichensee",
+   "country": "GER",
+   "name": "TSV Reichensee",
+   "short": "REI",
+   "tier": 2,
+   "strength": 66,
+   "color": "#00838F"
+  },
+  {
+   "id": "ger_falkenried",
+   "country": "GER",
+   "name": "SV Falkenried",
+   "short": "FAL",
+   "tier": 3,
+   "strength": 60,
+   "color": "#F57F17"
+  },
+  {
+   "id": "ger_mhlenau",
+   "country": "GER",
+   "name": "Mühlenau 1907",
+   "short": "MUH",
+   "tier": 3,
+   "strength": 59,
+   "color": "#00897B"
+  },
+  {
+   "id": "ger_hochfelden",
+   "country": "GER",
+   "name": "TSV Hochfelden",
+   "short": "HOC",
+   "tier": 3,
+   "strength": 58,
+   "color": "#0277BD"
+  },
+  {
+   "id": "ger_rosstal",
+   "country": "GER",
+   "name": "SV Rosstal",
+   "short": "ROS",
+   "tier": 3,
+   "strength": 57,
+   "color": "#558B2F"
+  },
+  {
+   "id": "ger_talbrck",
+   "country": "GER",
+   "name": "SpVgg Talbrück",
+   "short": "TAL",
+   "tier": 3,
+   "strength": 55,
+   "color": "#E65100"
+  },
+  {
+   "id": "ger_wiesenau",
+   "country": "GER",
+   "name": "FC Wiesenau",
+   "short": "WIE",
+   "tier": 3,
+   "strength": 54,
+   "color": "#F9A825"
+  },
+  {
+   "id": "ger_brandheim",
+   "country": "GER",
+   "name": "SpVgg Brandheim",
+   "short": "BRA",
+   "tier": 3,
+   "strength": 53,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "ger_marbrck",
+   "country": "GER",
+   "name": "TSV Marbrück",
+   "short": "MRB",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00695C"
+  },
+  {
+   "id": "fra_hautverdon",
+   "country": "FRA",
+   "name": "AS Haut-Verdon",
+   "short": "HAU",
+   "tier": 1,
+   "strength": 86,
+   "color": "#AD1457"
+  },
+  {
+   "id": "fra_portsaintl",
+   "country": "FRA",
+   "name": "Stade Port-Saint-Lô",
+   "short": "POR",
+   "tier": 1,
+   "strength": 85,
+   "color": "#455A64"
+  },
+  {
+   "id": "fra_clairval",
+   "country": "FRA",
+   "name": "SC Clairval",
+   "short": "CLA",
+   "tier": 1,
+   "strength": 83,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "fra_lanvic",
+   "country": "FRA",
+   "name": "SC Lanvic",
+   "short": "LAN",
+   "tier": 1,
+   "strength": 82,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "fra_lesquerre",
+   "country": "FRA",
+   "name": "US Lesquerre",
+   "short": "LES",
+   "tier": 1,
+   "strength": 80,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "fra_pontmarais",
+   "country": "FRA",
+   "name": "FC Pontmarais",
+   "short": "PNT",
+   "tier": 1,
+   "strength": 79,
+   "color": "#D84315"
+  },
+  {
+   "id": "fra_rochemont",
+   "country": "FRA",
+   "name": "Racing Rochemont",
+   "short": "RCH",
+   "tier": 1,
+   "strength": 77,
+   "color": "#37474F"
+  },
+  {
+   "id": "fra_belfonds",
+   "country": "FRA",
+   "name": "Racing Belfonds",
+   "short": "BLF",
+   "tier": 1,
+   "strength": 76,
+   "color": "#283593"
+  },
+  {
+   "id": "fra_vernaie",
+   "country": "FRA",
+   "name": "US Vernaie",
+   "short": "VER",
+   "tier": 2,
+   "strength": 75,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "fra_marsignac",
+   "country": "FRA",
+   "name": "FC Marsignac",
+   "short": "MRS",
+   "tier": 2,
+   "strength": 74,
+   "color": "#4527A0"
+  },
+  {
+   "id": "fra_belleroche",
+   "country": "FRA",
+   "name": "FC Belleroche",
+   "short": "BLL",
+   "tier": 2,
+   "strength": 72,
+   "color": "#C62828"
+  },
+  {
+   "id": "fra_valcourt",
+   "country": "FRA",
+   "name": "AS Valcourt",
+   "short": "VLC",
+   "tier": 2,
+   "strength": 71,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "fra_sablonslamer",
+   "country": "FRA",
+   "name": "SC Sablons-la-Mer",
+   "short": "SAB",
+   "tier": 2,
+   "strength": 70,
+   "color": "#1565C0"
+  },
+  {
+   "id": "fra_armanval",
+   "country": "FRA",
+   "name": "AS Armanval",
+   "short": "ARM",
+   "tier": 2,
+   "strength": 69,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "fra_courtenoire",
+   "country": "FRA",
+   "name": "SC Courtenoire",
+   "short": "COU",
+   "tier": 2,
+   "strength": 67,
+   "color": "#5D4037"
+  },
+  {
+   "id": "fra_morvillers",
+   "country": "FRA",
+   "name": "SC Morvillers",
+   "short": "MOR",
+   "tier": 2,
+   "strength": 66,
+   "color": "#00838F"
+  },
+  {
+   "id": "fra_saintaurle",
+   "country": "FRA",
+   "name": "AS Saint-Aurèle",
+   "short": "SAI",
+   "tier": 3,
+   "strength": 60,
+   "color": "#F57F17"
+  },
+  {
+   "id": "fra_villeaurore",
+   "country": "FRA",
+   "name": "SC Villeaurore",
+   "short": "VIE",
+   "tier": 3,
+   "strength": 59,
+   "color": "#00897B"
+  },
+  {
+   "id": "fra_montclair",
+   "country": "FRA",
+   "name": "SC Montclair",
+   "short": "ONT",
+   "tier": 3,
+   "strength": 58,
+   "color": "#0277BD"
+  },
+  {
+   "id": "fra_roncelles",
+   "country": "FRA",
+   "name": "SC Roncelles",
+   "short": "RON",
+   "tier": 3,
+   "strength": 57,
+   "color": "#558B2F"
+  },
+  {
+   "id": "fra_chantebrise",
+   "country": "FRA",
+   "name": "Racing Chantebrise",
+   "short": "CHA",
+   "tier": 3,
+   "strength": 55,
+   "color": "#E65100"
+  },
+  {
+   "id": "fra_brivolle",
+   "country": "FRA",
+   "name": "US Brivolle",
+   "short": "BRI",
+   "tier": 3,
+   "strength": 54,
+   "color": "#F9A825"
+  },
+  {
+   "id": "fra_castelfleur",
+   "country": "FRA",
+   "name": "Stade Castelfleur",
+   "short": "CAR",
+   "tier": 3,
+   "strength": 53,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "fra_beaulieusurlys",
+   "country": "FRA",
+   "name": "AS Beaulieu-sur-Lys",
+   "short": "BEA",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00695C"
+  },
+  {
+   "id": "bra_boaventania",
+   "country": "BRA",
+   "name": "AA Boa Ventania",
+   "short": "BOA",
+   "tier": 1,
+   "strength": 75,
+   "color": "#AD1457"
+  },
+  {
+   "id": "bra_japaruna",
+   "country": "BRA",
+   "name": "EC Japaruna",
+   "short": "JAP",
+   "tier": 1,
+   "strength": 74,
+   "color": "#455A64"
+  },
+  {
+   "id": "bra_piratinga",
+   "country": "BRA",
+   "name": "AA Piratinga",
+   "short": "PIR",
+   "tier": 1,
+   "strength": 72,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "bra_vilaserena",
+   "country": "BRA",
+   "name": "Esporte Clube Vila Serena",
+   "short": "VLA",
+   "tier": 1,
+   "strength": 71,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "bra_itamber",
+   "country": "BRA",
+   "name": "Esporte Clube Itamberê",
+   "short": "ITA",
+   "tier": 1,
+   "strength": 70,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "bra_itaver",
+   "country": "BRA",
+   "name": "SE Itaverá",
+   "short": "IAV",
+   "tier": 1,
+   "strength": 69,
+   "color": "#D84315"
+  },
+  {
+   "id": "bra_terebinta",
+   "country": "BRA",
+   "name": "AA Terebinta",
+   "short": "TRE",
+   "tier": 1,
+   "strength": 67,
+   "color": "#37474F"
+  },
+  {
+   "id": "bra_ouroverdedonorte",
+   "country": "BRA",
+   "name": "SE Ouro Verde do Norte",
+   "short": "OUR",
+   "tier": 1,
+   "strength": 66,
+   "color": "#283593"
+  },
+  {
+   "id": "bra_serradourada",
+   "country": "BRA",
+   "name": "AA Serra Dourada",
+   "short": "SRR",
+   "tier": 2,
+   "strength": 60,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "bra_guaracema",
+   "country": "BRA",
+   "name": "EC Guaracema",
+   "short": "GUA",
+   "tier": 2,
+   "strength": 59,
+   "color": "#4527A0"
+  },
+  {
+   "id": "bra_morroazul",
+   "country": "BRA",
+   "name": "EC Morro Azul",
+   "short": "MRR",
+   "tier": 2,
+   "strength": 58,
+   "color": "#C62828"
+  },
+  {
+   "id": "bra_carana",
+   "country": "BRA",
+   "name": "EC Caraúna",
+   "short": "CRA",
+   "tier": 2,
+   "strength": 57,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "bra_rioclarodosul",
+   "country": "BRA",
+   "name": "Rio Claro do Sul FC",
+   "short": "RIO",
+   "tier": 2,
+   "strength": 55,
+   "color": "#1565C0"
+  },
+  {
+   "id": "bra_barajuba",
+   "country": "BRA",
+   "name": "AA Barajuba",
+   "short": "BAR",
+   "tier": 2,
+   "strength": 54,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "bra_portoceleste",
+   "country": "BRA",
+   "name": "Porto Celeste FC",
+   "short": "PRT",
+   "tier": 2,
+   "strength": 53,
+   "color": "#5D4037"
+  },
+  {
+   "id": "bra_campoalvorada",
+   "country": "BRA",
+   "name": "AA Campo Alvorada",
+   "short": "CAA",
+   "tier": 2,
+   "strength": 52,
+   "color": "#00838F"
+  },
+  {
+   "id": "bra_juncoara",
+   "country": "BRA",
+   "name": "Esporte Clube Juncoara",
+   "short": "JUN",
+   "tier": 3,
+   "strength": 53,
+   "color": "#F57F17"
+  },
+  {
+   "id": "bra_araquema",
+   "country": "BRA",
+   "name": "Esporte Clube Araquema",
+   "short": "ARA",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00897B"
+  },
+  {
+   "id": "bra_novaaurora",
+   "country": "BRA",
+   "name": "Nova Aurora FC",
+   "short": "NOV",
+   "tier": 3,
+   "strength": 51,
+   "color": "#0277BD"
+  },
+  {
+   "id": "bra_lagoamansa",
+   "country": "BRA",
+   "name": "Esporte Clube Lagoa Mansa",
+   "short": "LGO",
+   "tier": 3,
+   "strength": 50,
+   "color": "#558B2F"
+  },
+  {
+   "id": "bra_cajubira",
+   "country": "BRA",
+   "name": "AA Cajubira",
+   "short": "CAJ",
+   "tier": 3,
+   "strength": 49,
+   "color": "#E65100"
+  },
+  {
+   "id": "bra_pedrabrancadosul",
+   "country": "BRA",
+   "name": "SE Pedra Branca do Sul",
+   "short": "PED",
+   "tier": 3,
+   "strength": 48,
+   "color": "#F9A825"
+  },
+  {
+   "id": "bra_santabrisa",
+   "country": "BRA",
+   "name": "Esporte Clube Santa Brisa",
+   "short": "SAA",
+   "tier": 3,
+   "strength": 47,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "bra_ipano",
+   "country": "BRA",
+   "name": "Ipanoá FC",
+   "short": "IPA",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00695C"
+  },
+  {
+   "id": "arg_junndellago",
+   "country": "ARG",
+   "name": "CA Junín del Lago",
+   "short": "JNI",
+   "tier": 1,
+   "strength": 75,
+   "color": "#AD1457"
+  },
+  {
+   "id": "arg_bahaplata",
+   "country": "ARG",
+   "name": "Deportivo Bahía Plata",
+   "short": "BAH",
+   "tier": 1,
+   "strength": 74,
+   "color": "#455A64"
+  },
+  {
+   "id": "arg_montecardo",
+   "country": "ARG",
+   "name": "Atlético Monte Cardo",
+   "short": "MOO",
+   "tier": 1,
+   "strength": 72,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "arg_mercedita",
+   "country": "ARG",
+   "name": "Deportivo Mercedita",
+   "short": "MER",
+   "tier": 1,
+   "strength": 71,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "arg_ramallito",
+   "country": "ARG",
+   "name": "Deportivo Ramallito",
+   "short": "RAM",
+   "tier": 1,
+   "strength": 70,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "arg_altosdelsol",
+   "country": "ARG",
+   "name": "Atlético Altos del Sol",
+   "short": "ATO",
+   "tier": 1,
+   "strength": 69,
+   "color": "#D84315"
+  },
+  {
+   "id": "arg_generalolaya",
+   "country": "ARG",
+   "name": "Deportivo General Olaya",
+   "short": "GEN",
+   "tier": 1,
+   "strength": 67,
+   "color": "#37474F"
+  },
+  {
+   "id": "arg_cerroazul",
+   "country": "ARG",
+   "name": "Club Cerro Azul",
+   "short": "CRR",
+   "tier": 1,
+   "strength": 66,
+   "color": "#283593"
+  },
+  {
+   "id": "arg_villaomb",
+   "country": "ARG",
+   "name": "Deportivo Villa Ombú",
+   "short": "VIU",
+   "tier": 2,
+   "strength": 60,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "arg_puertocardal",
+   "country": "ARG",
+   "name": "Deportivo Puerto Cardal",
+   "short": "PER",
+   "tier": 2,
+   "strength": 59,
+   "color": "#4527A0"
+  },
+  {
+   "id": "arg_tilcarn",
+   "country": "ARG",
+   "name": "Deportivo Tilcarán",
+   "short": "TIL",
+   "tier": 2,
+   "strength": 58,
+   "color": "#C62828"
+  },
+  {
+   "id": "arg_santaanadelvalle",
+   "country": "ARG",
+   "name": "Club Santa Ana del Valle",
+   "short": "SAE",
+   "tier": 2,
+   "strength": 57,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "arg_sanaurelio",
+   "country": "ARG",
+   "name": "Deportivo San Aurelio",
+   "short": "SNA",
+   "tier": 2,
+   "strength": 55,
+   "color": "#1565C0"
+  },
+  {
+   "id": "arg_laspiedrasaltas",
+   "country": "ARG",
+   "name": "Sportivo Las Piedras Altas",
+   "short": "LAS",
+   "tier": 2,
+   "strength": 54,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "arg_puertonogal",
+   "country": "ARG",
+   "name": "Unión Puerto Nogal",
+   "short": "PUL",
+   "tier": 2,
+   "strength": 53,
+   "color": "#5D4037"
+  },
+  {
+   "id": "arg_caadagrande",
+   "country": "ARG",
+   "name": "CA Cañada Grande",
+   "short": "CAN",
+   "tier": 2,
+   "strength": 52,
+   "color": "#00838F"
+  },
+  {
+   "id": "arg_coloniaesperanza",
+   "country": "ARG",
+   "name": "Unión Colonia Esperanza",
+   "short": "CLO",
+   "tier": 3,
+   "strength": 53,
+   "color": "#F57F17"
+  },
+  {
+   "id": "arg_santelmar",
+   "country": "ARG",
+   "name": "Sportivo San Telmar",
+   "short": "ANT",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00897B"
+  },
+  {
+   "id": "arg_pampalinda",
+   "country": "ARG",
+   "name": "CA Pampa Linda",
+   "short": "PAM",
+   "tier": 3,
+   "strength": 51,
+   "color": "#0277BD"
+  },
+  {
+   "id": "arg_roquintosur",
+   "country": "ARG",
+   "name": "Sportivo Río Quinto Sur",
+   "short": "ROQ",
+   "tier": 3,
+   "strength": 50,
+   "color": "#558B2F"
+  },
+  {
+   "id": "arg_villabrisas",
+   "country": "ARG",
+   "name": "CA Villa Brisas",
+   "short": "VIS",
+   "tier": 3,
+   "strength": 49,
+   "color": "#E65100"
+  },
+  {
+   "id": "arg_lagunaseca",
+   "country": "ARG",
+   "name": "Unión Laguna Seca",
+   "short": "LGU",
+   "tier": 3,
+   "strength": 48,
+   "color": "#F9A825"
+  },
+  {
+   "id": "arg_treslomasnorte",
+   "country": "ARG",
+   "name": "Unión Tres Lomas Norte",
+   "short": "TES",
+   "tier": 3,
+   "strength": 47,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "arg_pasosauce",
+   "country": "ARG",
+   "name": "Sportivo Paso Sauce",
+   "short": "PAS",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00695C"
+  },
+  {
+   "id": "tur_yldzkent",
+   "country": "TUR",
+   "name": "Yıldızkent İdman Yurdu",
+   "short": "YIL",
+   "tier": 1,
+   "strength": 75,
+   "color": "#AD1457"
+  },
+  {
+   "id": "tur_baykent",
+   "country": "TUR",
+   "name": "Baykent Gençlik",
+   "short": "BAY",
+   "tier": 1,
+   "strength": 74,
+   "color": "#455A64"
+  },
+  {
+   "id": "tur_kzlyaka",
+   "country": "TUR",
+   "name": "Kızılyaka FK",
+   "short": "KIZ",
+   "tier": 1,
+   "strength": 72,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "tur_gksuova",
+   "country": "TUR",
+   "name": "Göksu Ova Belediye SK",
+   "short": "GOK",
+   "tier": 1,
+   "strength": 71,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "tur_erkaya",
+   "country": "TUR",
+   "name": "Erkaya İdman Yurdu",
+   "short": "ERK",
+   "tier": 1,
+   "strength": 70,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "tur_narl",
+   "country": "TUR",
+   "name": "Çınarlı SK",
+   "short": "CIN",
+   "tier": 1,
+   "strength": 69,
+   "color": "#D84315"
+  },
+  {
+   "id": "tur_sarrmak",
+   "country": "TUR",
+   "name": "Sarıırmak FK",
+   "short": "SRI",
+   "tier": 1,
+   "strength": 67,
+   "color": "#37474F"
+  },
+  {
+   "id": "tur_kuzeykaya",
+   "country": "TUR",
+   "name": "Kuzeykaya FK",
+   "short": "KUZ",
+   "tier": 1,
+   "strength": 66,
+   "color": "#283593"
+  },
+  {
+   "id": "tur_yeilova",
+   "country": "TUR",
+   "name": "Yeşilova Belediye SK",
+   "short": "YES",
+   "tier": 2,
+   "strength": 60,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "tur_demirtepe",
+   "country": "TUR",
+   "name": "Demirtepe İdman Yurdu",
+   "short": "DEM",
+   "tier": 2,
+   "strength": 59,
+   "color": "#4527A0"
+  },
+  {
+   "id": "tur_ilcaba",
+   "country": "TUR",
+   "name": "Ilıcabaşı SK",
+   "short": "ILI",
+   "tier": 2,
+   "strength": 58,
+   "color": "#C62828"
+  },
+  {
+   "id": "tur_amlova",
+   "country": "TUR",
+   "name": "Çamlıova Gençlik",
+   "short": "CML",
+   "tier": 2,
+   "strength": 57,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "tur_gkpnar",
+   "country": "TUR",
+   "name": "Gökpınar Belediye SK",
+   "short": "GKP",
+   "tier": 2,
+   "strength": 55,
+   "color": "#1565C0"
+  },
+  {
+   "id": "tur_narldereyeni",
+   "country": "TUR",
+   "name": "Narlıdere Yeni FK",
+   "short": "NAR",
+   "tier": 2,
+   "strength": 54,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "tur_altnsu",
+   "country": "TUR",
+   "name": "Altınsu SK",
+   "short": "ATI",
+   "tier": 2,
+   "strength": 53,
+   "color": "#5D4037"
+  },
+  {
+   "id": "tur_akdere",
+   "country": "TUR",
+   "name": "Akdere İdman Yurdu",
+   "short": "AKD",
+   "tier": 2,
+   "strength": 52,
+   "color": "#00838F"
+  },
+  {
+   "id": "tur_karatepe",
+   "country": "TUR",
+   "name": "Karatepe Gençlik",
+   "short": "KAR",
+   "tier": 3,
+   "strength": 53,
+   "color": "#F57F17"
+  },
+  {
+   "id": "tur_ovaky",
+   "country": "TUR",
+   "name": "Ovaköy SK",
+   "short": "OVA",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00897B"
+  },
+  {
+   "id": "tur_maviky",
+   "country": "TUR",
+   "name": "Mavikıyı Gençlik",
+   "short": "MAV",
+   "tier": 3,
+   "strength": 51,
+   "color": "#0277BD"
+  },
+  {
+   "id": "tur_denizburun",
+   "country": "TUR",
+   "name": "Denizburun SK",
+   "short": "DEN",
+   "tier": 3,
+   "strength": 50,
+   "color": "#558B2F"
+  },
+  {
+   "id": "tur_bozdakent",
+   "country": "TUR",
+   "name": "Bozdağ Kent SK",
+   "short": "BOZ",
+   "tier": 3,
+   "strength": 49,
+   "color": "#E65100"
+  },
+  {
+   "id": "tur_kumyaka",
+   "country": "TUR",
+   "name": "Kumyakaspor",
+   "short": "KUM",
+   "tier": 3,
+   "strength": 48,
+   "color": "#F9A825"
+  },
+  {
+   "id": "tur_tahan",
+   "country": "TUR",
+   "name": "Taşhan FK",
+   "short": "TAS",
+   "tier": 3,
+   "strength": 47,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "tur_belgl",
+   "country": "TUR",
+   "name": "Belgöl Gençlik",
+   "short": "BLG",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00695C"
+  },
+  {
+   "id": "mex_colimar",
+   "country": "MEX",
+   "name": "Deportivo Colimar",
+   "short": "CLI",
+   "tier": 1,
+   "strength": 75,
+   "color": "#AD1457"
+  },
+  {
+   "id": "mex_robravosur",
+   "country": "MEX",
+   "name": "CF Río Bravo Sur",
+   "short": "RIR",
+   "tier": 1,
+   "strength": 74,
+   "color": "#455A64"
+  },
+  {
+   "id": "mex_cerroprieto",
+   "country": "MEX",
+   "name": "CF Cerro Prieto",
+   "short": "CEO",
+   "tier": 1,
+   "strength": 72,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "mex_sanjacinto",
+   "country": "MEX",
+   "name": "San Jacinto FC",
+   "short": "SNJ",
+   "tier": 1,
+   "strength": 71,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "mex_santalucadelmar",
+   "country": "MEX",
+   "name": "Atlético Santa Lucía del Mar",
+   "short": "SA0",
+   "tier": 1,
+   "strength": 70,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "mex_realdeplata",
+   "country": "MEX",
+   "name": "Deportivo Real de Plata",
+   "short": "REA",
+   "tier": 1,
+   "strength": 69,
+   "color": "#D84315"
+  },
+  {
+   "id": "mex_ixtamira",
+   "country": "MEX",
+   "name": "CF Ixtamira",
+   "short": "IXT",
+   "tier": 1,
+   "strength": 67,
+   "color": "#37474F"
+  },
+  {
+   "id": "mex_zapotlal",
+   "country": "MEX",
+   "name": "Deportivo Zapotlal",
+   "short": "ZAP",
+   "tier": 1,
+   "strength": 66,
+   "color": "#283593"
+  },
+  {
+   "id": "mex_valleescondido",
+   "country": "MEX",
+   "name": "Deportivo Valle Escondido",
+   "short": "VAO",
+   "tier": 2,
+   "strength": 60,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "mex_puertolucero",
+   "country": "MEX",
+   "name": "Atlético Puerto Lucero",
+   "short": "PUO",
+   "tier": 2,
+   "strength": 59,
+   "color": "#4527A0"
+  },
+  {
+   "id": "mex_sanandrstlali",
+   "country": "MEX",
+   "name": "San Andrés Tlali FC",
+   "short": "SLI",
+   "tier": 2,
+   "strength": 58,
+   "color": "#C62828"
+  },
+  {
+   "id": "mex_mazatepa",
+   "country": "MEX",
+   "name": "Deportivo Mazatepa",
+   "short": "MAZ",
+   "tier": 2,
+   "strength": 57,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "mex_huaxtepa",
+   "country": "MEX",
+   "name": "CF Huaxtepa",
+   "short": "HUA",
+   "tier": 2,
+   "strength": 55,
+   "color": "#1565C0"
+  },
+  {
+   "id": "mex_tlalnova",
+   "country": "MEX",
+   "name": "Tlalnova FC",
+   "short": "TLA",
+   "tier": 2,
+   "strength": 54,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "mex_montealbino",
+   "country": "MEX",
+   "name": "Club Monte Albino",
+   "short": "MNO",
+   "tier": 2,
+   "strength": 53,
+   "color": "#5D4037"
+  },
+  {
+   "id": "mex_lagunaverde",
+   "country": "MEX",
+   "name": "Club Laguna Verde",
+   "short": "LAE",
+   "tier": 2,
+   "strength": 52,
+   "color": "#00838F"
+  },
+  {
+   "id": "mex_tierrablancasur",
+   "country": "MEX",
+   "name": "Club Sport Tierra Blanca Sur",
+   "short": "TIE",
+   "tier": 3,
+   "strength": 53,
+   "color": "#F57F17"
+  },
+  {
+   "id": "mex_chalcoa",
+   "country": "MEX",
+   "name": "Atlético Chalcoa",
+   "short": "CAL",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00897B"
+  },
+  {
+   "id": "mex_elmirador",
+   "country": "MEX",
+   "name": "CF El Mirador",
+   "short": "ELM",
+   "tier": 3,
+   "strength": 51,
+   "color": "#0277BD"
+  },
+  {
+   "id": "mex_santaritaalta",
+   "country": "MEX",
+   "name": "Deportivo Santa Rita Alta",
+   "short": "STA",
+   "tier": 3,
+   "strength": 50,
+   "color": "#558B2F"
+  },
+  {
+   "id": "mex_sancristbalverde",
+   "country": "MEX",
+   "name": "Club San Cristóbal Verde",
+   "short": "SNC",
+   "tier": 3,
+   "strength": 49,
+   "color": "#E65100"
+  },
+  {
+   "id": "mex_pozohondo",
+   "country": "MEX",
+   "name": "Club Sport Pozo Hondo",
+   "short": "POZ",
+   "tier": 3,
+   "strength": 48,
+   "color": "#F9A825"
+  },
+  {
+   "id": "mex_aguaclara",
+   "country": "MEX",
+   "name": "Deportivo Agua Clara",
+   "short": "AGU",
+   "tier": 3,
+   "strength": 47,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "mex_nopalera",
+   "country": "MEX",
+   "name": "Club Nopalera",
+   "short": "NOP",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00695C"
+  },
+  {
+   "id": "usa_stoneport",
+   "country": "USA",
+   "name": "FC Stoneport",
+   "short": "STO",
+   "tier": 1,
+   "strength": 75,
+   "color": "#AD1457"
+  },
+  {
+   "id": "usa_pinehollow",
+   "country": "USA",
+   "name": "Pine Hollow Athletic",
+   "short": "PNE",
+   "tier": 1,
+   "strength": 74,
+   "color": "#455A64"
+  },
+  {
+   "id": "usa_sunsetbay",
+   "country": "USA",
+   "name": "FC Sunset Bay",
+   "short": "SUN",
+   "tier": 1,
+   "strength": 72,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "usa_mapleridge",
+   "country": "USA",
+   "name": "Maple Ridge Athletic",
+   "short": "MAP",
+   "tier": 1,
+   "strength": 71,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "usa_riverbend",
+   "country": "USA",
+   "name": "River Bend Athletic",
+   "short": "RVE",
+   "tier": 1,
+   "strength": 70,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "usa_redcreek",
+   "country": "USA",
+   "name": "Red Creek FC",
+   "short": "RED",
+   "tier": 1,
+   "strength": 69,
+   "color": "#D84315"
+  },
+  {
+   "id": "usa_clearwaterbay",
+   "country": "USA",
+   "name": "Clearwater Bay Athletic",
+   "short": "CLE",
+   "tier": 1,
+   "strength": 67,
+   "color": "#37474F"
+  },
+  {
+   "id": "usa_foxrun",
+   "country": "USA",
+   "name": "Fox Run City",
+   "short": "FOX",
+   "tier": 1,
+   "strength": 66,
+   "color": "#283593"
+  },
+  {
+   "id": "usa_twinrivers",
+   "country": "USA",
+   "name": "Twin Rivers Athletic",
+   "short": "TWI",
+   "tier": 2,
+   "strength": 60,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "usa_lakeviewsprings",
+   "country": "USA",
+   "name": "Lakeview Springs SC",
+   "short": "LAK",
+   "tier": 2,
+   "strength": 59,
+   "color": "#4527A0"
+  },
+  {
+   "id": "usa_oakharbor",
+   "country": "USA",
+   "name": "Oak Harbor Athletic",
+   "short": "OKH",
+   "tier": 2,
+   "strength": 58,
+   "color": "#C62828"
+  },
+  {
+   "id": "usa_willowcrossing",
+   "country": "USA",
+   "name": "Willow Crossing Athletic",
+   "short": "WIL",
+   "tier": 2,
+   "strength": 57,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "usa_harborpoint",
+   "country": "USA",
+   "name": "Harbor Point FC",
+   "short": "HAR",
+   "tier": 2,
+   "strength": 55,
+   "color": "#1565C0"
+  },
+  {
+   "id": "usa_ironbluff",
+   "country": "USA",
+   "name": "Iron Bluff FC",
+   "short": "IRO",
+   "tier": 2,
+   "strength": 54,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "usa_bayfield",
+   "country": "USA",
+   "name": "Bayfield SC",
+   "short": "BYF",
+   "tier": 2,
+   "strength": 53,
+   "color": "#5D4037"
+  },
+  {
+   "id": "usa_northshore",
+   "country": "USA",
+   "name": "North Shore FC",
+   "short": "NOR",
+   "tier": 2,
+   "strength": 52,
+   "color": "#00838F"
+  },
+  {
+   "id": "usa_prairieglen",
+   "country": "USA",
+   "name": "Prairie Glen SC",
+   "short": "PRA",
+   "tier": 3,
+   "strength": 53,
+   "color": "#F57F17"
+  },
+  {
+   "id": "usa_highlandparkcity",
+   "country": "USA",
+   "name": "FC Highland Park City",
+   "short": "HIG",
+   "tier": 3,
+   "strength": 52,
+   "color": "#00897B"
+  },
+  {
+   "id": "usa_coppervalley",
+   "country": "USA",
+   "name": "Copper Valley FC",
+   "short": "COP",
+   "tier": 3,
+   "strength": 51,
+   "color": "#0277BD"
+  },
+  {
+   "id": "usa_silvermesa",
+   "country": "USA",
+   "name": "Silver Mesa City",
+   "short": "SIL",
+   "tier": 3,
+   "strength": 50,
+   "color": "#558B2F"
+  },
+  {
+   "id": "usa_elkprairie",
+   "country": "USA",
+   "name": "FC Elk Prairie",
+   "short": "ELK",
+   "tier": 3,
+   "strength": 49,
+   "color": "#E65100"
+  },
+  {
+   "id": "usa_cedarfalls",
+   "country": "USA",
+   "name": "Cedar Falls City",
+   "short": "CED",
+   "tier": 3,
+   "strength": 48,
+   "color": "#F9A825"
+  },
+  {
+   "id": "usa_granitepeak",
+   "country": "USA",
+   "name": "FC Granite Peak",
+   "short": "GRA",
+   "tier": 3,
+   "strength": 47,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "usa_bluecanyon",
+   "country": "USA",
+   "name": "Blue Canyon FC",
+   "short": "BLU",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00695C"
+  },
+  {
+   "id": "idn_bukithijau",
+   "country": "IDN",
+   "name": "Bintang Bukit Hijau",
+   "short": "BUK",
+   "tier": 1,
+   "strength": 60,
+   "color": "#AD1457"
+  },
+  {
+   "id": "idn_tanjungbatu",
+   "country": "IDN",
+   "name": "Tanjung Batu FC",
+   "short": "TAN",
+   "tier": 1,
+   "strength": 59,
+   "color": "#455A64"
+  },
+  {
+   "id": "idn_selatmas",
+   "country": "IDN",
+   "name": "Persatuan Selat Mas",
+   "short": "SEL",
+   "tier": 1,
+   "strength": 58,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "idn_pantaibiru",
+   "country": "IDN",
+   "name": "Bintang Pantai Biru",
+   "short": "PAN",
+   "tier": 1,
+   "strength": 57,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "idn_pulaucendana",
+   "country": "IDN",
+   "name": "PS Pulau Cendana",
+   "short": "PLA",
+   "tier": 1,
+   "strength": 55,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "idn_sungailestari",
+   "country": "IDN",
+   "name": "Persatuan Sungai Lestari",
+   "short": "SNG",
+   "tier": 1,
+   "strength": 54,
+   "color": "#D84315"
+  },
+  {
+   "id": "idn_muaraindah",
+   "country": "IDN",
+   "name": "Muara Indah Putra",
+   "short": "MUA",
+   "tier": 1,
+   "strength": 53,
+   "color": "#37474F"
+  },
+  {
+   "id": "idn_cirasa",
+   "country": "IDN",
+   "name": "Cirasa United",
+   "short": "CIR",
+   "tier": 1,
+   "strength": 52,
+   "color": "#283593"
+  },
+  {
+   "id": "idn_rawajati",
+   "country": "IDN",
+   "name": "Bintang Rawa Jati",
+   "short": "RAW",
+   "tier": 2,
+   "strength": 53,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "idn_tanahemas",
+   "country": "IDN",
+   "name": "Tanah Emas FC",
+   "short": "TNA",
+   "tier": 2,
+   "strength": 52,
+   "color": "#4527A0"
+  },
+  {
+   "id": "idn_telagasari",
+   "country": "IDN",
+   "name": "Telaga Sari United",
+   "short": "TEL",
+   "tier": 2,
+   "strength": 51,
+   "color": "#C62828"
+  },
+  {
+   "id": "idn_lembahasri",
+   "country": "IDN",
+   "name": "Persatuan Lembah Asri",
+   "short": "LEM",
+   "tier": 2,
+   "strength": 50,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "idn_ciwaringinbaru",
+   "country": "IDN",
+   "name": "Persatuan Ciwaringin Baru",
+   "short": "CIW",
+   "tier": 2,
+   "strength": 49,
+   "color": "#1565C0"
+  },
+  {
+   "id": "idn_bukitdamai",
+   "country": "IDN",
+   "name": "Bukit Damai Putra",
+   "short": "BKI",
+   "tier": 2,
+   "strength": 48,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "idn_pasirlangit",
+   "country": "IDN",
+   "name": "Persatuan Pasirlangit",
+   "short": "PSI",
+   "tier": 2,
+   "strength": 47,
+   "color": "#5D4037"
+  },
+  {
+   "id": "idn_danaubiru",
+   "country": "IDN",
+   "name": "PS Danau Biru",
+   "short": "DAN",
+   "tier": 2,
+   "strength": 46,
+   "color": "#00838F"
+  },
+  {
+   "id": "idn_karangindah",
+   "country": "IDN",
+   "name": "Bintang Karang Indah",
+   "short": "KRA",
+   "tier": 3,
+   "strength": 47,
+   "color": "#F57F17"
+  },
+  {
+   "id": "idn_lembadang",
+   "country": "IDN",
+   "name": "Lembadang United",
+   "short": "LMB",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00897B"
+  },
+  {
+   "id": "idn_sukajaya",
+   "country": "IDN",
+   "name": "Sukajaya United",
+   "short": "SUK",
+   "tier": 3,
+   "strength": 45,
+   "color": "#0277BD"
+  },
+  {
+   "id": "idn_batumerah",
+   "country": "IDN",
+   "name": "PS Batu Merah",
+   "short": "BAT",
+   "tier": 3,
+   "strength": 44,
+   "color": "#558B2F"
+  },
+  {
+   "id": "idn_sungairaya",
+   "country": "IDN",
+   "name": "PS Sungai Raya",
+   "short": "SUA",
+   "tier": 3,
+   "strength": 43,
+   "color": "#E65100"
+  },
+  {
+   "id": "idn_gunungmelati",
+   "country": "IDN",
+   "name": "Gunung Melati United",
+   "short": "GUN",
+   "tier": 3,
+   "strength": 42,
+   "color": "#F9A825"
+  },
+  {
+   "id": "idn_kotawangi",
+   "country": "IDN",
+   "name": "PS Kotawangi",
+   "short": "KOT",
+   "tier": 3,
+   "strength": 41,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "idn_kalimanis",
+   "country": "IDN",
+   "name": "Kalimanis FC",
+   "short": "KLI",
+   "tier": 3,
+   "strength": 40,
+   "color": "#00695C"
+  },
+  {
+   "id": "vnm_hngmai",
+   "country": "VNM",
+   "name": "Ngôi Sao Hương Mai",
+   "short": "HUO",
+   "tier": 1,
+   "strength": 60,
+   "color": "#AD1457"
+  },
+  {
+   "id": "vnm_bnin",
+   "country": "VNM",
+   "name": "Ngôi Sao Bến Điền",
+   "short": "BNĐ",
+   "tier": 1,
+   "strength": 59,
+   "color": "#455A64"
+  },
+  {
+   "id": "vnm_mlc",
+   "country": "VNM",
+   "name": "Thép Mỹ Lộc",
+   "short": "MYL",
+   "tier": 1,
+   "strength": 58,
+   "color": "#B71C1C"
+  },
+  {
+   "id": "vnm_vnan",
+   "country": "VNM",
+   "name": "Vạn An FC",
+   "short": "VAN",
+   "tier": 1,
+   "strength": 57,
+   "color": "#1E4FD8"
+  },
+  {
+   "id": "vnm_htymi",
+   "country": "VNM",
+   "name": "Ngôi Sao Hồ Tây Mới",
+   "short": "HOT",
+   "tier": 1,
+   "strength": 55,
+   "color": "#2E7D32"
+  },
+  {
+   "id": "vnm_hing",
+   "country": "VNM",
+   "name": "Hải Đăng FC",
+   "short": "HAI",
+   "tier": 1,
+   "strength": 54,
+   "color": "#D84315"
+  },
+  {
+   "id": "vnm_bnhminh",
+   "country": "VNM",
+   "name": "Bình Minh FC",
+   "short": "BIN",
+   "tier": 1,
+   "strength": 53,
+   "color": "#37474F"
+  },
+  {
+   "id": "vnm_ham",
+   "country": "VNM",
+   "name": "Câu lạc bộ Hòa Mỹ",
+   "short": "HOA",
+   "tier": 1,
+   "strength": 52,
+   "color": "#283593"
+  },
+  {
+   "id": "vnm_lchng",
+   "country": "VNM",
+   "name": "Thép Lạc Hồng",
+   "short": "LAC",
+   "tier": 2,
+   "strength": 53,
+   "color": "#EF6C00"
+  },
+  {
+   "id": "vnm_nithnhng",
+   "country": "VNM",
+   "name": "Thép Núi Thành Đông",
+   "short": "NUI",
+   "tier": 2,
+   "strength": 52,
+   "color": "#4527A0"
+  },
+  {
+   "id": "vnm_bnhphong",
+   "country": "VNM",
+   "name": "Bình Phong FC",
+   "short": "BNH",
+   "tier": 2,
+   "strength": 51,
+   "color": "#C62828"
+  },
+  {
+   "id": "vnm_longxun",
+   "country": "VNM",
+   "name": "Câu lạc bộ Long Xuân",
+   "short": "LON",
+   "tier": 2,
+   "strength": 50,
+   "color": "#6A1B9A"
+  },
+  {
+   "id": "vnm_phkhnh",
+   "country": "VNM",
+   "name": "Phú Khánh United",
+   "short": "PHU",
+   "tier": 2,
+   "strength": 49,
+   "color": "#1565C0"
+  },
+  {
+   "id": "vnm_msenmi",
+   "country": "VNM",
+   "name": "Ngôi Sao Đầm Sen Mới",
+   "short": "ĐAM",
+   "tier": 2,
+   "strength": 48,
+   "color": "#9E9D24"
+  },
+  {
+   "id": "vnm_kimsnmi",
+   "country": "VNM",
+   "name": "Câu lạc bộ Kim Sơn Mới",
+   "short": "KIM",
+   "tier": 2,
+   "strength": 47,
+   "color": "#5D4037"
+  },
+  {
+   "id": "vnm_anli",
+   "country": "VNM",
+   "name": "Ngôi Sao An Lợi",
+   "short": "ANL",
+   "tier": 2,
+   "strength": 46,
+   "color": "#00838F"
+  },
+  {
+   "id": "vnm_tnhng",
+   "country": "VNM",
+   "name": "Tân Hưng FC",
+   "short": "TNH",
+   "tier": 3,
+   "strength": 47,
+   "color": "#F57F17"
+  },
+  {
+   "id": "vnm_ngsn",
+   "country": "VNM",
+   "name": "Đồng Sơn United",
+   "short": "ĐON",
+   "tier": 3,
+   "strength": 46,
+   "color": "#00897B"
+  },
+  {
+   "id": "vnm_caquang",
+   "country": "VNM",
+   "name": "Câu lạc bộ Cửa Quang",
+   "short": "CUA",
+   "tier": 3,
+   "strength": 45,
+   "color": "#0277BD"
+  },
+  {
+   "id": "vnm_bidi",
+   "country": "VNM",
+   "name": "Bãi Dài FC",
+   "short": "BAI",
+   "tier": 3,
+   "strength": 44,
+   "color": "#558B2F"
+  },
+  {
+   "id": "vnm_gvn",
+   "country": "VNM",
+   "name": "Thép Gò Vân",
+   "short": "GOV",
+   "tier": 3,
+   "strength": 43,
+   "color": "#E65100"
+  },
+  {
+   "id": "vnm_vnhhi",
+   "country": "VNM",
+   "name": "Câu lạc bộ Vĩnh Hải",
+   "short": "VIN",
+   "tier": 3,
+   "strength": 42,
+   "color": "#F9A825"
+  },
+  {
+   "id": "vnm_sngngc",
+   "country": "VNM",
+   "name": "Thép Sông Ngọc",
+   "short": "SOC",
+   "tier": 3,
+   "strength": 41,
+   "color": "#8E24AA"
+  },
+  {
+   "id": "vnm_thanhthnh",
+   "country": "VNM",
+   "name": "Ngôi Sao Thanh Thịnh",
+   "short": "THA",
+   "tier": 3,
+   "strength": 40,
+   "color": "#00695C"
+  }
+ ]
 }

@@ -172,7 +172,7 @@ private fun StatusBar(vm: GameViewModel, s: GameState, rev: Int, coins: Long, ov
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.rules.clubName(p.clubId), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(Tr.f("{0} · {1} · age {2}", e.rules.tierName(e.playerTier(s)), s.season.year, p.age), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+                    Text(Tr.f("{0} · {1} · age {2}", e.playerLeagueName(s), s.season.year, p.age), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                 }
             }
             Column(horizontalAlignment = Alignment.End) {

@@ -41,7 +41,29 @@ object CoreTests {
         "1.0 ad pacing: interstitial >= 100 s apart, max 5 a session, none preloaded in the first-session grace" to ::adPacing10,
         "no real league names in the bundled data" to ::inventedNamesOnly,
         "all 8 languages translate every string with the same placeholders" to ::languagesComplete,
+        "12 countries: a career can start in any of them; renamed clubs survive a save" to ::countriesAndRename,
     )
+
+    fun countriesAndRename() {
+        for (c in data.countries) {
+            val club = engine.quickStartClub(7, c.id)
+            assertEquals(c.id, data.clubById.getValue(club).country)
+            val s = engine.newCareer("C", Position.WINGER, club, 70L + c.offset, quickStart = true)
+            assertEquals(c.id, engine.playerCountry(s))
+            assertEquals(data.bottomTier, engine.playerTier(s))
+            assertTrue(engine.playerLeagueName(s).isNotBlank())
+            var guard = 0
+            while (s.phase != Phase.SEASON_END && s.phase != Phase.RETIRED && guard++ < 400) engine.apply(s, RandomBot(3).pick(engine, s))
+            assertEquals(Phase.SEASON_END, s.phase, "season ends in ${c.id}")
+        }
+        val s = engine.newCareer("R", Position.STRIKER, "eng_stonebay", 9)
+        assertTrue(engine.renameClub(s, "eng_stonebay", "  My  Hometown FC ").ok)
+        assertEquals("My Hometown FC", engine.rules.clubName("eng_stonebay"))
+        val back = SaveCodec.decode(SaveCodec.encode(s)); engine.attach(back)
+        assertEquals("My Hometown FC", engine.rules.clubName("eng_stonebay"))
+        engine.renameClub(back, "eng_stonebay", "")
+        assertEquals(data.clubById.getValue("eng_stonebay").name, engine.rules.clubName("eng_stonebay"))
+    }
 
     fun languagesComplete() {
         val langs = listOf("pt", "es", "tr", "id", "fr", "it", "de", "vi")
@@ -78,7 +100,7 @@ object CoreTests {
             assertEquals(SaveCodec.encode(back), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(back))))
         }
         // classic start (old saves, tests) is unchanged
-        assertEquals(Phase.TRAINING, engine.newCareer("C", Position.STRIKER, "stonebay", 1).phase)
+        assertEquals(Phase.TRAINING, engine.newCareer("C", Position.STRIKER, "eng_stonebay", 1).phase)
         // the quick-start club is the weakest of the three offered
         val c = engine.quickStartClub(5)
         assertEquals(engine.startingClubs(5).minOf { data.clubById.getValue(it).strength }, data.clubById.getValue(c).strength)
@@ -114,7 +136,7 @@ object CoreTests {
         var s: GameState
         var guard = 0
         while (true) {
-            s = engine.newCareer("X", Position.STRIKER, "stonebay", seed++)
+            s = engine.newCareer("X", Position.STRIKER, "eng_stonebay", seed++)
             engine.train(s, TrainingChoice.REST); engine.playMatch(s)
             if (s.phase == Phase.KEY_MOMENT) {
                 val worst = s.lastReport!!.keyMoment!!.options.minByOrNull { it.odds }!!
@@ -136,7 +158,7 @@ object CoreTests {
         else { assertEquals(goals0, r.goalsFor); assertEquals(coins0, s.player.coins) }
         assertTrue(engine.continueAfterMatch(s).ok)
         // fitness boost
-        val f = engine.newCareer("F", Position.WINGER, "zennor", 77)
+        val f = engine.newCareer("F", Position.WINGER, "eng_zennor", 77)
         f.player.fitness = 40
         val ft = engine.fitnessBoostAvailable(f)!!
         assertEquals(RewardResult.Granted(60), engine.claimFitnessBoost(f, ft))
@@ -144,7 +166,7 @@ object CoreTests {
         assertEquals(RewardResult.AlreadyClaimed, engine.claimFitnessBoost(f, ft))
         assertNull(engine.fitnessBoostAvailable(f))
         // extra offer: reach a season end
-        val e = engine.newCareer("O", Position.MIDFIELDER, "uptonmills", 88)
+        val e = engine.newCareer("O", Position.MIDFIELDER, "eng_uptonmills", 88)
         val bot = FocusedBot(1)
         var g = 0
         while (e.phase != Phase.SEASON_END && g++ < 2000) engine.apply(e, bot.pick(engine, e))
@@ -236,7 +258,11 @@ object CoreTests {
     }
 
     fun dataConsistent() {
-        assertEquals(10, engine.weeksPerSeason)
+        assertEquals(14, engine.weeksPerSeason)
+        assertEquals(12, data.countries.size)
+        for (c in data.countries) for (d in data.tiers) assertEquals(8, data.clubs.count { it.country == c.id && it.tier == d }, "${c.id} division $d")
+        assertEquals(data.clubs.size, data.clubs.map { it.name }.toSet().size, "club names are unique")
+        assertEquals(data.clubs.size, data.clubs.map { it.short }.toSet().size, "short names are unique")
         for (pos in Position.entries) assertTrue(data.keyMoments.scenarios.any { pos in it.positions }, "key moment for $pos")
         for (pos in Position.entries) assertEquals(1.0, data.tuning.overallWeights.getValue(pos).values.sum(), 1e-9, "weights $pos")
         assertTrue(data.events.size >= 15)
@@ -257,11 +283,11 @@ object CoreTests {
     }
 
     fun trainingOnce() {
-        val s = engine.newCareer("T", Position.WINGER, "stonebay", 5)
+        val s = engine.newCareer("T", Position.WINGER, "eng_stonebay", 5)
         val before = s.player.trainingProgress[Attr.PACE.ordinal] + s.player[Attr.PACE]
         assertTrue(engine.train(s, TrainingChoice.train(Attr.PACE)).ok)
         val after = s.player.trainingProgress[Attr.PACE.ordinal] + s.player[Attr.PACE]
-        assertEquals(engine.rules.trainingGain(engine.newCareer("T", Position.WINGER, "stonebay", 5).player), after - before, 1e-9)
+        assertEquals(engine.rules.trainingGain(engine.newCareer("T", Position.WINGER, "eng_stonebay", 5).player), after - before, 1e-9)
         assertFalse(engine.train(s, TrainingChoice.train(Attr.PACE)).ok)
         assertEquals(after, s.player.trainingProgress[Attr.PACE.ordinal] + s.player[Attr.PACE], 1e-12)
         assertEquals(Phase.PRE_MATCH, s.phase)
@@ -269,7 +295,7 @@ object CoreTests {
 
     fun eventOnce() {
         // first match always triggers the forced onboarding event
-        val s = engine.newCareer("E", Position.MIDFIELDER, "thornwick", 11)
+        val s = engine.newCareer("E", Position.MIDFIELDER, "eng_thornwick", 11)
         engine.train(s, TrainingChoice.REST)
         engine.playMatch(s)
         if (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
@@ -292,7 +318,7 @@ object CoreTests {
         var s: GameState
         // find a match where a bonus was earned
         while (true) {
-            s = engine.newCareer("R", Position.STRIKER, "stonebay", seed++)
+            s = engine.newCareer("R", Position.STRIKER, "eng_stonebay", seed++)
             s.player[Attr.SHOOTING] = 70 // make a bonus likely
             engine.train(s, TrainingChoice.REST); engine.playMatch(s)
             if (s.phase == Phase.KEY_MOMENT) engine.resolveKeyMoment(s, s.lastReport!!.keyMoment!!.options.first().id)
@@ -318,7 +344,7 @@ object CoreTests {
     }
 
     fun saveRoundTripWholeCareer() {
-        val s = engine.newCareer("S", Position.DEFENDER, "zennor", 2024)
+        val s = engine.newCareer("S", Position.DEFENDER, "eng_zennor", 2024)
         val bot = RandomBot(9)
         var steps = 0
         while (s.phase != Phase.RETIRED && steps < 5000) {
@@ -335,7 +361,7 @@ object CoreTests {
 
     fun processDeathResume() {
         // play until a key moment, "kill" the process by serialising, then continue both copies
-        val s = engine.newCareer("P", Position.STRIKER, "westmarsh", 77)
+        val s = engine.newCareer("P", Position.STRIKER, "eng_westmarsh", 77)
         val bot = RandomBot(3)
         var guard = 0
         while (s.phase != Phase.KEY_MOMENT && guard++ < 2000) engine.apply(s, bot.pick(engine, s))
@@ -372,7 +398,7 @@ object CoreTests {
 
     fun badSavesRefused() {
         assertFailsWith<SaveException> { SaveCodec.decode("{\"version\": 99}") }
-        val s = engine.newCareer("B", Position.WINGER, "yarrowby", 1)
+        val s = engine.newCareer("B", Position.WINGER, "eng_yarrowby", 1)
         val m = Json.parseObject(SaveCodec.encode(s)).toMutableMap()
         m.remove("season")
         assertFailsWith<SaveException> { SaveCodec.decode(Json.write(m)) }
@@ -380,7 +406,7 @@ object CoreTests {
     }
 
     fun seasonRollover() {
-        val s = engine.newCareer("O", Position.MIDFIELDER, "uptonmills", 404)
+        val s = engine.newCareer("O", Position.MIDFIELDER, "eng_uptonmills", 404)
         val bot = RandomBot(8)
         var seasonsSeen = 0
         var guard = 0
@@ -396,12 +422,15 @@ object CoreTests {
                 val tier = engine.playerTier(s)
                 assertTrue(s.player.clubId in s.season.divisions.getValue(tier))
                 for ((tr, ids) in s.season.divisions) {
-                    assertEquals(6, ids.size, "division $tr")
+                    assertEquals(8, ids.size, "division $tr")
                     assertTrue(ids.all { s.clubTier[it] == tr })
+                    assertTrue(ids.all { data.clubById.getValue(it).country == engine.playerCountry(s) }, "one country per season")
                     assertTrue(s.season.fixtures.getValue(tr).none { it.played })
-                    assertEquals(30, s.season.fixtures.getValue(tr).size)
+                    assertEquals(56, s.season.fixtures.getValue(tr).size)
                 }
-                assertEquals(data.clubs.size, s.season.divisions.values.sumOf { it.size })
+                assertEquals(24, s.season.divisions.values.sumOf { it.size })
+                // every country still has 8 clubs in each division after off-screen promotion and relegation
+                for (c in data.countries) for (d in data.tiers) assertEquals(8, data.clubs.count { it.country == c.id && s.clubTier[it.id] == d }, "${c.id} $d")
             } else engine.apply(s, bot.pick(engine, s))
         }
         assertEquals(4, seasonsSeen)
@@ -488,8 +517,8 @@ object CoreTests {
         var focusedTier = 0.0; var idleTier = 0.0; var focusedOvr = 0.0; var idleOvr = 0.0
         val n = 40
         for (i in 0 until n) {
-            val a = engine.newCareer("F", Position.STRIKER, "stonebay", 5000L + i)
-            val b = engine.newCareer("I", Position.STRIKER, "stonebay", 5000L + i)
+            val a = engine.newCareer("F", Position.STRIKER, "eng_stonebay", 5000L + i)
+            val b = engine.newCareer("I", Position.STRIKER, "eng_stonebay", 5000L + i)
             play(a, FocusedBot(i.toLong())); play(b, IdleBot)
             focusedTier += a.history.minOf { it.tier }; idleTier += b.history.minOf { it.tier }
             focusedOvr += a.peakOverall; idleOvr += b.peakOverall
