@@ -31,7 +31,10 @@ class Rules(val data: GameData) {
     /** A name earns minutes: from reputation 50 up, a coach picks you as if you were up to 4 points better. */
     fun repEdge(reputation: Int): Int = ((reputation - 50) / 12).coerceIn(0, 4)
 
-    fun role(s: GameState): SquadRole = roleFor(overall(s.player) + repEdge(s.player.reputation), s.clubStrength.getValue(s.player.clubId))
+    fun role(s: GameState): SquadRole = roleFor(overall(s.player) + repEdge(s.player.reputation) + trustEdge(s.coachTrust), s.clubStrength.getValue(s.player.clubId))
+
+    /** A coach who trusts you picks you as if you were up to 2 points better; one who doesn't, up to 2 worse. */
+    fun trustEdge(trust: Int): Int = ((trust - 50) / 15).coerceIn(-2, 2)
 
     fun baseWage(tier: Int, role: SquadRole, hasAgent: Boolean): Int {
         val w = t.wageForTier(tier) * t.roleWage.getValue(role) * (if (hasAgent) 1 + t.agentWageBonus else 1.0)
@@ -91,6 +94,7 @@ class Rules(val data: GameData) {
         fun add(v: Int, label: String) { if (v != 0) parts += (if (v > 0) "+$v" else "−${-v}") + " " + label }
         add(e.morale, Tr.t("morale")); add(e.reputation, Tr.t("reputation")); add(e.interest, Tr.t("club interest"))
         add(e.fitness, Tr.t("fitness")); add(e.coins, Tr.t("coins"))
+        add(e.coach, Tr.t("coach trust")); add(e.squad, Tr.t("squad bond")); add(e.fans, Tr.t("fans"))
         e.attrs.forEach { (a, v) -> add(v, a.label.lowercase(java.util.Locale.ROOT)) }
         return if (parts.isEmpty()) Tr.t("No change") else parts.joinToString(" · ")
     }

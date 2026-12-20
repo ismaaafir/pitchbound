@@ -917,6 +917,207 @@
      "result": "Fans love it. Your rival's fans will be waiting for you."
     }
    ]
+  },
+  {
+   "id": "rel_dropped",
+   "weight": 6,
+   "cooldown": 10,
+   "maxPerCareer": 2,
+   "when": {
+    "minTotalWeeks": 6,
+    "roles": [
+     "ROTATION",
+     "BENCH"
+    ]
+   },
+   "speaker": "Manager",
+   "text": "I'm leaving you out this weekend, {name}. The others trained better this week.",
+   "choices": [
+    {
+     "id": "train",
+     "label": "Say nothing and train harder",
+     "effects": {
+      "coach": 8,
+      "morale": -3,
+      "attr": {
+       "PHYSICAL": 1
+      }
+     },
+     "result": "He saw it. Next week you are back in his plans."
+    },
+    {
+     "id": "ask",
+     "label": "Ask what he wants from you",
+     "effects": {
+      "coach": 5,
+      "morale": 1
+     },
+     "result": "He gives you two things to work on. You both know where you stand."
+    },
+    {
+     "id": "argue",
+     "label": "Argue in his office",
+     "effects": {
+      "coach": -10,
+      "morale": 4,
+      "reputation": 1
+     },
+     "result": "The players hear about it. Some like your fire. The manager does not."
+    }
+   ]
+  },
+  {
+   "id": "rel_square",
+   "weight": 6,
+   "cooldown": 10,
+   "maxPerCareer": 2,
+   "when": {
+    "minTotalWeeks": 4,
+    "playedLastMatch": true
+   },
+   "speaker": "Your teammate",
+   "text": "I was free in the middle three times on Saturday. Will you look up and square it next time?",
+   "choices": [
+    {
+     "id": "promise",
+     "label": "Promise to look for him",
+     "effects": {
+      "squad": 8,
+      "reputation": -1
+     },
+     "result": "He buys you a coffee. The whole squad hears you are a team player."
+    },
+    {
+     "id": "joke",
+     "label": "Laugh it off with him",
+     "effects": {
+      "squad": 3,
+      "morale": 2
+     },
+     "result": "No hard feelings. You both know you will shoot again."
+    },
+    {
+     "id": "refuse",
+     "label": "Tell him strikers shoot",
+     "effects": {
+      "squad": -6,
+      "reputation": 1
+     },
+     "result": "The fans love a selfish finisher. The dressing room is quieter."
+    }
+   ]
+  },
+  {
+   "id": "rel_fanday",
+   "weight": 5,
+   "cooldown": 12,
+   "maxPerCareer": 2,
+   "when": {
+    "minRep": 20
+   },
+   "speaker": "Supporters' club",
+   "text": "The fans made up a song about you! Will you come to fan day on Sunday?",
+   "choices": [
+    {
+     "id": "go",
+     "label": "Go and stay for every photo",
+     "effects": {
+      "fans": 10,
+      "fitness": -5
+     },
+     "result": "Three hours of photos and selfies. They will sing louder now."
+    },
+    {
+     "id": "online",
+     "label": "Send a signed shirt and a video",
+     "effects": {
+      "fans": 4
+     },
+     "result": "A nice touch. The video gets shared around the club."
+    },
+    {
+     "id": "rest",
+     "label": "Skip it and rest",
+     "effects": {
+      "fans": -5,
+      "fitness": 5
+     },
+     "result": "Your legs feel fresh. Some fans are not happy."
+    }
+   ]
+  },
+  {
+   "id": "rel_captain",
+   "weight": 5,
+   "cooldown": 12,
+   "maxPerCareer": 2,
+   "when": {
+    "minTotalWeeks": 10
+   },
+   "speaker": "Club captain",
+   "text": "You shoot from everywhere, {name}. The lads are getting fed up. Sort it out.",
+   "choices": [
+    {
+     "id": "listen",
+     "label": "Listen and change your game",
+     "effects": {
+      "squad": 6,
+      "coach": 2
+     },
+     "result": "The captain nods. Passes start finding you in better spots."
+    },
+    {
+     "id": "coach",
+     "label": "Ask the manager to settle it",
+     "effects": {
+      "coach": 3,
+      "squad": -4
+     },
+     "result": "The manager backs you. The captain will remember."
+    },
+    {
+     "id": "shrug",
+     "label": "Shrug: goals win games",
+     "effects": {
+      "squad": -6,
+      "reputation": 1,
+      "morale": 2
+     },
+     "result": "You score your way out of it, or you don't. It is on you now."
+    }
+   ]
+  },
+  {
+   "id": "rel_trusted",
+   "weight": 4,
+   "cooldown": 20,
+   "maxPerCareer": 1,
+   "when": {
+    "minTotalWeeks": 16,
+    "lastRatingAbove": 7.4
+   },
+   "speaker": "Manager",
+   "text": "You've earned my trust. I want you on free kicks and in the team every week.",
+   "choices": [
+    {
+     "id": "thanks",
+     "label": "Thank him and keep working",
+     "effects": {
+      "coach": 6,
+      "morale": 5
+     },
+     "result": "Your name is the first on his team sheet now."
+    },
+    {
+     "id": "wage",
+     "label": "Ask for a pay rise too",
+     "effects": {
+      "coach": -4,
+      "coins": 400
+     },
+     "result": "He gets you a small bonus, but he did not like the timing."
+    }
+   ]
   }
  ]
 }

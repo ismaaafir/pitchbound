@@ -85,6 +85,7 @@ object SaveCodec {
         "clubNames" to s.clubNames.toSortedMap(),
         "fullMatch" to s.fullMatch,
         "difficulty" to s.difficulty,
+        "coachTrust" to s.coachTrust, "squadBond" to s.squadBond, "fans" to s.fans,
         "nation" to s.nation,
         "cupTie" to s.cupTie,
         "natCaps" to s.natCaps, "natGoals" to s.natGoals,
@@ -205,6 +206,9 @@ object SaveCodec {
         m.objOrNull("clubNames")?.forEach { (k, v) -> s.clubNames[k] = v as String }
         s.fullMatch = m.boolOr("fullMatch", false)
         s.difficulty = (m["difficulty"] as? Number)?.toInt() ?: 1
+        s.coachTrust = (m["coachTrust"] as? Number)?.toInt() ?: 50
+        s.squadBond = (m["squadBond"] as? Number)?.toInt() ?: 50
+        s.fans = (m["fans"] as? Number)?.toInt() ?: 50
         s.nation = m.strOrNull("nation") ?: ""
         s.cupTie = m.strOrNull("cupTie")
         s.natCaps = m.intOr("natCaps", 0); s.natGoals = m.intOr("natGoals", 0)

@@ -125,6 +125,9 @@ class CareerEngine(val data: GameData) {
         return s
     }
 
+    /** Teammates who like you make the run you asked for: a pass option gains or loses up to 5. */
+    fun bondBias(s: GameState, assist: Boolean): Double = if (assist) (s.squadBond - 50) / 1000.0 else 0.0
+
     /** Legacy points from retired careers: 2 per honour, 1 per 40 goals, 3 for a peak of 85+, capped at 12. */
     fun legacy(hall: List<CareerSummary>): Int =
         hall.sumOf { it.honours.size * 2 + it.goals / 40 + if (it.peakOverall >= 85) 3 else 0 }.coerceAtMost(12)
@@ -281,7 +284,7 @@ class CareerEngine(val data: GameData) {
         val own = comps.strengthOf(s, ctx.us)
         val opp = comps.strengthOf(s, oppId)
         val ovr = rules.overall(p)
-        val role = rules.roleFor(ovr + rules.repEdge(p.reputation), own)
+        val role = if (ctx.comp.startsWith(Competitions.NATIONS)) rules.roleFor(ovr + rules.repEdge(p.reputation), own) else rules.roleFor(ovr + rules.repEdge(p.reputation) + rules.trustEdge(s.coachTrust), own)
 
         val firstMoment = s.firstMomentPending
         s.firstMomentPending = false
@@ -332,6 +335,7 @@ class CareerEngine(val data: GameData) {
                 rating += when { gf > ga -> 0.3; gf < ga -> -0.3; else -> 0.0 }
                 if (p.position == Position.DEFENDER) rating += if (ga == 0) 0.6 else -0.15 * ga
                 if (p.fitness < t.lowFitnessPenalty) rating -= 0.5
+                if (home && !ctx.comp.startsWith(Competitions.NATIONS)) rating += (s.fans - 50) / 200.0
                 p.fitness = (p.fitness - (t.matchFitnessCost * share).roundToInt()).coerceIn(0, 100)
             }
             val report = MatchReport(s.season.number, s.week, oppId, home, gf, ga, played, minutes, rating, goals, assists, comp = ctx.comp)
@@ -397,7 +401,7 @@ class CareerEngine(val data: GameData) {
         // the whole debut is a little kinder, and the first chance of a career is a real chance (best option 72%+)
         val debut = s.totalWeeks == 0 && s.season.number == 1
         var options = sc.options.map { o ->
-            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0) + difficultyBias(s), keeper), o.assist)
+            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0) + difficultyBias(s) + bondBias(s, o.assist), keeper), o.assist)
         }
         if (first || debut) {
             val lift = ((if (first) FIRST_MOMENT_FLOOR else DEBUT_FLOOR) - options.maxOf { it.odds }).coerceAtLeast(0.0)
@@ -423,13 +427,15 @@ class CareerEngine(val data: GameData) {
         val tech = (so.bias * 100).roundToInt()
         val fit = if (s.player.fitness < t.lowFitnessPenalty) -((t.lowFitnessPenalty - s.player.fitness) / 2.0).roundToInt() else 0
         val diff = (difficultyBias(s) * 100).roundToInt()
+        val bond = (bondBias(s, o.assist) * 100).roundToInt()
         val total = (o.odds * 100).roundToInt()
-        val rest = total - skill - tech - fit - diff
+        val rest = total - skill - tech - fit - diff - bond
         return buildList {
             add(Tr.f("Your {0} {1} against their side ({2})", o.attrs.joinToString(" + ") { it.label }, avg.roundToInt(), keeper) to skill)
             if (tech != 0) add(Tr.t("This technique") to tech)
             if (fit != 0) add(Tr.f("Fitness {0}", s.player.fitness) to fit)
             if (diff != 0) add(Tr.t("Difficulty") to diff)
+            if (bond != 0) add(Tr.t("Squad bond") to bond)
             if (rest != 0) add((if (rest > 0) Tr.t("Debut help") else Tr.t("Limit")) to rest)
         }
     }
@@ -539,6 +545,12 @@ class CareerEngine(val data: GameData) {
             val gain = (when { r.rating >= 8.5 -> 2; r.rating >= 7.3 -> 1; r.rating < 5.5 -> -1; else -> 0 }) + (if ((nations || r.comp != "league") && r.rating >= 7.0) 1 else 0)
             val cap = ((if (nations) maxOf(repCapFor(levelOf(s, p.clubId)), 60) else repCapFor(levelOf(s, p.clubId))) * ageRepFactor(p.age)).roundToInt()
             p.reputation = if (gain > 0 && p.reputation >= cap) p.reputation else (p.reputation + gain).coerceIn(0, maxOf(cap, p.reputation))
+            if (!nations) {
+                val won = r.goalsFor > r.goalsAgainst; val lost = r.goalsFor < r.goalsAgainst
+                s.coachTrust = (s.coachTrust + when { r.rating >= 7.5 -> 3; r.rating >= 6.5 -> 1; r.rating < 5.5 -> -3; else -> 0 }).coerceIn(0, 100)
+                s.fans = (s.fans + 3 * r.goals + (if (won) 1 else 0) - (if (lost) 1 else 0)).coerceIn(0, 100)
+                s.squadBond = (s.squadBond + 2 * r.assists + (if (won) 1 else 0)).coerceIn(0, 100)
+            }
         }
         p.morale = (p.morale + when {
             !r.played -> -2
@@ -792,6 +804,9 @@ class CareerEngine(val data: GameData) {
         p.reputation = cappedRep(s, p.reputation, e.reputation)
         p.interest = (p.interest + e.interest).coerceIn(0, 100)
         p.fitness = (p.fitness + e.fitness).coerceIn(0, 100)
+        s.coachTrust = (s.coachTrust + e.coach).coerceIn(0, 100)
+        s.squadBond = (s.squadBond + e.squad).coerceIn(0, 100)
+        s.fans = (s.fans + e.fans).coerceIn(0, 100)
         if (e.coins > 0) credit(s, TxKind.EVENT, e.coins.toLong(), Tr.f("Event: {0}", def.id))
         if (e.coins < 0) debitClamped(s, TxKind.EVENT, (-e.coins).toLong(), Tr.f("Event: {0}", def.id))
         e.attrs.forEach { (a, v) -> p[a] = (p[a] + v).coerceIn(1, t.attrMax) }
@@ -1091,7 +1106,7 @@ class CareerEngine(val data: GameData) {
             o.stay -> { if (o.id == "parent") s.loanFrom = null }
             else -> { s.contractYears = o.years; s.goalBonus = o.goalBonus; s.loanFrom = null }
         }
-        if (oldClub != o.clubId) s.seasonsAtClub = 0
+        if (oldClub != o.clubId) { s.seasonsAtClub = 0; s.coachTrust = 45; s.squadBond = 40; s.fans = 40 }
         if (o.fee > 0) phone(s, Tr.t("Agent"), Tr.f("Done deal! {0} paid a {1} fee for you.", rules.clubName(o.clubId), Career.money(o.fee)))
         if (!o.isRenewal) p.interest = maxOf(5, p.interest / 2)
         p.age++

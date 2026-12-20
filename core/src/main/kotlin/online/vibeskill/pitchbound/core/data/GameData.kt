@@ -30,6 +30,7 @@ class EventWhen(
 class EventEffects(
     val morale: Int, val reputation: Int, val interest: Int, val fitness: Int, val coins: Int,
     val attrs: Map<Attr, Int>,
+    val coach: Int = 0, val squad: Int = 0, val fans: Int = 0,
 )
 
 class EventChoiceDef(val id: String, val label: String, val effects: EventEffects, val result: String)
@@ -228,6 +229,7 @@ class GameData(
                         EventEffects(
                             f.intOr("morale", 0), f.intOr("reputation", 0), f.intOr("interest", 0), f.intOr("fitness", 0), f.intOr("coins", 0),
                             (f.objOrNull("attr") ?: emptyMap()).mapKeys { Attr.valueOf(it.key) }.mapValues { (it.value as Number).toInt() },
+                            f.intOr("coach", 0), f.intOr("squad", 0), f.intOr("fans", 0),
                         ),
                         Tr.t(c.str("result")),
                     )

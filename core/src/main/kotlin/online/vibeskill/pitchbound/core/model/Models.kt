@@ -293,6 +293,10 @@ class GameState(
     var fullMatch: Boolean = false,
     /** 0 easy (+8 points on every chance), 1 normal, 2 hard (−8). */
     var difficulty: Int = 1,
+    /** Relationships, 0..100: the coach picks players he trusts, teammates pass to friends, the crowd lifts its own. */
+    var coachTrust: Int = 50,
+    var squadBond: Int = 50,
+    var fans: Int = 50,
     /** The player's nationality (country id); the national team he can be called up for. */
     var nation: String = "",
     /** This season's cups (national cup, club cup) and, in summer, a nations tournament. */

@@ -124,6 +124,20 @@ fun CareerScreen(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PlayerCard(engine, s) }
         // the cabinet on show near the top: the shelves are what a career is for
+        item {
+            PbCard {
+                SectionLabel(Tr.t("Relationships"))
+                for ((label, v) in listOf(Tr.t("Coach trust") to s.coachTrust, Tr.t("Squad bond") to s.squadBond, Tr.t("Fans") to s.fans)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.width(130.dp), color = Pb.Chalk)
+                        LinearProgressIndicator(progress = { v / 100f }, modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)),
+                            color = when { v >= 65 -> Pb.Win; v < 35 -> Pb.Loss; else -> Pb.Amber }, trackColor = Pb.Night, gapSize = 0.dp, drawStopIndicator = {})
+                        Text("$v", Modifier.width(36.dp), fontFamily = Numbers, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                }
+                Text(Tr.t("Trust gets you picked. Bond makes your passes land. Fans lift you at home."), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         // what the next level of clubs wants, so a move up is something to chase, not luck
         item {
             val lvl = engine.playerLevel(s)
