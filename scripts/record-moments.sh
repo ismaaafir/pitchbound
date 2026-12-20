@@ -21,7 +21,9 @@ adb shell am start -S -n $ACT > /dev/null
 sleep 3
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 adb shell screenrecord --time-limit 75 --bit-rate 8000000 /sdcard/moments.mp4
-adb pull /sdcard/moments.mp4 $OUT/moments-46s.mp4
+adb pull /sdcard/moments.mp4 $OUT/moments-raw.mp4
+# the reel opens on the app's launch screen: start the clip at the first moment instead
+if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -ss 5 -i $OUT/moments-raw.mp4 -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p $OUT/moments-46s.mp4 && rm $OUT/moments-raw.mp4; else mv $OUT/moments-raw.mp4 $OUT/moments-46s.mp4; fi
 
 # 2. stills (burst every ~0.35 s through one moment) per locale, for store screenshots 1-2
 for loc in ${LOCALES:-en-GB}; do
