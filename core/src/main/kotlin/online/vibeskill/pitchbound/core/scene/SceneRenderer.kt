@@ -432,7 +432,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             c.line(h.first, h.second, k.first, k.second, limb * 1.0, sk)
             c.line(k.first, k.second, sx, sy, limb * 0.95, sk)
             c.line(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
-            if (detail) for (f0 in doubleArrayOf(0.06, 0.2)) { // two trim stripes at the top of the sock
+            if (detail && a.hero) for (f0 in doubleArrayOf(0.06, 0.2)) { // two trim stripes at the top of the sock
                 val tx = sx + (ft.first - sx) * f0; val ty = sy + (ft.second - sy) * f0
                 val ux = sx + (ft.first - sx) * (f0 + 0.07); val uy = sy + (ft.second - sy) * (f0 + 0.07)
                 c.line(tx, ty, ux, uy, limb * 0.95, if (near) trim else shade(trim, 0.85))
@@ -504,11 +504,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val xs = doubleArrayOf(n.first - tw, n.first + tw, hp.first + bw, hp.first - bw)
         val ys = doubleArrayOf(n.second, n.second, hp.second, hp.second)
         if (ol > 0) c.fillPoly(doubleArrayOf(xs[0] - ol, xs[1] + ol, xs[2] + ol, xs[3] - ol), doubleArrayOf(ys[0] - ol, ys[1] - ol, ys[2] + ol, ys[3] + ol), 4, ink)
-        if (detail) for (sx in listOf(xs[0], xs[1])) { // rounded shoulders
-            c.fillEllipse(sx, ys[0] + tw * 0.28, tw * 0.36 + ol, tw * 0.34 + ol, ink)
-        }
         c.fillPoly(xs, ys, 4, kit)
-        if (detail) for (sx in listOf(xs[0], xs[1])) c.fillEllipse(sx, ys[0] + tw * 0.28, tw * 0.36, tw * 0.34, kit)
         fun at(u: Double, v: Double): Pair<Double, Double> { // u across 0..1, v down 0..1 inside the torso quad
             val tx = xs[0] + (xs[1] - xs[0]) * u; val bx = xs[3] + (xs[2] - xs[3]) * u
             return (tx + (bx - tx) * v) to (ys[0] + (ys[3] - ys[0]) * v)
