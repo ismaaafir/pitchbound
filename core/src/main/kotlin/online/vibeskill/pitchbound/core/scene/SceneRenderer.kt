@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** The few drawing calls the scene needs. Implemented over Compose (app), android.graphics (clip export) and Java2D (previews). */
 interface Canvas2D {
@@ -398,10 +399,18 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             val h0 = pt(pose.hip); val h = (h0.first + side * bw * 0.5) to h0.second
             val k = pt(knee); val ft = pt(foot)
             val sk = if (near) skin else shade(skin, 0.88)
-            seg2(h.first, h.second, k.first, k.second, limb * 1.0, sk)
-            seg2(h.first, h.second, (h.first + k.first) / 2, (h.second + k.second) / 2, limb * 1.25, sk)          // thigh wider than the knee
             val sx = k.first + (ft.first - k.first) * 0.12; val sy = k.second + (ft.second - k.second) * 0.12
-            seg2(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
+            val hmx = (h.first + k.first) / 2; val hmy = (h.second + k.second) / 2
+            // outlines of thigh, knee and shin first, then the fills: one smooth leg, no joint disc at the knee
+            if (ol > 0) {
+                c.line(h.first, h.second, hmx, hmy, limb * 1.25 + ol * 2, ink)
+                c.line(h.first, h.second, k.first, k.second, limb * 1.0 + ol * 2, ink)
+                c.line(k.first, k.second, ft.first, ft.second, limb * 0.95 + ol * 2, ink)
+            }
+            c.line(h.first, h.second, hmx, hmy, limb * 1.25, sk)                                       // thigh wider than the knee
+            c.line(h.first, h.second, k.first, k.second, limb * 1.0, sk)
+            c.line(k.first, k.second, sx, sy, limb * 0.95, sk)
+            c.line(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
             if (detail) { // a trim band at the top of the sock
                 val tx = sx + (ft.first - sx) * 0.08; val ty = sy + (ft.second - sy) * 0.08
                 val ux = sx + (ft.first - sx) * 0.22; val uy = sy + (ft.second - sy) * 0.22
@@ -434,10 +443,27 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 c.fillEllipse(hd.first, hd.second, limb * 0.62, limb * 0.62, 0xFF2F8F4F.toInt())
             } else {
                 val sk = if (near) skin else shade(skin, 0.88)
-                seg2(sh.first, sh.second, el.first, el.second, limb * 0.78, sk)
-                seg2(el.first, el.second, hd.first, hd.second, limb * 0.7, sk)
-                if (ol > 0) c.fillEllipse(hd.first, hd.second, limb * 0.5 + ol, limb * 0.5 + ol, ink)
-                c.fillEllipse(hd.first, hd.second, limb * 0.5, limb * 0.5, sk)          // hand
+                // a mitten hand pointing along the forearm, with a thumb
+                val fdx = hd.first - el.first; val fdy = hd.second - el.second; val fl = sqrt(fdx * fdx + fdy * fdy).coerceAtLeast(0.001)
+                val ux = fdx / fl; val uy = fdy / fl
+                val hcx = hd.first + ux * limb * 0.2; val hcy = hd.second + uy * limb * 0.2
+                fun mitten(grow: Double): Pair<DoubleArray, DoubleArray> {
+                    val n = 12; val ra = limb * 0.56 + grow; val rb = limb * 0.42 + grow
+                    return DoubleArray(n) { i -> val t = 2 * PI * i / n; hcx + ux * cos(t) * ra - uy * sin(t) * rb } to
+                        DoubleArray(n) { i -> val t = 2 * PI * i / n; hcy + uy * cos(t) * ra + ux * sin(t) * rb }
+                }
+                // outlines of both arm segments and the hand first, then the fills: no joint discs at the elbow
+                if (ol > 0) {
+                    c.line(sh.first, sh.second, el.first, el.second, limb * 0.8 + ol * 2, ink)
+                    c.line(el.first, el.second, hd.first, hd.second, limb * 0.68 + ol * 2, ink)
+                    val (mx0, my0) = mitten(ol); c.fillPoly(mx0, my0, 12, ink)
+                    c.fillEllipse(hcx - uy * limb * 0.42, hcy + ux * limb * 0.42, limb * 0.2 + ol, limb * 0.2 + ol, ink)
+                }
+                c.line(sh.first, sh.second, el.first, el.second, limb * 0.8, sk)
+                c.line(el.first, el.second, hd.first, hd.second, limb * 0.68, sk)
+                if (detail) c.line(el.first + uy * limb * 0.2, el.second - ux * limb * 0.2, hd.first + uy * limb * 0.16, hd.second - ux * limb * 0.16, limb * 0.22, shade(sk, 0.86))   // shadow side
+                val (mx1, my1) = mitten(0.0); c.fillPoly(mx1, my1, 12, sk)
+                c.fillEllipse(hcx - uy * limb * 0.42, hcy + ux * limb * 0.42, limb * 0.2, limb * 0.2, sk)                   // thumb
                 seg2(sh.first, sh.second, mx, my, limb * 1.08, sleeve)
                 if (detail && a.hero && colors.heroCaptain && side < 0) { // captain's armband on the left arm
                     val ax = sh.first + (el.first - sh.first) * 0.3; val ay = sh.second + (el.second - sh.second) * 0.3
@@ -519,7 +545,10 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             c.fillEllipse(hd.first + hr * 0.36, eyeY, hr * 0.12, hr * 0.15, ink)
             c.line(hd.first - hr * 0.55, eyeY - hr * 0.28, hd.first - hr * 0.18, eyeY - hr * 0.32, hr * 0.1, shade(hair, 0.9))
             c.line(hd.first + hr * 0.18, eyeY - hr * 0.32, hd.first + hr * 0.55, eyeY - hr * 0.28, hr * 0.1, shade(hair, 0.9))
-            if (a.anim == Anim.CELEBRATE) c.fillEllipse(hd.first, hd.second + hr * 0.55, hr * 0.26, hr * 0.22, 0xFF5A1A1A.toInt()) // shouting
+            if (a.anim == Anim.CELEBRATE) { // shouting: a wide open mouth with teeth
+                c.fillEllipse(hd.first, hd.second + hr * 0.56, hr * 0.36, hr * 0.24, 0xFF4A1414.toInt())
+                c.fillRect(hd.first - hr * 0.28, hd.second + hr * 0.36, hr * 0.56, hr * 0.1, 0xFFFFFFFF.toInt())
+            }
             else c.line(hd.first - hr * 0.22, hd.second + hr * 0.55, hd.first + hr * 0.22, hd.second + hr * 0.55, hr * 0.08, shade(skin, 0.6))
             if ((hash ushr 12) % 4 == 0) c.fillEllipse(hd.first, hd.second + hr * 0.75, hr * 0.62, hr * 0.32, (hair and 0x00FFFFFF) or 0x99000000.toInt()) // beard
         }
