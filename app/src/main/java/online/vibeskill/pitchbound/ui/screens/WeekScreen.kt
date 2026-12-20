@@ -125,7 +125,8 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
             Spacer(Modifier.height(10.dp))
             val usName = engine.comps.teamName(ctx.us)
             Text((if (tablePos > 0) Tr.f("{0}: {1} in the table", engine.comps.teamName(opp), ordinal(tablePos)) + "\n" else "") +
-                Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player)).let { t -> t.substringBeforeLast(" · ") + "\n" + t.substringAfterLast(" · ") },
+                (if (home) Tr.f("Strength: {0} {1} · {2} {3} · you {4}", usName, own, engine.comps.teamName(opp), oppStr, engine.rules.overall(s.player))
+                else Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player))).let { t -> t.substringBeforeLast(" · ") + "\n" + t.substringAfterLast(" · ") },
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (ctx.knockout) Text(Tr.t("Knockout: a draw goes to penalties."), style = MaterialTheme.typography.bodyMedium, color = Pb.Amber, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))

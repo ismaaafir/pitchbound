@@ -65,7 +65,7 @@ fun MomentAim(
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
     val haptics = LocalHapticFeedback.current
     val aims = ShotModel.aims(kind, assist, false)
-    var target by remember { mutableStateOf(Offset(0.55f, 0.3f)) }   // goal-mouth coords (x -1..1, y 0..1)
+    var target by remember(scene) { mutableStateOf(Offset(if (lean > 0.3) -0.55f else 0.55f, 0.3f)) }   // goal-mouth coords (x -1..1, y 0..1)
     var holding by remember { mutableStateOf(false) }
     var holdMs by remember { mutableLongStateOf(0L) }
     var curve by remember { mutableFloatStateOf(0f) }
