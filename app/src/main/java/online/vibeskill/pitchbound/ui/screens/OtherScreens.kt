@@ -128,6 +128,8 @@ fun CareerScreen(
     val w = engine.data.tuning.overallWeights.getValue(p.position)
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PlayerCard(engine, s) }
+        // the cabinet on show near the top: the shelves are what a career is for
+        if (s.trophies.any { it.kind != "award" }) item { Box(Modifier.testTag("trophy_shelves")) { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.kind != "award" }) } }
         item { online.vibeskill.pitchbound.ui.ShareCardButton(engine, s) }
         item { ObjectivesCard(engine, s) }
         item {
@@ -160,7 +162,6 @@ fun CareerScreen(
             }
         }
         item { SectionLabel(Tr.t("Trophy cabinet")) }
-        if (s.trophies.any { it.kind != "award" }) item { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.kind != "award" }) }
         if (s.trophies.isEmpty()) item { Text(Tr.t("Win a league, a cup or an award and it goes here."), color = Pb.ChalkDim) }
         else item {
             PbCard(Modifier.testTag("trophy_list")) {
