@@ -291,17 +291,21 @@ class MomentScene(
                 }
             }
             else -> if (kind != "rebound" && kind != "volley") extras += "chaser" to { t ->
-                Actor("chaser", Team.THEM, lerp(shooterStart + V3(side * 3.0, 3.0), ballStart + V3(side * 1.5, 0.8), seg(t, 0.0, tStrike + 0.1)), Anim.RUN, (t * 4.5) % 1.0, dir = 0.0)
+                val p = lerp(shooterStart + V3(side * 3.0, 3.0), ballStart + V3(side * 1.5, 0.8), seg(t, 0.0, tStrike + 0.1))
+                val scored = (verdict == Verdict.GOAL || verdict == Verdict.ASSIST) && t > tArrive
+                if (scored) Actor("chaser", Team.THEM, p + V3(side * 2.4, -2.5) * easeOut(seg(t, tArrive, tArrive + 0.35)), Anim.IDLE, 0.0, dir = PI, style = if (t > tArrive + 0.08) 1 else 0)
+                else Actor("chaser", Team.THEM, p, Anim.RUN, (t * 4.5) % 1.0, dir = 0.0)
             }
         }
         // the rest of the picture: support runners wide of the play, never in the ball's path
         if (kind != "tackle" && kind != "penalty") {
             val far = startY + 4.0
             val supports = listOf(
-                Triple("sup1", Team.US, V3(-side * (7.5 + r() * 3), far + 1.5 + r() * 3)),
-                Triple("sup2", Team.US, V3(side * (10.0 + r() * 3), far + 4.0 + r() * 2)),
-                Triple("cov1", Team.THEM, V3(-side * (9.0 + r() * 3), (startY * 0.55).coerceAtLeast(7.0))),
-                Triple("cov2", Team.THEM, V3(side * (12.0 + r() * 2), (startY * 0.7).coerceAtLeast(9.0))),
+                // close enough to be in a phone-shaped picture, wide enough to stay out of the ball's path
+                Triple("sup1", Team.US, V3(startX - side * (2.8 + r() * 0.8), startY - 2.5 - r() * 1.5)),
+                Triple("sup2", Team.US, V3(startX + side * (3.4 + r() * 0.8), startY + 0.5 + r())),
+                Triple("cov1", Team.THEM, V3(-side * (4.2 + r()), (startY * 0.55).coerceAtLeast(6.5))),
+                Triple("cov2", Team.THEM, V3(startX + side * (2.2 + r() * 0.6), startY - 1.2)),
             )
             for ((id, team, p0) in supports) extras += id to { t ->
                 val drift = V3(-p0.x * 0.25, -2.5) * seg(t, 0.0, tArrive)
@@ -314,7 +318,7 @@ class MomentScene(
                         val to = shooterStart.copy(x = shooterStart.x + (if (p0.x > 0) 1.1 else -1.1), y = ballStart.y + 0.6)
                         Actor(id, team, lerp(p, to, u), if (u < 1) Anim.RUN else Anim.CELEBRATE, if (u < 1) (t * 6) % 1.0 else seg(t, tArrive + 0.45, 1.0), dir = PI)
                     }
-                    team == Team.THEM && (celebrate || verdict == Verdict.THEY_SCORE) && t > tArrive -> Actor(id, team, p, Anim.IDLE, 0.0, dir = PI, lean = if (celebrate) 0.08 else 0.0, style = if (celebrate && t > tArrive + 0.08) 1 else 0)
+                    team == Team.THEM && (celebrate || verdict == Verdict.THEY_SCORE) && t > tArrive -> Actor(id, team, p + V3((if (p0.x >= shooterStart.x) 1.8 else -1.8), -3.0) * easeOut(seg(t, tArrive, tArrive + 0.35)), Anim.IDLE, 0.0, dir = PI, lean = if (celebrate) 0.08 else 0.0, style = if (celebrate && t > tArrive + 0.08) 1 else 0)
                     else -> Actor(id, team, p, Anim.RUN, (t * 4.2 + p0.x * 0.1) % 1.0, dir = if (team == Team.THEM) PI else 0.0)
                 }
             }
