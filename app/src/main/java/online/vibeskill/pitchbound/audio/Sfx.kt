@@ -12,7 +12,7 @@ import online.vibeskill.pitchbound.R
  */
 object Sfx {
     private var pool: SoundPool? = null
-    private val ids = IntArray(6)
+    private val ids = IntArray(8)
     private var ambienceStream = 0
     private var prefs: android.content.SharedPreferences? = null
 
@@ -24,7 +24,7 @@ object Sfx {
         if (pool != null) return
         prefs = context.getSharedPreferences("pb_settings", Context.MODE_PRIVATE)
         runCatching {
-            val p = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(
+            val p = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
             ).build()
             ids[0] = p.load(context, R.raw.pb_whistle, 1)
@@ -33,6 +33,8 @@ object Sfx {
             ids[3] = p.load(context, R.raw.pb_cheer, 1)
             ids[4] = p.load(context, R.raw.pb_groan, 1)
             ids[5] = p.load(context, R.raw.pb_crowd, 1)
+            ids[6] = p.load(context, R.raw.pb_net, 1)
+            ids[7] = p.load(context, R.raw.pb_post, 1)
             pool = p
         }
     }
@@ -47,6 +49,8 @@ object Sfx {
     fun goal() = play(2, 0.9f)
     fun cheer() = play(3, 0.7f)
     fun groan() = play(4, 0.7f)
+    fun net() = play(6, 0.9f)
+    fun post() = play(7, 0.8f)
 
     /** The crowd murmur under a moment, looping until [stopAmbience]. */
     fun ambience() {

@@ -80,11 +80,13 @@ fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Mo
         t.animateTo(scene.tArrive.toFloat(), tween((PLAY_MS * (scene.tArrive - scene.tStrike)).toInt(), easing = LinearEasing))
         when (scene.verdict()) {
             Verdict.GOAL, Verdict.ASSIST -> {
+                Sfx.net()
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 kotlinx.coroutines.delay(90)                 // hit-stop: the net holds the ball for a beat
                 Sfx.goal()
             }
             Verdict.TACKLE_WON -> Sfx.cheer()
+            Verdict.POST, Verdict.BAR -> { Sfx.post(); haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); Sfx.groan() }
             else -> Sfx.groan()
         }
         t.animateTo(1f, tween((PLAY_MS * (1 - scene.tArrive)).toInt(), easing = LinearEasing))
