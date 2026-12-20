@@ -249,7 +249,7 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Text("#", Modifier.width(28.dp), color = Pb.ChalkDim)
                 Text(Tr.t("Club"), Modifier.weight(1f), color = Pb.ChalkDim)
-                listOf("P", "GD", Tr.t("Pts")).forEach { Text(it, Modifier.width(40.dp), color = Pb.ChalkDim, fontFamily = Numbers) }
+                listOf("P", "GD", Tr.t("Pts")).forEach { Text(it, Modifier.width(40.dp), color = Pb.ChalkDim, fontFamily = Numbers, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible, fontSize = 12.sp) }
             }
         }
         itemsIndexed(rows) { i, r ->

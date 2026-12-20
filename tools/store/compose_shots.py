@@ -31,18 +31,18 @@ def wrap(draw, text, font, maxw):
         out.append(line)
     return out
 
-def caption_text(img, caption, top_y, band_h, big):
+def caption_text(img, caption, top_y, band_h, big, cx=W / 2, maxw=W - 110):
     d = ImageDraw.Draw(img)
     size = 120 if big else 92
     f = ImageFont.truetype(FONT, size)
-    lines = wrap(d, caption, f, W - 110)
-    while len(lines) > (3 if big else 2) or any(d.textlength(l, font=f) > W - 110 for l in lines):
-        size -= 4; f = ImageFont.truetype(FONT, size); lines = wrap(d, caption, f, W - 110)
+    lines = wrap(d, caption, f, maxw)
+    while len(lines) > (3 if big else 2) or any(d.textlength(l, font=f) > maxw for l in lines):
+        size -= 4; f = ImageFont.truetype(FONT, size); lines = wrap(d, caption, f, maxw)
     lh = int(size * 1.1)
     top = top_y + max(20, (band_h - 70 - len(lines) * lh) // 2 + 6)
     for i, l in enumerate(lines):
-        d.text((W / 2 + 4, top + i * lh + 5), l, font=f, fill=(0, 0, 0), anchor='ma')
-        d.text((W / 2, top + i * lh), l, font=f, fill='white', anchor='ma')
+        d.text((cx + 4, top + i * lh + 5), l, font=f, fill=(0, 0, 0), anchor='ma')
+        d.text((cx, top + i * lh), l, font=f, fill='white', anchor='ma')
 
 
 def band_img(bg, band):
@@ -51,7 +51,7 @@ def band_img(bg, band):
     return Image.composite(Image.new('RGB', (W, band), (255, 255, 255)), bandimg, light.filter(ImageFilter.GaussianBlur(80)))
 
 
-def slide(raw, caption, bg, big=False, moment=False):
+def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
     """Full-bleed real screens, no device frame, status bar cropped off.
     Screens: a coloured caption band with a slanted edge on top, the screen below.
     Moments: the screen fills the slide from the top (score and odds stay visible) and the caption sits on a
@@ -74,7 +74,19 @@ def slide(raw, caption, bg, big=False, moment=False):
     mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
     img.paste(band_img(bg, band), (0, 0), mask)
     ImageDraw.Draw(img).line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
-    caption_text(img, caption, 0, band, big)
+    if hero_side:
+        caption_text(img, caption, 0, band, big, cx=(W * 0.36 if hero_side == 'right' else W * 0.64), maxw=int(W * 0.64))
+    else:
+        caption_text(img, caption, 0, band, big)
+    return img
+
+
+def with_hero(img, pose, side):
+    """The player (same look as the icon and the trailer) leaning out of the caption band onto the screen."""
+    art = Image.open(os.path.join(HERE, 'art', pose + '.png')).convert('RGBA')
+    h = 350; art = art.resize((int(art.width * h / art.height), h), Image.LANCZOS)
+    x = W - art.width - 20 if side == 'right' else 20
+    img.paste(art, (x, 24), art)  # inside the caption band, clear of the screen
     return img
 
 def main():
@@ -94,7 +106,10 @@ def main():
         missing = []
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
-            slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if (i == 0 or (i == 2 and goalb)) else (0.165, 0.245)) if i < 3 else None).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
+            side = ('right' if i % 2 else 'left') if 3 <= i <= 6 else None
+            im = slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if (i == 0 or (i == 2 and goalb)) else (0.165, 0.245)) if i < 3 else None, hero_side=side)
+            if side: im = with_hero(im, ['plane', 'pump', 'arms', 'slide'][i - 3], side)
+            im.save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')
 
 if __name__ == '__main__':
