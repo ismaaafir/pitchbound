@@ -76,7 +76,7 @@ class MomentDemoActivity : ComponentActivity() {
                         .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.9f), androidx.compose.ui.graphics.Color.Transparent)))
                         .padding(top = 10.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Kingsport  ${i % 2}–${(i + 1) % 2}  Valemont", color = online.vibeskill.pitchbound.ui.theme.Pb.Amber, style = MaterialTheme.typography.titleMedium)
-                        Text("$minute'  ·  " + (if (i % 2 == 0) Tr.t("Score to take the lead") else Tr.t("Score to level it")), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge)
+                        Text("$minute'  ·  " + (if (i % 2 == 0) Tr.t("Score to level it") else Tr.t("Score to stretch the lead")), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge)
                     }
                     // the situation is read before the strike and gone once the ball is struck, as in the game
                     var showText by remember(i) { mutableStateOf(true) }
