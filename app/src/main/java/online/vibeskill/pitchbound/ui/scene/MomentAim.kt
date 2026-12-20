@@ -158,7 +158,7 @@ fun MomentAim(
         }
         // live odds
         Column(Modifier.align(Alignment.TopCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 96.dp) else Modifier.padding(top = 10.dp))
-            .clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 14.dp, vertical = 4.dp),
+            .clip(RoundedCornerShape(16.dp)).background(Color(0xF00B140F)).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${(odds * 100).toInt()}%", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
                 color = if (odds >= baseOdds) Pb.Win else Pb.Loss, modifier = Modifier.testTag("live_odds"))
@@ -171,6 +171,7 @@ fun MomentAim(
             when {
                 fired -> ""
                 !aims -> Tr.t("Hold to weight the pass. Let go in the green.")
+                kind == "dribble" -> Tr.t("Drag to pick your gap, hold to burst past")
                 holding -> Tr.t("Let go in the green. Flick sideways to bend it.")
                 lean > 0.3 -> Tr.t("The keeper leans right. Beat him to the left.")
                 lean < -0.3 -> Tr.t("The keeper leans left. Beat him to the right.")

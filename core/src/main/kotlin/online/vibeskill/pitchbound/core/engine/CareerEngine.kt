@@ -384,8 +384,8 @@ class CareerEngine(val data: GameData) {
         var options = sc.options.map { o ->
             KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0), keeper), o.assist)
         }
-        if (first) {
-            val lift = (FIRST_MOMENT_FLOOR - options.maxOf { it.odds }).coerceAtLeast(0.0)
+        if (first || debut) {
+            val lift = ((if (first) FIRST_MOMENT_FLOOR else DEBUT_FLOOR) - options.maxOf { it.odds }).coerceAtLeast(0.0)
             val best = options.maxBy { it.odds }.id   // only the best option is lifted: the choice still matters
             if (lift > 0) options = options.map { if (it.id != best) it else KeyMomentOption(it.id, it.label, it.attrs, ((it.odds + lift).coerceAtMost(0.9) * 100).roundToInt() / 100.0, it.assist) }
         }
@@ -1172,6 +1172,7 @@ class CareerEngine(val data: GameData) {
         const val FIRST_MOMENT_BOOST = 0.10
         const val FIRST_MOMENT_FLOOR = 0.85
         const val DEBUT_BOOST = 0.08
+        const val DEBUT_FLOOR = 0.6
         const val AIM_WEIGHT = 0.40
     }
 }

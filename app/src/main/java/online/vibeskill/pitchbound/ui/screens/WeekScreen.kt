@@ -433,7 +433,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
             ChoiceRow(
                 tag = "offer_$i",
                 title = when { o.loan -> Tr.t("Loan: "); o.stay -> ""; o.isRenewal -> Tr.t("Stay at "); else -> "" } + (if (o.stay) o.note else engine.rules.clubName(o.clubId)),
-                detail = terms,
+                detail = terms.replace(" · ", "\u00A0· "),
                 badge = if (o.tier < engine.playerLevel(s)) "↑" else null,
                 badgeColor = Pb.Win,
                 highlight = o.tier < engine.playerLevel(s),
