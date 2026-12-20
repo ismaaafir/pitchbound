@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import online.vibeskill.pitchbound.core.engine.Action
 import online.vibeskill.pitchbound.core.engine.CareerEngine
 import online.vibeskill.pitchbound.core.model.*
@@ -120,6 +121,21 @@ fun CareerScreen(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PlayerCard(engine, s) }
         // the cabinet on show near the top: the shelves are what a career is for
+        // what the next level of clubs wants, so a move up is something to chase, not luck
+        item {
+            val lvl = engine.playerLevel(s)
+            val rep = s.player.reputation
+            PbCard {
+                SectionLabel(Tr.t("What bigger clubs want"))
+                if (lvl > 1) {
+                    val need = engine.data.tuning.minRepFor(lvl - 1)
+                    Text(Tr.f("Reputation {0} for offers from a level up. You have {1}.", need, rep), style = MaterialTheme.typography.titleMedium, color = if (rep >= need) Pb.Win else Pb.Chalk)
+                    LinearProgressIndicator(progress = { (rep / need.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)),
+                        color = Pb.Amber, trackColor = Pb.Night, gapSize = 0.dp, drawStopIndicator = {})
+                } else Text(Tr.t("You play at the top level. The best clubs abroad call when your reputation is high."), style = MaterialTheme.typography.titleMedium)
+                Text(Tr.t("Reputation grows with goals, ratings above 7, awards and titles. Scouts watch every match."), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         if (s.trophies.any { it.onShelf }) item { Box(Modifier.testTag("trophy_shelves")) { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.onShelf }) } }
         item { online.vibeskill.pitchbound.ui.ShareCardButton(engine, s) }
         item { ObjectivesCard(engine, s) }
