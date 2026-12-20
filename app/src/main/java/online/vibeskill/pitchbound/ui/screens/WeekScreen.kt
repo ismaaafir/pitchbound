@@ -434,8 +434,15 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
                 highlight = o.tier < engine.playerLevel(s),
                 leading = { ClubCrest(engine, o.clubId, 44.dp) },
             ) { cb.act(Action.AcceptOffer(o.id)) }
-            if (!o.negotiated && !o.stay) TextButton(onClick = { cb.act(Action.Negotiate(o.id)) }, modifier = Modifier.align(Alignment.End).testTag("talk_$i")) {
-                Text(Tr.t("Ask for more"), color = Pb.Amber, fontWeight = FontWeight.Bold)
+            // the two answers to an offer, on the offer itself
+            Row(Modifier.fillMaxWidth().padding(start = 56.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                if (!o.negotiated && !o.stay) OutlinedButton(onClick = { cb.act(Action.Negotiate(o.id)) }, modifier = Modifier.heightIn(min = 40.dp).testTag("talk_$i")) {
+                    Text(Tr.t("Ask for more"), color = Pb.Amber, fontWeight = FontWeight.Bold)
+                }
+                Button(onClick = { cb.act(Action.AcceptOffer(o.id)) }, colors = ButtonDefaults.buttonColors(containerColor = Pb.Amber, contentColor = Pb.Night),
+                    modifier = Modifier.heightIn(min = 40.dp).testTag("sign_$i")) {
+                    Text(if (o.stay) Tr.t("Stay") else Tr.t("Sign"), fontWeight = FontWeight.Black)
+                }
             }
         }
     }
