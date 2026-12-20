@@ -228,10 +228,10 @@ fun CareerScreen(
                     ClubCrest(engine, r.clubId, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("${r.year} · ${r.clubName}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${r.year} · ${r.clubName}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(Tr.f("{0} in {1}", ordinal(r.leaguePos), rules.leagueNameAtLevel(r.clubId, r.tier)) + " · ${r.role.label}", color = Pb.ChalkDim)
+                        Text(Tr.f("{0} apps  {1} g  {2} a  {3}", r.apps, r.goals, r.assists, "%.2f".format(r.avgRating)), fontFamily = Numbers, color = Pb.Chalk)
                     }
-                    Text(Tr.f("{0} apps  {1} g  {2} a  {3}", r.apps, r.goals, r.assists, "%.2f".format(r.avgRating)), fontFamily = Numbers, color = Pb.Chalk)
                 }
                 r.honours.forEach { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) { online.vibeskill.pitchbound.ui.MiniTrophy("cup"); Spacer(Modifier.width(8.dp)); Text(it, color = Pb.Amber) } }
             }

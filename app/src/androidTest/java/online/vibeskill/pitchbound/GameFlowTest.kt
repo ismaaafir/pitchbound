@@ -37,6 +37,12 @@ class GameFlowTest {
     private fun phase(): Phase? = vm().ui.value.game?.phase
 
     /** Clicks a tagged node, scrolling a lazy list or a scroll column to it first. */
+    /** Store screenshots: a rested, happy player, as after a week off (the header shows fitness and morale). */
+    private fun polish() {
+        rule.runOnUiThread { game().player.fitness = 94; game().player.morale = 90; vm().setDifficulty(game().difficulty) }
+        rule.waitForIdle()
+    }
+
     private fun takeKm(id: String) {
         click("km_$id"); rule.waitForIdle()
         if (phase() == Phase.KEY_MOMENT && exists("km_shoot")) click("km_shoot")
@@ -310,15 +316,18 @@ class GameFlowTest {
         // a national-team match where the player starts (not on the bench)
         advanceUntil { e, s -> s.phase == Phase.PRE_MATCH && e.matchContext(s)?.us?.startsWith("nat") == true &&
             (e.rules.overall(s.player) >= e.comps.strengthOf(s, "nat:" + s.nation) - 2 || s.player.age >= 27) || s.player.age >= 33 }
-        if (phase() == Phase.PRE_MATCH) { click("tab_WEEK"); shot("05-national") }
+        if (phase() == Phase.PRE_MATCH) { polish(); click("tab_WEEK"); shot("05-national") }
 
         // transfer offers at the end of the season
         advanceUntil { _, s -> s.phase == Phase.SEASON_END }
+        polish()
         click("tab_WEEK"); scrollTo("offer_${game().offers.size - 1}"); scrollTo("offer_0"); shot("04-offer")   // from below: the offers start at the top
         click("offer_0"); waitPhase(Phase.TRAINING)
 
         // a few trophies in the cabinet, then the tables
-        advanceUntil { _, s -> (s.trophies.count { it.onShelf } >= 4 && s.trophies.size >= 6 || s.player.age >= 32) && s.phase == Phase.TRAINING && s.week in 5..9 }
+        advanceUntil { e, s -> (s.trophies.count { it.onShelf } >= 4 && s.trophies.size >= 6 || s.player.age >= 32) && s.phase == Phase.TRAINING && s.week in 5..9 &&
+            (e.table(s).indexOfFirst { it.clubId == s.player.clubId } in 0..1 || s.player.age >= 31) }
+        polish()
         click("tab_CAREER"); scrollTo("trophy_list"); scrollTo("trophy_shelves")   // coming back up puts the shelves at the top
         rule.waitForIdle(); shot("06-trophies")
         click("tab_LEAGUE"); shot("09-league")
