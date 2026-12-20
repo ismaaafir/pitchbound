@@ -83,7 +83,10 @@ fun WeekScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks, contentPad
     // The drill is a dialog: kept outside the list so it opens wherever the tapped row was scrolled to.
     // after the goal film the result appears: always from the top (score first)
     if (s.phase == Phase.POST_MATCH) LaunchedEffect(cb.replay == null) { listState.scrollToItem(0) }
-    if (s.phase == Phase.TRAINING) cb.drilling?.let { a -> TimingDrill(a.label) { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) } }
+    if (s.phase == Phase.TRAINING) cb.drilling?.let { a ->
+        val done: (Int) -> Unit = { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) }
+        if (a == Attr.SHOOTING || a == Attr.PASSING) online.vibeskill.pitchbound.ui.ShotDrill(a.label, a == Attr.PASSING, done) else TimingDrill(a.label, done)
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         state = listState,
