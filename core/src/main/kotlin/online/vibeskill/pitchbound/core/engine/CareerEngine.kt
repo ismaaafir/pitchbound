@@ -458,6 +458,7 @@ class CareerEngine(val data: GameData) {
             val drop = r.goalsAgainst - (r.goalsFor - 1).coerceAtLeast(0)
             repeat(drop) { r.ticker.lastOrNull { !it.forUs }?.let { r.ticker.remove(it) }; r.goalsAgainst-- }
         }
+        if (s.totalWeeks == 0 && s.season.number == 1 && r.goals > 0) r.rating = maxOf(r.rating, 7.5)   // a scoring debut is a good day
         // a knockout draw goes to penalties: the player takes one (if on the pitch)
         val shootout = r.moments.firstOrNull { it.minute > 120 }
         if (ctx.knockout && r.goalsFor == r.goalsAgainst && r.played && shootout == null) {

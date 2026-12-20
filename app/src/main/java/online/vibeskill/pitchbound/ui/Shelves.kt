@@ -117,10 +117,13 @@ private fun DrawScope.trophy(kind: String) {
             star.close()
             drawPath(star, Brush.linearGradient(listOf(Color(0xFF9EA7AB), Color.White, Color(0xFF9EA7AB))))
         }
-        "nations" -> { // a globe held up
-            drawLine(GOLD_DARK, Offset(w * 0.5f, h * 0.55f), Offset(w * 0.5f, h * 0.84f), w * 0.1f)
-            drawCircle(Brush.radialGradient(listOf(Color.White, GOLD, GOLD_DARK), Offset(w * 0.42f, h * 0.25f), w * 0.4f), w * 0.3f, Offset(w * 0.5f, h * 0.32f))
-            drawArc(GOLD_DARK, 200f, 140f, false, Offset(w * 0.24f, h * 0.1f), Size(w * 0.52f, h * 0.44f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+        "nations" -> { // the nations trophy: a gold bowl on a twisted stem, a small globe on top
+            val bowl = Path().apply { moveTo(w * 0.2f, h * 0.3f); lineTo(w * 0.8f, h * 0.3f); quadraticTo(w * 0.78f, h * 0.56f, w * 0.5f, h * 0.6f); quadraticTo(w * 0.22f, h * 0.56f, w * 0.2f, h * 0.3f); close() }
+            drawPath(bowl, Brush.linearGradient(listOf(GOLD_DARK, GOLD, Color(0xFFFFF1B8), GOLD)))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFB3E5FC), Color(0xFF1E88E5)), Offset(w * 0.46f, h * 0.14f), w * 0.16f), w * 0.13f, Offset(w * 0.5f, h * 0.17f))
+            drawArc(Color.White.copy(alpha = 0.7f), 200f, 140f, false, Offset(w * 0.38f, h * 0.06f), Size(w * 0.24f, h * 0.2f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.02f))
+            for (k in 0..2) drawLine(GOLD_DARK, Offset(w * (0.44f + k * 0.06f), h * 0.6f), Offset(w * (0.56f - k * 0.06f), h * 0.78f), w * 0.04f)
+            drawRoundRect(GOLD, Offset(w * 0.3f, h * 0.76f), Size(w * 0.4f, h * 0.09f), CornerRadius(3f))
         }
         else -> { // a cup with handles
             val cup = Path().apply { moveTo(w * 0.24f, h * 0.08f); lineTo(w * 0.76f, h * 0.08f); lineTo(w * 0.7f, h * 0.42f); quadraticTo(w * 0.5f, h * 0.62f, w * 0.3f, h * 0.42f); close() }

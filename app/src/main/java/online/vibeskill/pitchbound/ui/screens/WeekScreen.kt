@@ -421,8 +421,8 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
                 append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
                 append(" · ").append(o.role.label).append(" · ").append((if (o.wage == s.player.wage) Tr.f("{0}/wk", "%,d".format(o.wage)) else Tr.f("{0}/wk ({1})", "%,d".format(o.wage), signed(o.wage - s.player.wage))).replace("/", "/\u2060").replace(" (", "\u00A0("))
                 if (!o.stay) append(" · ").append(if (o.years == 1) Tr.t("1 season") else Tr.f("{0} seasons", o.years))
-                if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", o.goalBonus))
-                if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", o.signingBonus))
+                if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", "%,d".format(o.goalBonus)))
+                if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", "%,d".format(o.signingBonus)))
                 if (o.fee > 0) append(" · ").append(Tr.f("fee {0}", online.vibeskill.pitchbound.core.engine.Career.money(o.fee)))
             }
             ChoiceRow(

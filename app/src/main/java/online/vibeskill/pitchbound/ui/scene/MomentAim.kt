@@ -165,7 +165,7 @@ fun MomentAim(
             // what the aim itself adds or costs, so skill is visible
             val delta = ((odds - baseOdds) * 100).roundToInt()
             Text(if (delta == 0) Tr.t("chance") else Tr.f("{0} from your aim", (if (delta > 0) "+" else "−") + kotlin.math.abs(delta) + "%"),
-                color = if (delta > 0) Pb.Win else if (delta < 0) Pb.Loss else Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                color = if (delta > 0) Color(0xFF7CFF9E) else if (delta < 0) Color(0xFFFF8A80) else Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.Black)
         }
         Text(
             when {

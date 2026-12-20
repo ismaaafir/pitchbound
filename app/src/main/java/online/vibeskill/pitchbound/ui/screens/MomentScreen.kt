@@ -74,6 +74,13 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         val seed = key.hashCode().toLong()
         val lean = if (sc.defensive) 0.0 else ShotModel.keeperLean(key)
         var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
+        // the match runs on between moments: a clock that ticks up to this minute, with the goals that fell meanwhile
+        val fromMinute = r.moments.lastOrNull()?.minute ?: 0
+        var clockDone by remember(km.minute) { mutableStateOf(km.minute > 120 || km.minute - fromMinute < 4) }
+        if (!clockDone) {
+            MatchClock(engine, s, r, fromMinute, km.minute) { clockDone = true }
+            return@Box
+        }
         val i = picked
         // while choosing, the view sits a little wider so the player stands above the option cards
         if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.68)
@@ -192,4 +199,22 @@ private fun SmallButton(label: String, tag: String, modifier: Modifier, onClick:
 private fun LinkText(label: String, tag: String, onClick: () -> Unit) {
     Text(label, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1,
         modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp).testTag(tag))
+}
+
+/** Between two moments: the clock runs from the last moment to the next, the score band updates as goals fall. */
+@Composable
+private fun BoxScope.MatchClock(engine: CareerEngine, s: GameState, r: MatchReport, from: Int, to: Int, onDone: () -> Unit) {
+    val m = remember { androidx.compose.animation.core.Animatable(from.toFloat()) }
+    LaunchedEffect(to) { m.animateTo(to.toFloat(), androidx.compose.animation.core.tween(1400 + (to - from) * 12, easing = androidx.compose.animation.core.LinearEasing)); kotlinx.coroutines.delay(250); onDone() }
+    val now = m.value.toInt()
+    MomentStill("one_on_one", "one_on_one", false, sceneColorsFor(engine, s, r.opponentId), (r.opponentId + from).hashCode().toLong(), fullScreen = true, zoom = 0.68)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable { onDone() })
+    TopBand(engine, s, r, now, after = false)
+    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$now'", color = Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 64.sp)
+        val goals = r.ticker.filter { it.minute in (from + 1)..now }
+        for (g in goals) Text(Tr.f("{0}' Goal for {1}", g.minute, if (g.forUs) engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId) else engine.comps.teamName(r.opponentId)),
+            color = if (g.forUs) Pb.Win else Pb.Loss, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(Tr.t("Tap to skip"), color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+    }
 }

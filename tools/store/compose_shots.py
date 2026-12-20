@@ -132,13 +132,18 @@ def best_goal_frame(g, tag):
     """The film frame where the GOAL word is fully up: the most gold lettering in the middle of the screen."""
     import glob
     best, score = None, -1
+    cands = []
     for ms in (1600, 1900, 2200, 2500, 2800, 3100, 3400, 3800, 4100, 4400, 4700):
         path = g(f'{tag}-{ms}.png')
         if not path: continue
         im = Image.open(path).convert('RGB'); w, h = im.size
         band = im.crop((0, int(h * 0.38), w, int(h * 0.62))).resize((w // 8, int(h * 0.24) // 8))
         n = sum(1 for (r, gg, b) in (band.get_flattened_data() if hasattr(band, "get_flattened_data") else band.getdata()) if r > 225 and 180 < gg < 235 and b < 120)
+        cands.append((ms, path, n))
         if n > score: best, score = path, n
+    # the latest frame that still has most of the word: by then the scorer's name is in the ribbon
+    late = [p for (ms, p, n) in cands if n >= score * 0.75]
+    if late: best = late[-1]
     return best if score > 20 else None
 
 

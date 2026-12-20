@@ -761,6 +761,7 @@
  "{0} · {1} · age {2}": "{0} · {1} · {2} anos",
  "{0} · {1} · {2}/wk ({3}) · +{4} to sign": "{0} · {1} · {2}/sem ({3}) · +{4} de luvas",
  "{0}% to {1} · {2} · −{3} fitness": "{0}% no {1} · {2} · −{3} de condição",
+ "{0}' Goal for {1}": "{0}' Gol do {1}",
  "{0}-goal season {1}": "Temporada {1} com {0} gols",
  "{0}/wk": "{0}/sem",
  "{0}/wk ({1})": "{0}/sem ({1})",
