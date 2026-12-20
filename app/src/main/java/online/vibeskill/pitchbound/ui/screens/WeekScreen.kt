@@ -3,6 +3,7 @@ package online.vibeskill.pitchbound.ui.screens
 import online.vibeskill.pitchbound.core.i18n.Tr
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -380,7 +381,10 @@ private fun LazyListScope.event(engine: CareerEngine, s: GameState, cb: WeekCall
     item {
         PbCard(highlight = s.phase == Phase.EVENT) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).background(Pb.Amber), contentAlignment = Alignment.Center) {
+                val face = speakerPortrait(engine.data.events.firstOrNull { it.id == e.eventId }?.speakerKey ?: e.speaker)
+                if (face != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(face), contentDescription = e.speaker,
+                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(50)).border(2.dp, Pb.Amber, RoundedCornerShape(50)))
+                else Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).background(Pb.Amber), contentAlignment = Alignment.Center) {
                     Text(e.speaker.take(1).uppercase(), fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Pb.Night)
                 }
                 Spacer(Modifier.width(12.dp))
@@ -573,5 +577,17 @@ private fun RivalRace(me: String, mine: Int, rival: String, theirs: Int) {
                 Text("$g", Modifier.width(34.dp), textAlign = TextAlign.End, fontFamily = Numbers, fontWeight = FontWeight.Black)
             }
         }
+    }
+}
+
+/** A face for the people who talk to you: coach, agent, captain and rival. Matched on the event's English speaker key. */
+private fun speakerPortrait(speakerKey: String): Int? {
+    val k = speakerKey.lowercase(java.util.Locale.ROOT)
+    return when {
+        "coach" in k || "manager" in k -> online.vibeskill.pitchbound.R.drawable.portrait_coach
+        "agent" in k -> online.vibeskill.pitchbound.R.drawable.portrait_agent
+        "captain" in k -> online.vibeskill.pitchbound.R.drawable.portrait_captain
+        "rival" in k || "defender" in k -> online.vibeskill.pitchbound.R.drawable.portrait_rival
+        else -> null
     }
 }

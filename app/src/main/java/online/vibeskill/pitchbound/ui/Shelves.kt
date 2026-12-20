@@ -46,8 +46,12 @@ fun TrophyShelves(trophies: List<Trophy>) {
             Row(Modifier.fillMaxWidth().height(118.dp)) {
                 for ((t, all) in row) Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     // titles stand tall; individual honours are smaller pieces on the same shelf
-                    if (t.isTitle) Canvas(Modifier.size(64.dp, 76.dp)) { trophy(t.kind) }
-                    else Box(Modifier.size(64.dp, 76.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) { Canvas(Modifier.size(46.dp, 56.dp)) { trophy(t.kind) } }
+                    val art = TROPHY_ART[t.kind]
+                    Box(Modifier.size(64.dp, 76.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                        val sz = if (t.isTitle) Modifier.size(64.dp, 76.dp) else Modifier.size(46.dp, 56.dp)
+                        if (art != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), contentDescription = t.name, modifier = sz)
+                        else Canvas(sz) { trophy(t.kind) }
+                    }
                     Text(t.name, color = Pb.Chalk, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))
                     Text(if (all.size > 1) "×${all.size} · ${all.minOf { it.year }}–${all.maxOf { it.year }}" else "${t.year}", color = Pb.Amber, fontSize = 10.sp, fontWeight = if (all.size > 1) FontWeight.Bold else FontWeight.Normal)
                 }
@@ -59,6 +63,13 @@ fun TrophyShelves(trophies: List<Trophy>) {
         }
     }
 }
+
+/** Illustrated trophies; kinds without one ("star") are drawn. */
+private val TROPHY_ART = mapOf(
+    "league" to online.vibeskill.pitchbound.R.drawable.trophy_league, "cup" to online.vibeskill.pitchbound.R.drawable.trophy_cup,
+    "continental" to online.vibeskill.pitchbound.R.drawable.trophy_continental, "nations" to online.vibeskill.pitchbound.R.drawable.trophy_nations,
+    "boot" to online.vibeskill.pitchbound.R.drawable.trophy_boot, "gala" to online.vibeskill.pitchbound.R.drawable.trophy_gala,
+)
 
 private val GOLD = Color(0xFFF2C230); private val GOLD_DARK = Color(0xFFB8860B); private val SILVER = Color(0xFFCFD8DC)
 

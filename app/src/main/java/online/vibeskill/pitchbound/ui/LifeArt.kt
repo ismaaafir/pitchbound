@@ -48,16 +48,18 @@ fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop:
                         .clickable(enabled = can) { onBuy(l.id) }.padding(10.dp).testTag("life_${l.id}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Canvas(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp))) {
-                        lifeScene(l.id, mine)
-                        // what you own, you stand in front of: the player, in your kit, arms up
-                        if (mine && hero != null) {
-                            val r = online.vibeskill.pitchbound.core.scene.SceneRenderer(HERO_SCENE, hero, online.vibeskill.pitchbound.core.scene.SceneLabels(emptyMap()))
-                            r.drawFigure(online.vibeskill.pitchbound.ui.scene.ComposeCanvas2D(this),
-                                online.vibeskill.pitchbound.core.scene.Actor("hero", online.vibeskill.pitchbound.core.scene.Team.US, online.vibeskill.pitchbound.core.scene.V3(0.0, 0.0),
-                                    online.vibeskill.pitchbound.core.scene.Anim.CELEBRATE, 0.3, hero = true, style = 0),
-                                size.width * 0.16, size.height * 0.98, size.height * 0.4, 1.3)
-                        }
+                    // illustrated items; anything without a picture falls back to the drawn scene
+                    val art = LIFE_ART[l.id]
+                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
+                        if (art != null) androidx.compose.foundation.Image(
+                            androidx.compose.ui.res.painterResource(art), contentDescription = l.name,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                            // what you don't own yet is shown a little muted
+                            colorFilter = if (mine) null else androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0.55f) }),
+                        )
+                        else Canvas(Modifier.fillMaxSize()) { lifeScene(l.id, mine) }
+                        if (mine) Text("✓", color = Pb.Night, fontWeight = FontWeight.Black, fontSize = 14.sp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(50)).background(Pb.Amber).padding(horizontal = 7.dp, vertical = 1.dp))
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(l.name, color = Pb.Chalk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -79,6 +81,12 @@ fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop:
     }
 }
 
+private val LIFE_ART = mapOf(
+    "flat" to online.vibeskill.pitchbound.R.drawable.life_flat, "house" to online.vibeskill.pitchbound.R.drawable.life_house,
+    "villa" to online.vibeskill.pitchbound.R.drawable.life_villa, "hatch" to online.vibeskill.pitchbound.R.drawable.life_hatch,
+    "sports" to online.vibeskill.pitchbound.R.drawable.life_sports, "cafe" to online.vibeskill.pitchbound.R.drawable.life_cafe,
+    "gym" to online.vibeskill.pitchbound.R.drawable.life_gym, "school" to online.vibeskill.pitchbound.R.drawable.life_school,
+)
 private val HERO_SCENE = online.vibeskill.pitchbound.core.scene.MomentScene("one_on_one", "one_on_one", 0, false, false, true, online.vibeskill.pitchbound.core.scene.ShotInput.NONE, 1L)
 private val SKY = Color(0xFF6FB7F2); private val SUN = Color(0xFFFFD54A); private val GRASS = Color(0xFF3FA65A)
 private val INK = Color(0xFF14202A)

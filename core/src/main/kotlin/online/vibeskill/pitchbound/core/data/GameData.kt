@@ -38,6 +38,8 @@ class EventChoiceDef(val id: String, val label: String, val effects: EventEffect
 class EventDef(
     val id: String, val weight: Double, val cooldown: Int, val maxPerCareer: Int,
     val whenCond: EventWhen, val speaker: String, val text: String, val choices: List<EventChoiceDef>,
+    /** The speaker in English, for picking a portrait whatever the language. */
+    val speakerKey: String = "",
 )
 
 /** [assist]: the player passes and a teammate shoots; success counts as an assist, not a goal. */
@@ -234,6 +236,7 @@ class GameData(
                         Tr.t(c.str("result")),
                     )
                 },
+                speakerKey = e.str("speaker"),
             )
         }
 
