@@ -87,13 +87,14 @@ def main():
         g = lambda pat: (sorted(glob.glob(os.path.join(src, pat))) or [None])[0]
         moments = sorted(glob.glob(os.path.join(src, 'm[0-9]-*.png')))
         goal = g(f'goal-{goal_ms}.png')
-        order = [goal or (moments[2] if len(moments) > 2 else None)] + moments[:2]
+        goalb = g(f'goalb-{goal_ms}.png')
+        order = [goal or (moments[2] if len(moments) > 2 else None), moments[0] if moments else None, goalb or (moments[1] if len(moments) > 1 else None)]
         order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), g('07-league.png'), g('08-week.png')]
         os.makedirs(os.path.join(out_root, loc), exist_ok=True)
         missing = []
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
-            slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if i == 0 else (0.185, 0.315)) if i < 3 else None).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
+            slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if (i == 0 or (i == 2 and goalb)) else (0.185, 0.315)) if i < 3 else None).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')
 
 if __name__ == '__main__':

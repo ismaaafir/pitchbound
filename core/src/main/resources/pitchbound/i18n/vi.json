@@ -492,6 +492,7 @@
  "Stay on your feet": "Đứng vững trên chân",
  "Step-over and go": "Đảo chân rồi tăng tốc",
  "Streak: {0} days": "Chuỗi: {0} ngày",
+ "Strength: {0} {1} · {2} {3} · you {4}": "Sức mạnh: {0} {1} · {2} {3} · bạn {4}",
  "Striker": "Tiền đạo",
  "Striker Pro": "Striker Pro",
  "Supporters' club": "Hội cổ động viên",
@@ -710,6 +711,7 @@
  "{0}/wk ({1})": "{0}/tuần ({1})",
  "{0}/wk after talks": "{0}/tuần sau đàm phán",
  "{0}: on your feet": "{0}: đã mang",
+ "{0}: {1} in the table": "{0}: hạng {1} trên BXH",
  "{0}: {1} in the table · strength {2} vs your {3}": "{0}: hạng {1} · sức mạnh {2} so với {3} của bạn",
  "{opponent} defender": "Hậu vệ {opponent}"
 }

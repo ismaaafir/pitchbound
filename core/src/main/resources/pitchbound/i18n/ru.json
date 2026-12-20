@@ -492,6 +492,7 @@
  "Stay on your feet": "Остаться на ногах",
  "Step-over and go": "Ложный замах и вперёд",
  "Streak: {0} days": "Серия: {0} дн.",
+ "Strength: {0} {1} · {2} {3} · you {4}": "Сила: {0} {1} · {2} {3} · ты {4}",
  "Striker": "Нападающий",
  "Striker Pro": "Striker Pro",
  "Supporters' club": "Фан-клуб",
@@ -710,6 +711,7 @@
  "{0}/wk ({1})": "{0}/нед. ({1})",
  "{0}/wk after talks": "{0}/нед. после переговоров",
  "{0}: on your feet": "{0}: на ногах",
+ "{0}: {1} in the table": "{0}: {1}-е место в таблице",
  "{0}: {1} in the table · strength {2} vs your {3}": "{0}: {1}-е место в таблице · сила {2} против твоей {3}",
  "{opponent} defender": "Защитник {opponent}"
 }

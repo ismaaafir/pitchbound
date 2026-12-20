@@ -219,7 +219,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 val bh = size * 1.45; val sl = bh * 0.35
                 val x1 = -w * 0.1 + (w * 1.2) * sweep
                 c.fillPoly(doubleArrayOf(-w * 0.1, x1 + sl, x1 - sl, -w * 0.1), doubleArrayOf(cy - bh / 2 - sl * 0.3, cy - bh / 2 - sl * 0.3, cy + bh / 2 + sl * 0.3, cy + bh / 2 + sl * 0.3), 4, 0x66000000)
-                c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 2, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy + bh / 2, cy + bh / 2), 4, (colors.ours and 0x00FFFFFF) or 0xEE000000.toInt())
+                val ribbon = if (SceneColors.luma(colors.ours) > 150) (if (SceneColors.luma(colors.oursTrim) < 120) colors.oursTrim else 0xFF12210F.toInt()) else colors.ours
+                c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 2, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy + bh / 2, cy + bh / 2), 4, (ribbon and 0x00FFFFFF) or 0xEE000000.toInt())
                 c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 0.15, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy - bh / 2 + bh * 0.07, cy - bh / 2 + bh * 0.07), 4, 0x55FFFFFF)
             }
             val fill = if (good) 0xFFFFD54A.toInt() else 0xFFFFFFFF.toInt()
@@ -232,22 +233,23 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             if (big && labels.scorer.isNotEmpty()) {
                 val ck = seg(k, 0.5, 1.0)
                 if (ck > 0) {
-                    val cw = min(w * 0.8, labels.scorer.length * h * 0.017 + w * 0.12); val ch = h * 0.045
+                    val ch = h * 0.04; val cw = min(w * 0.86, labels.scorer.length * ch * 0.5 + ch * 1.4)
                     val cx = w / 2; val ccy = cy + size * 0.95 + ch * 0.6
                     c.fillRect(cx - cw / 2, ccy - ch / 2, cw * easeOut(ck), ch, 0xE60B140F.toInt())
                     c.fillRect(cx - cw / 2, ccy - ch / 2, ch * 0.18, ch, colors.ours)
-                    if (ck > 0.6) c.text(labels.scorer, cx + ch * 0.1, ccy, ch * 0.5, 0xFFFFFFFF.toInt())
+                    if (ck > 0.15) c.text(labels.scorer, cx + ch * 0.1, ccy, ch * 0.46, (((ck * 255).toInt().coerceAtMost(255)) shl 24) or 0xFFFFFF)
                 }
             }
         }
         // soft vignette towards the edges of the screen
-        for (k in 1..5) {
-            val a = (k * 8) shl 24
-            c.fillRect(0.0, 0.0, w * 0.022 * k, h, a); c.fillRect(w - w * 0.022 * k, 0.0, w * 0.022 * k, h, a)
+        for (k in 0 until 24) {                                   // many faint steps: a smooth falloff, no visible bands
+            val a = 3 shl 24; val x = w * 0.006 * k
+            c.fillRect(0.0, 0.0, w * 0.15 - x, h, a); c.fillRect(w - (w * 0.15 - x), 0.0, w * 0.15 - x, h, a)
         }
         if (replay) {
-            c.fillRect(w * 0.04, h * 0.04, w * 0.27, h * 0.06, 0xCCB3261E.toInt())
-            c.text("● " + labels.replay, w * 0.175, h * 0.07, h * 0.035, 0xFFFFFFFF.toInt())
+            val ry = if (h / w > 1.6) h * 0.135 else h * 0.04          // full screen: below the score band
+            c.fillRect(w * 0.04, ry, w * 0.27, h * 0.045, 0xCCB3261E.toInt())
+            c.text("● " + labels.replay, w * 0.175, ry + h * 0.0225, h * 0.028, 0xFFFFFFFF.toInt())
         }
     }
 
@@ -389,7 +391,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             doubleArrayOf(hp.second - s * 0.02, hp.second - s * 0.02, hp.second + s * 0.12, hp.second + s * 0.12), 4, shorts)
         if (a.hero && !facing) { // number on the back
             val nx = (n.first + hp.first) / 2; val ny = (n.second + hp.second) / 2 + s * 0.02
-            if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0)) c.text("10", nx + dx * ol, ny + dy * ol, 0.24 * s, ink)
+            if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0, -0.7 to -0.7, 0.7 to 0.7, -0.7 to 0.7, 0.7 to -0.7)) c.text("10", nx + dx * ol * 1.8, ny + dy * ol * 1.8, 0.24 * s, if (SceneColors.luma(trim) > 140) ink else 0xFFFFFFFF.toInt())
             c.text("10", nx, ny, 0.24 * s, trim)
         }
         leg(pose.kneeR, pose.footR, true, 1.0)

@@ -45,7 +45,7 @@ fun main(args: Array<String>) {
         lines.forEachIndexed { k, l -> text(l, W / 2.0, 150.0 + k * 96, 88f, Color.WHITE, alpha = a, center = true) }
         text(small, W / 2.0, 150.0 + lines.size * 96 - 20, 40f, AMBER, body, a, center = true)
     }
-    val colors = SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77)
+    val colors = SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77, heroSkin = 3, heroHair = 0)
     val sceneH = H; val sceneW = W; val sx = 0; val sy = 0
     fun sceneFrame(r: SceneRenderer, t: Double, zoom: Double, replay: Boolean) {
         r.draw(J2D(g, sceneW.toDouble(), sceneH.toDouble()), t, zoom, 0.0, replay)
@@ -54,7 +54,7 @@ fun main(args: Array<String>) {
         val kind = MomentScene.kindOf(id)
         val assist = id == "two_v_one" && opt == 1 || id == "through_ball"
         val scene = MomentScene(id, kind, opt, assist, id == "last_ditch", ok, input, seed)
-        val r = SceneRenderer(scene, colors, labels)
+        val r = SceneRenderer(scene, colors, labels.withScorer("Sam Okafor · 89'"))
         val n = (seconds * FPS).toInt()
         val from = (scene.tStrike - startBefore).coerceAtLeast(0.0)
         val to = if (slow) minOf(1.0, scene.tArrive + 0.14) else 1.0
@@ -84,7 +84,7 @@ fun main(args: Array<String>) {
         }
     }
     // 0–3 s: the goal first
-    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 3.0, 0.2, "Curl it in", "Free kick", score = "89' · Kingsport 0–0 Valemont")
+    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 3.0, 0.2, "Curl it in", "Free kick")
     // 3–6 s: the control
     moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.7, 0.3, "Drag to aim.\nHold for power.", "You take every shot")
     // 6–13 s: more moment types

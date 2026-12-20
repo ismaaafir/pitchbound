@@ -44,6 +44,8 @@ data class Shot(
     val input: ShotInput,
     /** Text for the clip's caption, e.g. "73' · Kingsport 2–1 Valemont". */
     val caption: String = "",
+    /** The scorer's card under GOAL, e.g. "Sam Okafor · 73'". */
+    val scorer: String = "",
 ) {
     val seed: Long get() = key.hashCode().toLong() * 31 + scenarioId.hashCode()
     fun scene() = MomentScene(scenarioId, kind, optionIndex, assist, defensive, scored, input, seed, ShotModel.keeperLean(key))
@@ -60,7 +62,7 @@ private const val SLOW = 0.33
 @Composable
 fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Modifier = Modifier, showSkipHint: Boolean = true, shareable: Boolean = true, fullScreen: Boolean = false) {
     val scene = remember(shot) { shot.scene() }
-    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels().withScorer(shot.caption)) }
+    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels().withScorer(shot.scorer)) }
     val t = remember(shot) { Animatable(0f) }
     var replay by remember(shot) { mutableStateOf(false) }
     var finished by remember(shot) { mutableStateOf(false) }

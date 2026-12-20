@@ -121,7 +121,7 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
     val us = engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId); val them = engine.comps.teamName(r.opponentId)
     Column(
         Modifier.align(Alignment.TopCenter).fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.9f), Color.Black.copy(alpha = 0.7f), Color.Transparent)))
             .statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

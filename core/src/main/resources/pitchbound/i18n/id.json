@@ -492,6 +492,7 @@
  "Stay on your feet": "Tetap berdiri",
  "Step-over and go": "Step-over lalu lari",
  "Streak: {0} days": "Beruntun: {0} hari",
+ "Strength: {0} {1} · {2} {3} · you {4}": "Kekuatan: {0} {1} · {2} {3} · kamu {4}",
  "Striker": "Penyerang",
  "Striker Pro": "Striker Pro",
  "Supporters' club": "Klub suporter",
@@ -710,6 +711,7 @@
  "{0}/wk ({1})": "{0}/pekan ({1})",
  "{0}/wk after talks": "{0}/pekan setelah negosiasi",
  "{0}: on your feet": "{0}: sudah dipakai",
+ "{0}: {1} in the table": "{0}: posisi {1} di klasemen",
  "{0}: {1} in the table · strength {2} vs your {3}": "{0}: posisi {1} di klasemen · kekuatan {2} vs {3}-mu",
  "{opponent} defender": "Bek {opponent}"
 }

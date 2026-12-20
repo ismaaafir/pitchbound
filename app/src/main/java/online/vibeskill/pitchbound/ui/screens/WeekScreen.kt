@@ -67,6 +67,7 @@ private fun Glyph(text: String, highlight: Boolean = false) {
 /** Opt-in rewarded button: states the action and the exact reward; disabled (never blocking) when no ad is ready. */
 @Composable
 internal fun RewardButton(label: String, ready: Boolean, tag: String, onClick: () -> Unit) {
+    if (online.vibeskill.pitchbound.ui.Marketing.captures) return
     // Offline or no fill: the offer is simply not shown (0.2.0), so offline play never shows a dead button.
     if (!ready) return
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag(tag),
@@ -114,8 +115,9 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
             Spacer(Modifier.height(14.dp))
             Scoreboard(engine, ctx.home, ctx.away, null, null)
             Spacer(Modifier.height(10.dp))
-            Text(if (tablePos > 0) Tr.f("{0}: {1} in the table · strength {2} vs your {3}", engine.comps.teamName(opp), ordinal(tablePos), oppStr, own)
-                else Tr.f("{0} · team strength {1} vs {2}", engine.comps.teamName(opp), oppStr, own),
+            val usName = engine.comps.teamName(ctx.us)
+            Text((if (tablePos > 0) Tr.f("{0}: {1} in the table", engine.comps.teamName(opp), ordinal(tablePos)) + "\n" else "") +
+                Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player)),
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (ctx.knockout) Text(Tr.t("Knockout: a draw goes to penalties."), style = MaterialTheme.typography.bodyMedium, color = Pb.Amber, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
@@ -138,10 +140,10 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
     val w = engine.data.tuning.overallWeights.getValue(p.position)
     if (s.tutorialStep == 0) item { Tip(Tr.f("First, choose how to spend the week. Training raises the skill you pick; the gold ones matter most for a {0}.", p.position.label.lowercase())) }
     fixtureCard(engine, s)
+    if (s.tutorialStep >= 3) item { DailyCard(engine, s, cb.openDaily) }
     if (s.tutorialStep >= 3) online.vibeskill.pitchbound.core.engine.Career.rival(engine, s)?.let { (name, _, goals) ->
         item { RivalRace(s.player.name, s.season.stats.leagueGoals, name, goals) }
     }
-    if (s.tutorialStep >= 3) item { DailyCard(engine, s, cb.openDaily) }
     item { SectionLabel(Tr.t("Choose this week's training"), Modifier.padding(top = 6.dp)) }
     val gain = rules.trainingGain(p)
     items(Attr.entries.sortedByDescending { w[it] ?: 0.0 }) { a ->
@@ -337,13 +339,13 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
             }
         }
     }
-    retakeButton(engine, s, cb)
+    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Shop. Continue to see who wants a word.")) }
+    // the way on comes first; the optional videos sit quietly below it
+    item { PrimaryButton(Tr.t("Continue"), tag = "continue") { cb.act(Action.ContinueAfterMatch) } }
     engine.rewardAvailable(s)?.let { tok ->
         item { RewardButton(Tr.f("WATCH A VIDEO: DOUBLE YOUR BONUS (+{0})", r.bonus), cb.rewardedReady, "rw_bonus") { cb.watchRewarded(tok) } }
     }
     if (r.rewardClaimed) item { Text(Tr.t("Bonus doubled ✓"), color = Pb.Win, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
-    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Shop. Continue to see who wants a word.")) }
-    item { PrimaryButton(Tr.t("Continue"), tag = "continue") { cb.act(Action.ContinueAfterMatch) } }
 }
 
 private fun LazyListScope.event(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {

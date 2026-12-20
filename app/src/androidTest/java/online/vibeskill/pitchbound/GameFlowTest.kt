@@ -248,6 +248,7 @@ class GameFlowTest {
     @Test
     fun storeScreenshotsMidCareer() {
         if (shotSet == null) return
+        online.vibeskill.pitchbound.ui.Marketing.captures = true
         rule.waitUntil(15_000) { !vm().ui.value.loading }
         passAgeGate()
         if (vm().ui.value.game == null || vm().ui.value.creating) {
@@ -258,7 +259,8 @@ class GameFlowTest {
 
         // key moments through the UI: aim screens of three kinds, and one goal film frame by frame
         val kinds = mutableSetOf<String>(); var goalFilm = false; var weeks = 0
-        while ((kinds.size < 3 || !goalFilm) && weeks++ < 16) {
+        val filmKinds = mutableListOf<String>()
+        while ((kinds.size < 3 || filmKinds.size < 2) && weeks++ < 24) {
             if (phase() == Phase.TRAINING) { click(if (game().player.fitness < 50) "rest" else "train_SHOOTING"); waitPhase(Phase.PRE_MATCH) }
             if (phase() != Phase.PRE_MATCH) { advanceUntil { _, s -> s.phase == Phase.PRE_MATCH }; continue }
             click("kickoff")
@@ -273,16 +275,18 @@ class GameFlowTest {
                 click("km_${best.id}")
                 if (exists("km_shoot") && sc.kind !in kinds && kinds.size < 3) { kinds += sc.kind; shot("m${kinds.size}-${sc.id}") }
                 val before = game().lastReport!!.moments.size
-                if (!goalFilm && exists("km_shoot")) {
+                if (filmKinds.size < 2 && sc.kind !in filmKinds && exists("km_shoot")) {
                     rule.mainClock.autoAdvance = false
                     rule.onNodeWithTag("km_shoot").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                     val scored = game().lastReport!!.moments.size > before && game().lastReport!!.moments.last().scored
                     if (scored) {
+                        val tagFilm = if (filmKinds.isEmpty()) "goal" else "goalb"
+                        filmKinds += sc.kind
                         var t = 0L
                         for (ms in listOf(1600L, 1900L, 2200L, 2500L, 2800L, 3100L, 3400L, 3800L)) {
                             rule.mainClock.advanceTimeBy(ms - t); t = ms
                             Thread.sleep(400)
-                            raw("goal-$ms")
+                            raw("$tagFilm-$ms")
                         }
                         goalFilm = true
                     }
@@ -305,7 +309,7 @@ class GameFlowTest {
 
         // transfer offers at the end of the season
         advanceUntil { _, s -> s.phase == Phase.SEASON_END }
-        click("tab_WEEK"); scrollTo("offer_0"); shot("04-offer")
+        click("tab_WEEK"); scrollTo(if (game().offers.size > 2) "offer_2" else "offer_0"); shot("04-offer")
         click("offer_0"); waitPhase(Phase.TRAINING)
 
         // a few trophies in the cabinet, then the tables

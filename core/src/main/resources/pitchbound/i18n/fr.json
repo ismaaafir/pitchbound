@@ -492,6 +492,7 @@
  "Stay on your feet": "Rester sur tes appuis",
  "Step-over and go": "Passement de jambes et accélération",
  "Streak: {0} days": "Série : {0} jours",
+ "Strength: {0} {1} · {2} {3} · you {4}": "Force : {0} {1} · {2} {3} · toi {4}",
  "Striker": "Attaquant",
  "Striker Pro": "Striker Pro",
  "Supporters' club": "Club des supporters",
@@ -710,6 +711,7 @@
  "{0}/wk ({1})": "{0}/sem. ({1})",
  "{0}/wk after talks": "{0}/sem. après discussion",
  "{0}: on your feet": "{0} : aux pieds",
+ "{0}: {1} in the table": "{0} : {1}e au classement",
  "{0}: {1} in the table · strength {2} vs your {3}": "{0} : {1}e au classement · force {2} contre ta {3}",
  "{opponent} defender": "Défenseur de {opponent}"
 }

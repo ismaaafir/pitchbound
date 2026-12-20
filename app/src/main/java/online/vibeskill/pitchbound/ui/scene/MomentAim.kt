@@ -156,7 +156,8 @@ fun MomentAim(
             drawRoundRect(if (input.power in band) Pb.Amber else Pb.Loss, Offset(bxp, byp + bh * (1 - pv)), Size(bw, bh * pv), androidx.compose.ui.geometry.CornerRadius(bw / 2))
         }
         // live odds
-        Column(Modifier.align(Alignment.TopCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 104.dp) else Modifier.padding(top = 10.dp)),
+        Column(Modifier.align(Alignment.TopCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 96.dp) else Modifier.padding(top = 10.dp))
+            .clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.62f)).padding(horizontal = 14.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${(odds * 100).toInt()}%", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
                 color = if (odds >= baseOdds) Pb.Win else Pb.Loss, modifier = Modifier.testTag("live_odds"))
@@ -174,7 +175,7 @@ fun MomentAim(
             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             // full screen: the hint sits under the odds, never over the player
             modifier = Modifier.align(if (fullScreen) Alignment.TopCenter else Alignment.BottomCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 172.dp) else Modifier.padding(12.dp)).clip(RoundedCornerShape(12.dp))
-                .background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 6.dp),
+                .background(Color.Black.copy(alpha = 0.66f)).padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
 }

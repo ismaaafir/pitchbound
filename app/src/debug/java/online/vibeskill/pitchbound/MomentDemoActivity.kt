@@ -53,7 +53,7 @@ class MomentDemoActivity : ComponentActivity() {
             Triple("edge_of_box", 0, false) to ShotInput(0.9, 0.9, 0.95, 0.0),
         )
         val list = when (only) { "goal" -> reel.take(1); "penalty" -> reel.drop(4).take(1); "two" -> reel.take(2); "reel" -> reel.take(6); else -> reel }
-        val colors = matchColors("#1565C0", "#C62828")
+        val colors = matchColors("#1565C0", "#C62828", 77, heroSkin = 3, heroHair = 0)
         setContent {
             PitchboundTheme {
                 var i by remember { mutableIntStateOf(0) }
@@ -64,7 +64,7 @@ class MomentDemoActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize()) {
                     key(i) {
                         MomentFilm(
-                            Shot("demo:$i", sc.id, sc.kind, spec.second, o.assist, sc.defensive, spec.third, input, "${12 + (i * 17) % 78}' · Kingsport 1–0 Valemont"),
+                            Shot("demo:$i", sc.id, sc.kind, spec.second, o.assist, sc.defensive, spec.third, input, "${12 + (i * 17) % 78}' · Kingsport 1–0 Valemont", "Sam Okafor · ${12 + (i * 17) % 78}'"),
                             colors, onDone = { i++ }, showSkipHint = false, shareable = false, fullScreen = true,
                         )
                     }

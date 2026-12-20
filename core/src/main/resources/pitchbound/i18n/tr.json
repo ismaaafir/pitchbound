@@ -492,6 +492,7 @@
  "Stay on your feet": "Ayakta kal",
  "Step-over and go": "Makas yap ve git",
  "Streak: {0} days": "Seri: {0} gün",
+ "Strength: {0} {1} · {2} {3} · you {4}": "Güç: {0} {1} · {2} {3} · sen {4}",
  "Striker": "Forvet",
  "Striker Pro": "Striker Pro",
  "Supporters' club": "Taraftar derneği",
@@ -710,6 +711,7 @@
  "{0}/wk ({1})": "{0}/hafta ({1})",
  "{0}/wk after talks": "görüşmeden sonra {0}/hafta",
  "{0}: on your feet": "{0}: ayağında",
+ "{0}: {1} in the table": "{0}: tabloda {1}.",
  "{0}: {1} in the table · strength {2} vs your {3}": "{0}: ligde {1}. sırada · güç {2}, seninki {3}",
  "{opponent} defender": "{opponent} savunmacısı"
 }

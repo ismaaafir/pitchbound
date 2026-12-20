@@ -86,7 +86,7 @@ class Camera(val camY: Double, val camH: Double, private val f: Double, private 
         fun forBallDistance(ballY: Double, aspect: Double, barAt0: Double = 0.2, ballAt0: Double = 0.86, ballX: Double = 0.0): Camera {
             // taller than the card shape (a full phone screen): keep the same horizontal framing and centre the
             // bar-to-ball band, so the extra height shows more crowd above and more grass below
-            val k = (aspect / 0.78).coerceAtMost(1.0)
+            val k = kotlin.math.sqrt((aspect / 0.78).coerceAtMost(1.0))   // tall screens: closer, fills the lower grass
             val mid = (barAt0 + ballAt0) / 2 + (1 - k) * 0.04
             val barAt = mid - (mid - barAt0) * k
             val ballAt = mid + (ballAt0 - mid) * k
