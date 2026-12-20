@@ -228,11 +228,17 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             }
             val pop = if (k < 0.7) easeOut(k / 0.7) * 1.18 else 1.18 - 0.18 * seg(k, 0.7, 1.0)
             val size = min(h * 0.095, w * 0.86 / (text.length * 0.62)) * pop
-            val cy = if (h / w > 1.6) h * 0.5 else h * 0.30   // full screen: under the goal, so the ball in the net stays in view
+            // full screen: between the goal line and the players' heads, so neither the ball in the net nor a face is covered
+            val cy = if (h / w > 1.6) {
+                val goalY = P(V3(0.0, 0.0, 0.0)).second
+                val heroHead = f.actors.firstOrNull { it.hero }?.let { P(it.pos.copy(z = 2.1)).second } ?: (h * 0.6)
+                maxOf(goalY + h * 0.085, minOf((goalY + heroHead) / 2, heroHead - h * 0.085)).coerceIn(h * 0.3, h * 0.6)
+            } else h * 0.30
             if (big || f.verdict == Verdict.TACKLE_WON) {
                 // a ribbon in the club colour sweeps across, slanted, with a light edge
                 val sweep = easeOut(seg(k, 0.0, 0.6))
-                val bh = size * 1.45; val sl = bh * 0.35
+                val bh = size * (if (big && labels.scorer.isNotEmpty()) 1.95 else 1.45); val sl = size * 1.45 * 0.35
+                val cy = cy + (if (big && labels.scorer.isNotEmpty()) size * 0.22 else 0.0)
                 val x1 = -w * 0.1 + (w * 1.2) * sweep
                 c.fillPoly(doubleArrayOf(-w * 0.1, x1 + sl, x1 - sl, -w * 0.1), doubleArrayOf(cy - bh / 2 - sl * 0.3, cy - bh / 2 - sl * 0.3, cy + bh / 2 + sl * 0.3, cy + bh / 2 + sl * 0.3), 4, 0x66000000)
                 val ribbon = if (SceneColors.luma(colors.ours) > 150) (if (SceneColors.luma(colors.oursTrim) < 120 && SceneColors.luma(colors.oursTrim) > 30) colors.oursTrim else 0xFF1E4FD8.toInt()) else colors.ours  // light kits: a strong blue, never a grey slab
@@ -245,16 +251,10 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             for ((dx, dy) in listOf(-o to 0.0, o to 0.0, 0.0 to -o, 0.0 to o, -o to -o, o to o, -o to o, o to -o)) c.text(text, w / 2 + dx, cy + dy, size, edge)
             c.text(text, w / 2, cy + o * 0.9, size, 0x66000000)
             c.text(text, w / 2, cy, size, fill)
-            // the scorer's card under the word
+            // the scorer's line inside the ribbon, under the word (nothing hangs over the players)
             if (big && labels.scorer.isNotEmpty()) {
                 val ck = seg(k, 0.5, 1.0)
-                if (ck > 0) {
-                    val ch = h * 0.04; val cw = min(w * 0.86, labels.scorer.length * ch * 0.5 + ch * 1.4)
-                    val cx = w / 2; val ccy = cy + size * 0.95 + ch * 0.6
-                    c.fillRect(cx - cw / 2, ccy - ch / 2, cw * easeOut(ck), ch, 0xE60B140F.toInt())
-                    c.fillRect(cx - cw / 2, ccy - ch / 2, ch * 0.18, ch, colors.ours)
-                    if (ck > 0.15) c.text(labels.scorer, cx + ch * 0.1, ccy, ch * 0.46, (((ck * 255).toInt().coerceAtMost(255)) shl 24) or 0xFFFFFF)
-                }
+                if (ck > 0.1) c.text(labels.scorer, w / 2, cy + size * 0.78, size * 0.3, (((ck * 255).toInt().coerceAtMost(255)) shl 24) or 0xFFFFFF)
             }
         }
         // soft vignette towards the edges of the screen

@@ -442,7 +442,21 @@ class MomentScene(
                 heroLean = if (heroAnim == Anim.STRIKE) -0.15 else 0.0
             }
         }
-        actors += Actor("hero", Team.US, heroPos, heroAnim, heroPhase, dir = heroDir, lean = if (heroAnim == Anim.CELEBRATE && celebStyle == 2) -0.25 else heroLean, hero = true, style = celebStyle)
+        // celebrations move: the aeroplane banks from side to side and runs off towards the flag, the knee slide slides
+        val cu = if (heroAnim == Anim.CELEBRATE) easeOut(seg(t, tArrive, 1.0)) else 0.0
+        val celebPos = when {
+            heroAnim != Anim.CELEBRATE -> heroPos
+            celebStyle == 1 || celebStyle == 0 -> heroPos + V3((if (heroPos.x >= 0) 1.0 else -1.0) * 0.8 * cu, -0.3 * cu)
+            celebStyle == 2 -> heroPos + V3((if (heroPos.x >= 0) 1.0 else -1.0) * 0.3 * cu, -1.0 * cu)
+            else -> heroPos
+        }
+        val celebLean = when {
+            heroAnim != Anim.CELEBRATE -> heroLean
+            celebStyle == 1 -> sin(t * 38) * 0.22
+            celebStyle == 2 -> -0.25
+            else -> heroLean
+        }
+        actors += Actor("hero", Team.US, celebPos, heroAnim, heroPhase, dir = heroDir, lean = celebLean, hero = true, style = celebStyle)
         for ((_, f) in extras) actors += f(t)
 
         // the keeper
