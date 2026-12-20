@@ -341,8 +341,20 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         for ((i, p) in f.trail.withIndex()) { val q = P(p); c.fillEllipse(q.first, q.second, 0.1 * q.third, 0.1 * q.third, (((i + 1) * 25) shl 24) or 0xFFFFFF) }
         val p = P(f.ball)
         val r = max(3.0, 0.13 * p.third)
+        val ink = 0xFF0B1A12.toInt()
+        if (r > 5) c.fillEllipse(p.first, p.second, r + max(1.0, r * 0.12), r + max(1.0, r * 0.12), ink)
         c.fillEllipse(p.first, p.second, r, r, 0xFFFFFFFF.toInt())
-        for (k in 0 until 3) { val a = f.ballSpin + k * 2.1; c.fillEllipse(p.first + cos(a) * r * 0.5, p.second + sin(a) * r * 0.5, r * 0.28, r * 0.28, 0xFF2B2B2B.toInt()) }
+        c.fillEllipse(p.first + r * 0.18, p.second + r * 0.22, r * 0.78, r * 0.74, 0xFFDCE3E0.toInt())   // shadow side
+        c.fillEllipse(p.first - r * 0.08, p.second - r * 0.1, r * 0.8, r * 0.78, 0xFFFFFFFF.toInt())
+        // a pentagon in the middle and patches round it, turning with the spin
+        fun pent(cx: Double, cy: Double, pr: Double, rot: Double) {
+            val xs = DoubleArray(5) { cx + cos(rot + it * 2 * PI / 5) * pr }; val ys = DoubleArray(5) { cy + sin(rot + it * 2 * PI / 5) * pr }
+            c.fillPoly(xs, ys, 5, 0xFF1B2420.toInt())
+        }
+        val sp = f.ballSpin
+        pent(p.first + cos(sp) * r * 0.12, p.second + sin(sp) * r * 0.12, r * 0.3, sp)
+        if (r > 4) for (k in 0 until 5) { val a = sp + k * 2 * PI / 5 + 0.3; pent(p.first + cos(a) * r * 0.78, p.second + sin(a) * r * 0.78, r * 0.2, sp + k) }
+        if (r > 5) c.fillEllipse(p.first - r * 0.35, p.second - r * 0.4, r * 0.18, r * 0.12, 0xCCFFFFFF.toInt())   // highlight
     }
 
     /** One figure at a screen spot, [px] pixels per metre (icon, store art); [head] enlarges the head for art. */
@@ -386,7 +398,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             val h0 = pt(pose.hip); val h = (h0.first + side * bw * 0.5) to h0.second
             val k = pt(knee); val ft = pt(foot)
             val sk = if (near) skin else shade(skin, 0.88)
-            seg2(h.first, h.second, k.first, k.second, limb * 1.1, sk)
+            seg2(h.first, h.second, k.first, k.second, limb * 1.0, sk)
+            seg2(h.first, h.second, (h.first + k.first) / 2, (h.second + k.second) / 2, limb * 1.25, sk)          // thigh wider than the knee
             val sx = k.first + (ft.first - k.first) * 0.12; val sy = k.second + (ft.second - k.second) * 0.12
             seg2(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
             if (detail) { // a trim band at the top of the sock
@@ -396,7 +409,10 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             }
             if (ol > 0) c.fillEllipse(ft.first, ft.second, limb * 0.78 + ol, limb * 0.5 + ol, ink)
             c.fillEllipse(ft.first, ft.second, limb * 0.78, limb * 0.5, boots)
-            if (detail) c.fillEllipse(ft.first + limb * 0.18, ft.second - limb * 0.12, limb * 0.32, limb * 0.14, 0x40FFFFFF) // shine
+            if (detail) {
+                c.line(ft.first - limb * 0.62, ft.second + limb * 0.36, ft.first + limb * 0.66, ft.second + limb * 0.36, limb * 0.16, 0xFFEDEDED.toInt())   // sole
+                c.fillEllipse(ft.first + limb * 0.18, ft.second - limb * 0.12, limb * 0.32, limb * 0.14, 0x40FFFFFF)                                      // shine
+            }
             // shorts leg over the top of the thigh: a flat-ended block, not a rounded pill
             val mx = h.first + (k.first - h.first) * 0.45; val my = h.second + (k.second - h.second) * 0.45
             val dx = mx - h.first; val dy = my - h.second; val dl = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001)
@@ -472,7 +488,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         }
         if (a.hero && !facing) { // number on the back
             val nx = (n.first + hp.first) / 2; val ny = (n.second + hp.second) / 2 + s * 0.02
-            if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0, -0.7 to -0.7, 0.7 to 0.7, -0.7 to 0.7, 0.7 to -0.7)) c.text("10", nx + dx * ol * 1.8, ny + dy * ol * 1.8, 0.24 * s, if (SceneColors.luma(trim) > 140) ink else 0xFFFFFFFF.toInt())
+            if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0)) c.text("10", nx + dx * ol * 0.9, ny + dy * ol * 0.9, 0.24 * s, if (SceneColors.luma(trim) > 140) shade(kit, 0.55) else 0xFFFFFFFF.toInt())
             c.text("10", nx, ny, 0.24 * s, trim)
             if (detail && colors.heroName.isNotEmpty()) c.text(colors.heroName.take(9), nx, ny - 0.165 * s, (0.075 * s * (6.0 / colors.heroName.take(9).length.coerceAtLeast(6))), trim)
         }
@@ -480,7 +496,11 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         arm(pose.elbowR, pose.handR, true, 1.0)
 
         // head: outline, ears, face (when facing us) and hair
-        val hd0 = pt(pose.head); val hr = 0.125 * s * headScale
+        val hd0 = pt(pose.head); val hr = 0.112 * s * headScale
+        run { // neck
+            val nk = pt(pose.neck)
+            seg2(nk.first, nk.second, hd0.first, hd0.second + 0.08 * s, limb * 0.85, shade(skin, 0.9))
+        }
         val hd = hd0.first to (hd0.second - (headScale - 1) * 0.125 * s * 0.8)
         if (hairStyle == 3) { // the afro sits behind the head
             if (ol > 0) c.fillEllipse(hd.first, hd.second - hr * 0.3, hr * 1.42 + ol, hr * 1.3 + ol, ink)
