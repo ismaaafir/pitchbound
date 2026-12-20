@@ -9,9 +9,9 @@ import json, os, re
 L = {}
 
 L['en-GB'] = dict(title="Football Career: Pitchbound",
-short="Football career game: train, take the decisive shot, become a legend. Offline.",
+short="Football career sim: start at 17, play the key moments, become a legend. Offline",
 whatsnew="First release of Football Career: Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a career that is free from start to finish.",
-full="""Live a whole football career, from a 17-year-old rookie to a legend. The whole career is free: every season, every country, every cup.
+full="""Start at 17 with a small club and play your whole football career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, nothing to buy. Contains ads. All clubs and players are invented.
 
 ⚽ YOU TAKE THE SHOT
 Matches stop at the moments that matter: 3 in a quick match, 5 in a full one. Drag to aim, hold for power and flick sideways to bend it. Your chance updates as you aim, and the odds you see are the true odds.
@@ -44,9 +44,9 @@ Your phone buzzes with your agent, coach, fans, sponsors and family, and your an
 
 All clubs, leagues, cups, awards and players are invented. The full career is free and supported by ads, which only appear when you are online.""")
 
-en_us = L['en-GB']['full'].replace("football career", "soccer career").replace("Football career", "Soccer career").replace("off the pitch", "off the field").replace("Off the pitch", "Off the field").replace("OFF THE PITCH", "OFF THE FIELD")
-L['en-US'] = dict(title="Soccer Career Sim: Pitchbound",
-short="Soccer career sim: train, take the decisive shot and become a legend. Offline.",
+en_us = L['en-GB']['full'].replace("football school", "soccer school").replace("football career", "soccer career").replace("Football career", "Soccer career").replace("off the pitch", "off the field").replace("Off the pitch", "Off the field").replace("OFF THE PITCH", "OFF THE FIELD")
+L['en-US'] = dict(title="Soccer Career: Pitchbound",
+short="Soccer career sim: start at 17, play the key moments, become a legend. Offline",
 whatsnew="First release of Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a soccer career that is free from start to finish.",
 full=en_us)
 

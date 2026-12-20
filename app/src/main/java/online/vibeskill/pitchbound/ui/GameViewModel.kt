@@ -185,6 +185,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         engine.setFullMatch(g, full)
         publish()
     }
+    fun setDifficulty(level: Int) {
+        val g = game ?: return
+        engine.setDifficulty(g, level)
+        publish()
+    }
 
     fun replayShown() { replay.value = null }
 

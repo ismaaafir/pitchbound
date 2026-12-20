@@ -45,6 +45,7 @@ class WeekCallbacks(
     val replay: Shot? = null,
     val replayShown: () -> Unit = {},
     val setFullMatch: (Boolean) -> Unit = {},
+    val setDifficulty: (Int) -> Unit = {},
     /** The skill whose timing drill is open, if any. */
     val drilling: Attr? = null,
     val drill: (Attr) -> Unit = {},
@@ -195,6 +196,20 @@ private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekC
                     border = androidx.compose.foundation.BorderStroke(if (sel) 2.dp else 1.dp, if (sel) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.4f))) {
                     Text(if (full) Tr.t("Full match · 5 moments") else Tr.t("Quick match · 3 moments"), color = if (sel) Pb.Amber else Pb.Chalk,
                         fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+    // difficulty: every chance moves by 8 points, nothing else changes
+    item {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Tr.t("Difficulty"), color = Pb.ChalkDim, style = MaterialTheme.typography.labelLarge)
+            for ((lvl, name) in listOf(0 to Tr.t("Easy"), 1 to Tr.t("Normal"), 2 to Tr.t("Hard"))) {
+                val sel = s.difficulty == lvl
+                OutlinedButton(onClick = { cb.setDifficulty(lvl) }, modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("diff_$lvl"),
+                    border = androidx.compose.foundation.BorderStroke(if (sel) 2.dp else 1.dp, if (sel) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.4f)),
+                    contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text(name, color = if (sel) Pb.Amber else Pb.Chalk, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                 }
             }
         }

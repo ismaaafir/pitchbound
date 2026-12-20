@@ -291,6 +291,8 @@ class GameState(
     val clubNames: MutableMap<String, String> = mutableMapOf(),
     /** Full match (5 moments) instead of a quick match (3 moments). */
     var fullMatch: Boolean = false,
+    /** 0 easy (+8 points on every chance), 1 normal, 2 hard (−8). */
+    var difficulty: Int = 1,
     /** The player's nationality (country id); the national team he can be called up for. */
     var nation: String = "",
     /** This season's cups (national cup, club cup) and, in summer, a nations tournament. */

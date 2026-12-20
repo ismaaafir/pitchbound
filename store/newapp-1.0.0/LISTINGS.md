@@ -9,17 +9,17 @@ Do not change title or short description for 30 days after release (owner rule).
 ```
 Football Career: Pitchbound
 ```
-**Short description** (78/80)
+**Short description** (80/80)
 ```
-Football career game: train, take the decisive shot, become a legend. Offline.
+Football career sim: start at 17, play the key moments, become a legend. Offline
 ```
 **What's new 1.0.0** (187/500)
 ```
 First release of Football Career: Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a career that is free from start to finish.
 ```
-**Full description** (2737/4000)
+**Full description** (2979/4000)
 ```
-Live a whole football career, from a 17-year-old rookie to a legend. The whole career is free: every season, every country, every cup.
+Start at 17 with a small club and play your whole football career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, nothing to buy. Contains ads. All clubs and players are invented.
 
 ⚽ YOU TAKE THE SHOT
 Matches stop at the moments that matter: 3 in a quick match, 5 in a full one. Drag to aim, hold for power and flick sideways to bend it. Your chance updates as you aim, and the odds you see are the true odds.
@@ -55,21 +55,21 @@ All clubs, leagues, cups, awards and players are invented. The full career is fr
 
 ## en-US
 
-**Title** (29/30)
+**Title** (25/30)
 ```
-Soccer Career Sim: Pitchbound
+Soccer Career: Pitchbound
 ```
 **Short description** (78/80)
 ```
-Soccer career sim: train, take the decisive shot and become a legend. Offline.
+Soccer career sim: start at 17, play the key moments, become a legend. Offline
 ```
 **What's new 1.0.0** (177/500)
 ```
 First release of Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a soccer career that is free from start to finish.
 ```
-**Full description** (2735/4000)
+**Full description** (2975/4000)
 ```
-Live a whole soccer career, from a 17-year-old rookie to a legend. The whole career is free: every season, every country, every cup.
+Start at 17 with a small club and play your whole soccer career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, nothing to buy. Contains ads. All clubs and players are invented.
 
 ⚽ YOU TAKE THE SHOT
 Matches stop at the moments that matter: 3 in a quick match, 5 in a full one. Drag to aim, hold for power and flick sideways to bend it. Your chance updates as you aim, and the odds you see are the true odds.
@@ -88,7 +88,7 @@ Offers with length, wage, role, goal bonus and transfer fee. Ask for more (the c
 Player of the Month, top scorer, best young player, team of the season and the Golden Pitch gala for the best player in the world. Trophy cabinet, season history, win-draw-loss record, top-scorer tables and career records.
 
 🔥 EVERY DAY A REASON
-A daily shot with a streak to keep, three season objectives from your coach, 22 achievements and an all-time ranking of invented legends to climb. Off the field, buy a flat, a villa by the sea or a sports car, and invest in a café or your own football school.
+A daily shot with a streak to keep, three season objectives from your coach, 22 achievements and an all-time ranking of invented legends to climb. Off the field, buy a flat, a villa by the sea or a sports car, and invest in a café or your own soccer school.
 
 📱 LIFE OFF THE FIELD
 Your phone buzzes with your agent, coach, fans, sponsors and family, and your answers move your morale and reputation. Sign sponsors, buy boots that boost your skills, train six skills with a timing drill, then retire into the hall of fame and start again as an academy kid.

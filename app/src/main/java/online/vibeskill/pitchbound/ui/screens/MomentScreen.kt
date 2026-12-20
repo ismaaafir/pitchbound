@@ -108,8 +108,19 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 // the situation, then the call
                 Text(km.text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 20.sp,
                     maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("moment_text"))
-                Text(if (sc.defensive) Tr.t("Your odds come from your skills. Make your call.") else Tr.t("Your odds come from your skills. Pick your shot, then aim it."),
-                    color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                // why the odds are what they are: tap to see the sum
+                var why by remember(km.scenarioId, km.minute) { mutableStateOf(false) }
+                Text(if (why) Tr.t("Hide") else Tr.t("Why these odds?"), color = Pb.Amber, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clickable { why = !why }.padding(vertical = 4.dp).testTag("why_odds"))
+                if (why) {
+                    val best = km.options.maxBy { it.odds }
+                    Text(best.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    engine.explainOdds(s, km, best.id).forEachIndexed { k, (label, pts) -> Row(Modifier.fillMaxWidth()) {
+                        Text(label, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(if (k == 0) "$pts%" else if (pts > 0) "+$pts" else "−${-pts}", color = Color.White, fontSize = 12.sp, fontFamily = Numbers)
+                    } }
+                    Text(Tr.t("Then your aim adds or takes away up to 40."), color = Pb.Amber, fontSize = 12.sp)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     km.options.forEachIndexed { idx, o ->
                         OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight(),

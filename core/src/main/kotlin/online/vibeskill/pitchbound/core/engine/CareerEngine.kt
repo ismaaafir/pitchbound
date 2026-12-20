@@ -165,6 +165,8 @@ class CareerEngine(val data: GameData) {
 
     /** Quick match (3 moments) or full match (5 moments); takes effect from the next match. */
     fun setFullMatch(s: GameState, full: Boolean) { s.fullMatch = full }
+    fun setDifficulty(s: GameState, level: Int) { s.difficulty = level.coerceIn(0, 2) }
+    private fun difficultyBias(s: GameState) = when (s.difficulty) { 0 -> 0.08; 2 -> -0.08; else -> 0.0 }
 
     fun availableActions(s: GameState): List<Action> {
         val out = mutableListOf<Action>()
@@ -382,7 +384,7 @@ class CareerEngine(val data: GameData) {
         // the whole debut is a little kinder, and the first chance of a career is a real chance (best option 72%+)
         val debut = s.totalWeeks == 0 && s.season.number == 1
         var options = sc.options.map { o ->
-            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0), keeper), o.assist)
+            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0) + difficultyBias(s), keeper), o.assist)
         }
         if (first || debut) {
             val lift = ((if (first) FIRST_MOMENT_FLOOR else DEBUT_FLOOR) - options.maxOf { it.odds }).coerceAtLeast(0.0)
@@ -390,6 +392,33 @@ class CareerEngine(val data: GameData) {
             if (lift > 0) options = options.map { if (it.id != best) it else KeyMomentOption(it.id, it.label, it.attrs, ((it.odds + lift).coerceAtMost(0.9) * 100).roundToInt() / 100.0, it.assist) }
         }
         return KeyMoment(sc.id, fill(s, sc.text, oppId), options, minute)
+    }
+
+    /**
+     * Why an option has its odds, in points that add up to the odds shown: your skills against the opponent,
+     * the technique, fitness, the difficulty, and any debut help or limit. Labels are translated.
+     */
+    fun explainOdds(s: GameState, km: KeyMoment, optionId: String): List<Pair<String, Int>> {
+        val o = km.options.firstOrNull { it.id == optionId } ?: return emptyList()
+        val sc = data.keyMoments.byId[km.scenarioId] ?: return emptyList()
+        val so = sc.options.firstOrNull { it.id == optionId } ?: return emptyList()
+        val opp = s.lastReport?.opponentId ?: return emptyList()
+        val cfg = data.keyMoments
+        val keeper = comps.strengthOf(s, opp)
+        val avg = o.attrs.map { Career.matchAttr(s, it) }.average()
+        val skill = ((cfg.base + (avg - keeper) * cfg.slope) * 100).roundToInt()
+        val tech = (so.bias * 100).roundToInt()
+        val fit = if (s.player.fitness < t.lowFitnessPenalty) -((t.lowFitnessPenalty - s.player.fitness) / 2.0).roundToInt() else 0
+        val diff = (difficultyBias(s) * 100).roundToInt()
+        val total = (o.odds * 100).roundToInt()
+        val rest = total - skill - tech - fit - diff
+        return buildList {
+            add(Tr.f("Your {0} {1} against their side ({2})", o.attrs.joinToString(" + ") { it.label }, avg.roundToInt(), keeper) to skill)
+            if (tech != 0) add(Tr.t("This technique") to tech)
+            if (fit != 0) add(Tr.f("Fitness {0}", s.player.fitness) to fit)
+            if (diff != 0) add(Tr.t("Difficulty") to diff)
+            if (rest != 0) add((if (rest > 0) Tr.t("Debut help") else Tr.t("Limit")) to rest)
+        }
     }
 
     /** Odds before the shot input: attributes against the opponent, capped by the data's min and max. */
