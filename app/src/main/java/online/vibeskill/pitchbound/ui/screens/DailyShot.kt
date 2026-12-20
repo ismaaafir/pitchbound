@@ -75,10 +75,10 @@ fun DailyCard(engine: CareerEngine, s: GameState, onPlay: () -> Unit) {
     PbCard(highlight = !done) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                SectionLabel(Tr.f("Daily shot #{0}", Daily.number(day)), color = Pb.Amber)
+                SectionLabel(Tr.t("Daily shot"), color = Pb.Amber)
                 Text(if (done) (if (Daily.lastResult(ctx)) Tr.t("Scored today. Back tomorrow for a new one.") else Tr.t("Missed today. Back tomorrow for a new one."))
                     else sc.options.first().label + " · " + pct(engine.dailyOdds(s, sc)), color = Pb.Chalk, fontWeight = FontWeight.Bold)
-                Text(if (streak == 0) Tr.t("Shoot today to start a streak") else Tr.f("Streak: {0} days", streak), color = Pb.ChalkDim, fontSize = 13.sp)
+                Text(if (streak == 0) Tr.t("Day 1 of your streak: score to light it up") else Tr.f("Streak: {0} days", streak), color = Pb.ChalkDim, fontSize = 13.sp)
                 // 7-day ladder: the reward grows each day you come back (x1 … x7)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
                     for (d in 1..7) {

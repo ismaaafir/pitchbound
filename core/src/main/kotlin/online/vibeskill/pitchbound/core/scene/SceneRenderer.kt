@@ -228,7 +228,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 val bh = size * 1.45; val sl = bh * 0.35
                 val x1 = -w * 0.1 + (w * 1.2) * sweep
                 c.fillPoly(doubleArrayOf(-w * 0.1, x1 + sl, x1 - sl, -w * 0.1), doubleArrayOf(cy - bh / 2 - sl * 0.3, cy - bh / 2 - sl * 0.3, cy + bh / 2 + sl * 0.3, cy + bh / 2 + sl * 0.3), 4, 0x66000000)
-                val ribbon = if (SceneColors.luma(colors.ours) > 150) (if (SceneColors.luma(colors.oursTrim) < 120) colors.oursTrim else 0xFF12210F.toInt()) else colors.ours
+                val ribbon = if (SceneColors.luma(colors.ours) > 150) (if (SceneColors.luma(colors.oursTrim) < 120 && SceneColors.luma(colors.oursTrim) > 30) colors.oursTrim else 0xFF1E4FD8.toInt()) else colors.ours  // light kits: a strong blue, never a grey slab
                 c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 2, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy + bh / 2, cy + bh / 2), 4, (ribbon and 0x00FFFFFF) or 0xEE000000.toInt())
                 c.fillPoly(doubleArrayOf(-w * 0.1, x1, x1 - sl * 0.15, -w * 0.1), doubleArrayOf(cy - bh / 2, cy - bh / 2, cy - bh / 2 + bh * 0.07, cy - bh / 2 + bh * 0.07), 4, 0x55FFFFFF)
             }
@@ -430,7 +430,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             else c.line(hd.first - hr * 0.22, hd.second + hr * 0.55, hd.first + hr * 0.22, hd.second + hr * 0.55, hr * 0.08, shade(skin, 0.6))
             if ((hash ushr 12) % 4 == 0) c.fillEllipse(hd.first, hd.second + hr * 0.75, hr * 0.62, hr * 0.32, (hair and 0x00FFFFFF) or 0x99000000.toInt()) // beard
         }
-        if (a.anim == Anim.IDLE && a.style == 1) { arm(pose.elbowL, pose.handL, false, -1.0); arm(pose.elbowR, pose.handR, true, 1.0) } // hands on the head
+        if (a.anim == Anim.IDLE && a.style == 1 && a.team == Team.THEM) { arm(pose.elbowL, pose.handL, false, -1.0); arm(pose.elbowR, pose.handR, true, 1.0) } // hands on the head
         if (a.hero && showMarker) { // a small marker over the player so he is easy to find
             val my = hd.second - hr * 3.2
             c.fillPoly(doubleArrayOf(hd.first - hr * 0.7, hd.first + hr * 0.7, hd.first), doubleArrayOf(my, my, my + hr * 0.9), 3, 0xFFF2D43B.toInt())

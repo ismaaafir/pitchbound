@@ -266,7 +266,7 @@ class CareerEngine(val data: GameData) {
         val own = comps.strengthOf(s, ctx.us)
         val opp = comps.strengthOf(s, oppId)
         val ovr = rules.overall(p)
-        val role = rules.roleFor(ovr, own)
+        val role = rules.roleFor(ovr + rules.repEdge(p.reputation), own)
 
         val firstMoment = s.firstMomentPending
         s.firstMomentPending = false
@@ -377,8 +377,14 @@ class CareerEngine(val data: GameData) {
         // The very first moment of a career gets a small rookie boost.
         val boost = if (first) FIRST_MOMENT_BOOST else 0.0
         val keeper = comps.strengthOf(s, oppId)
-        val options = sc.options.map { o ->
-            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost, keeper), o.assist)
+        // the whole debut is a little kinder, and the first chance of a career is a real chance (best option 72%+)
+        val debut = s.totalWeeks == 0 && s.season.number == 1
+        var options = sc.options.map { o ->
+            KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0), keeper), o.assist)
+        }
+        if (first) {
+            val lift = (FIRST_MOMENT_FLOOR - options.maxOf { it.odds }).coerceAtLeast(0.0)
+            if (lift > 0) options = options.map { KeyMomentOption(it.id, it.label, it.attrs, ((it.odds + lift).coerceAtMost(0.9) * 100).roundToInt() / 100.0, it.assist) }
         }
         return KeyMoment(sc.id, fill(s, sc.text, oppId), options, minute)
     }
@@ -527,7 +533,8 @@ class CareerEngine(val data: GameData) {
     /** Odds of the daily shot: your skills against a keeper of your own league. */
     fun dailyOdds(s: GameState, sc: online.vibeskill.pitchbound.core.data.KeyScenarioDef): Double {
         val o = sc.options.first()
-        return baseOdds(s.player, o.attrs, o.bias, s.clubStrength.getValue(s.player.clubId))
+        // a daily invitation to score, not to fail: never below 50%
+        return (baseOdds(s.player, o.attrs, o.bias, s.clubStrength.getValue(s.player.clubId)) + 0.15).coerceIn(0.5, 0.9)
     }
 
     fun claimRewardedBonus(s: GameState, token: String): RewardResult {
@@ -903,16 +910,16 @@ class CareerEngine(val data: GameData) {
         val parent = s.loanFrom
         if (parent != null) {
             // end of a loan: back to the parent club, on the old contract
-            val role = rules.roleFor(ovr, s.clubStrength.getValue(parent))
+            val role = rules.roleFor(ovr + rules.repEdge(p.reputation), s.clubStrength.getValue(parent))
             out += TransferOffer("parent", parent, levelOf(s, parent), p.wage, 0, role, true, Tr.f("Back to {0}", rules.clubName(parent)), years = s.contractYears.coerceAtLeast(1), goalBonus = s.goalBonus, stay = true)
         } else if (s.contractYears > 0) {
             // still under contract: stay as you are, or take an improved deal if you have earned it
-            val role = rules.roleFor(ovr, curStrength)
+            val role = rules.roleFor(ovr + rules.repEdge(p.reputation), curStrength)
             out += TransferOffer("stay", p.clubId, curLevel, p.wage, 0, role, true, if (s.contractYears == 1) Tr.f("Stay at {0} (1 more season)", rules.clubName(p.clubId)) else Tr.f("Stay at {0} ({1} more seasons)", rules.clubName(p.clubId), s.contractYears), years = s.contractYears, goalBonus = s.goalBonus, stay = true)
             val better = rules.baseWage(curLevel, role, agent)
             if (better > p.wage * 1.1) out += TransferOffer("renew", p.clubId, curLevel, better, better * 2, role, true, Tr.f("New deal at {0}", rules.clubName(p.clubId)), years = 3 + rng.nextInt(2), goalBonus = goalBonusFor(curLevel))
         } else if (ovr >= curStrength + t.releaseMargin) {
-            val role = rules.roleFor(ovr, curStrength)
+            val role = rules.roleFor(ovr + rules.repEdge(p.reputation), curStrength)
             val wage = maxOf(p.wage, rules.baseWage(curLevel, role, agent))
             out += TransferOffer("renew", p.clubId, curLevel, wage, wage, role, true, Tr.f("Stay at {0}", rules.clubName(p.clubId)), years = 2 + rng.nextInt(3), goalBonus = goalBonusFor(curLevel))
         }
@@ -929,15 +936,15 @@ class CareerEngine(val data: GameData) {
         // prefer stronger clubs, with some luck
         val ranked = candidates.map { it to s.clubStrength.getValue(it) + rng.nextInt(10) }.sortedByDescending { it.second }.map { it.first }
         // a player who starts or leads at his club is not offered a smaller league for less money
-        val established = rules.roleFor(ovr, curStrength) != SquadRole.BENCH
+        val established = rules.roleFor(ovr + rules.repEdge(p.reputation), curStrength) != SquadRole.BENCH
         val worthIt = ranked.filter { id ->
             val lv = levelOf(s, id)
-            !established || lv < curLevel || (lv == curLevel && rules.baseWage(lv, rules.roleFor(ovr, s.clubStrength.getValue(id)), agent) >= p.wage)
+            !established || lv < curLevel || (lv == curLevel && rules.baseWage(lv, rules.roleFor(ovr + rules.repEdge(p.reputation), s.clubStrength.getValue(id)), agent) >= p.wage)
         }
         for (id in (worthIt.ifEmpty { if (established) emptyList() else ranked }).take(n)) out += offerFrom(s, id, ovr, agent, rng)
         // a loan when you are stuck on the bench at a strong club
-        if (parent == null && rules.roleFor(ovr, curStrength) == SquadRole.BENCH && p.age <= 24) {
-            data.clubs.map { it.id }.filter { it != p.clubId && rules.roleFor(ovr, s.clubStrength.getValue(it)) == SquadRole.STARTER && s.clubStrength.getValue(it) >= ovr - 8 }
+        if (parent == null && rules.roleFor(ovr + rules.repEdge(p.reputation), curStrength) == SquadRole.BENCH && p.age <= 24) {
+            data.clubs.map { it.id }.filter { it != p.clubId && rules.roleFor(ovr + rules.repEdge(p.reputation), s.clubStrength.getValue(it)) == SquadRole.STARTER && s.clubStrength.getValue(it) >= ovr - 8 }
                 .maxByOrNull { s.clubStrength.getValue(it) }?.let { id ->
                     val tr = levelOf(s, id)
                     out += TransferOffer("loan:$id", id, tr, rules.baseWage(tr, SquadRole.STARTER, agent), 0, SquadRole.STARTER, false,
@@ -970,7 +977,7 @@ class CareerEngine(val data: GameData) {
 
     private fun offerFrom(s: GameState, id: String, ovr: Int, agent: Boolean, rng: Rng? = null): TransferOffer {
         val tr = levelOf(s, id)
-        val role = rules.roleFor(ovr, s.clubStrength.getValue(id))
+        val role = rules.roleFor(ovr + rules.repEdge(s.player.reputation), s.clubStrength.getValue(id))
         // clubs pay differently: richer (stronger) clubs more, and every offer has its own figure
         val str = s.clubStrength.getValue(id)
         val spread = 0.82 + (str % 7) * 0.035 + (rng?.nextDouble() ?: 0.5) * 0.25
@@ -1145,6 +1152,8 @@ class CareerEngine(val data: GameData) {
         /** First key moment of a career, by position (1.0.0 onboarding). */
         val FIRST_MOMENT = mapOf(Position.STRIKER to "one_on_one", Position.WINGER to "edge_of_box", Position.MIDFIELDER to "free_kick", Position.DEFENDER to "corner_header")
         const val FIRST_MOMENT_BOOST = 0.10
+        const val FIRST_MOMENT_FLOOR = 0.72
+        const val DEBUT_BOOST = 0.08
         const val AIM_WEIGHT = 0.30
     }
 }

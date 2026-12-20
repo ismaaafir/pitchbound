@@ -107,7 +107,7 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
     val opp = if (home) ctx.away else ctx.home
     val own = engine.comps.strengthOf(s, ctx.us)
     val oppStr = engine.comps.strengthOf(s, opp)
-    val role = engine.rules.roleFor(engine.rules.overall(s.player), own)
+    val role = engine.rules.roleFor(engine.rules.overall(s.player) + engine.rules.repEdge(s.player.reputation), own)
     val tablePos = if (ctx.comp == "league") engine.table(s).indexOfFirst { it.clubId == opp } + 1 else 0
     item {
         PbCard(highlight = ctx.comp != "league") {
@@ -129,8 +129,8 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
                 Spacer(Modifier.width(10.dp))
                 Text(when (role) {
                     SquadRole.STARTER -> Tr.t("You start every match.")
-                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin)
-                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin)
+                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin - engine.rules.repEdge(s.player.reputation))
+                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin - engine.rules.repEdge(s.player.reputation))
                 }, style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             }
         }
@@ -319,10 +319,8 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
         PbCard(highlight = r.goals > 0) {
             if (r.goals > 0) GoalBanner()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Pill(result.first, result.second, filled = true) }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Scoreboard(engine, home, away, if (r.home) r.goalsFor else r.goalsAgainst, if (r.home) r.goalsAgainst else r.goalsFor)
-            Spacer(Modifier.height(10.dp))
-            Text(r.headline, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(4.dp))
             for (m in r.moments) { // one short line per moment, so the whole result and Continue fit on one screen
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -332,24 +330,20 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
                     Text(if (m.scored) "✓" else "✗", color = if (m.scored) Pb.Win else Pb.Loss, fontWeight = FontWeight.Black)
                 }
             }
-        }
-    }
-    item {
-        PbCard {
+            Spacer(Modifier.height(12.dp))
+            // your match in one row: rating, goals, assists, minutes; then what it paid
             if (r.played) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 BigStat("%.1f".format(r.rating), Tr.t("Rating"), if (r.rating >= 7) Pb.Win else if (r.rating < 6) Pb.Loss else Pb.Chalk)
                 BigStat("${r.goals}", Tr.t("Goals")); BigStat("${r.assists}", Tr.t("Assists")); BigStat("${r.minutes}'", Tr.t("Minutes"))
             } else Text(Tr.t("You didn't get on the pitch. Raise your overall to earn minutes."), color = Pb.ChalkDim)
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BigStat("+${r.wage}", Tr.t("Wage"), Pb.Amber)
-                if (r.bonus > 0) BigStat("+${r.bonus}", Tr.t("Match bonus"), Pb.Amber)
-            }
+            Spacer(Modifier.height(8.dp))
+            Text("+${r.wage} " + Tr.t("Wage") + (if (r.bonus > 0) "   ·   +${r.bonus} " + Tr.t("Match bonus") else ""), color = Pb.Amber, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
-    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Shop. Continue to see who wants a word.")) }
-    // the way on comes first; the optional videos sit quietly below it
+    // the way on comes first; the tip and the optional videos sit quietly below it
     item { PrimaryButton(Tr.t("Continue"), tag = "continue") { cb.act(Action.ContinueAfterMatch) } }
+    if (s.tutorialStep == 2) item { Tip(Tr.t("Wages and bonuses buy permanent upgrades in the Shop. Continue to see who wants a word.")) }
     engine.rewardAvailable(s)?.let { tok ->
         item { RewardButton(Tr.f("WATCH A VIDEO: DOUBLE YOUR BONUS (+{0})", r.bonus), cb.rewardedReady, "rw_bonus") { cb.watchRewarded(tok) } }
     }

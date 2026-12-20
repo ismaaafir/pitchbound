@@ -68,7 +68,10 @@ class MomentDemoActivity : ComponentActivity() {
                             colors, onDone = { i++ }, showSkipHint = false, shareable = false, fullScreen = true,
                         )
                     }
-                    Text(Tr.t(sc.text).replace("{opponent}", "Valemont"), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium,
+                    // the situation is read before the strike and gone once the ball is struck, as in the game
+                    var showText by remember(i) { mutableStateOf(true) }
+                    LaunchedEffect(i) { kotlinx.coroutines.delay(1100); showText = false }
+                    if (showText) Text(Tr.t(sc.text).replace("{opponent}", "Valemont"), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp)
                             .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp))
                 }

@@ -28,7 +28,10 @@ class Rules(val data: GameData) {
         else -> SquadRole.BENCH
     }
 
-    fun role(s: GameState): SquadRole = roleFor(overall(s.player), s.clubStrength.getValue(s.player.clubId))
+    /** A name earns minutes: from reputation 55 up, a coach picks you as if you were up to 3 points better. */
+    fun repEdge(reputation: Int): Int = ((reputation - 55) / 15).coerceIn(0, 3)
+
+    fun role(s: GameState): SquadRole = roleFor(overall(s.player) + repEdge(s.player.reputation), s.clubStrength.getValue(s.player.clubId))
 
     fun baseWage(tier: Int, role: SquadRole, hasAgent: Boolean): Int {
         val w = t.wageForTier(tier) * t.roleWage.getValue(role) * (if (hasAgent) 1 + t.agentWageBonus else 1.0)

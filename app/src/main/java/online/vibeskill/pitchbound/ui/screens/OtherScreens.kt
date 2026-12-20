@@ -351,6 +351,7 @@ fun ObjectivesCard(engine: CareerEngine, s: GameState) {
             androidx.compose.material3.LinearProgressIndicator(
                 progress = { online.vibeskill.pitchbound.core.engine.Extras.progressFraction(s, o) },
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(CardShape), color = if (o.done) Pb.Win else Pb.Amber, trackColor = Pb.Night,
+                gapSize = 0.dp, drawStopIndicator = {},
             )
             Text(Tr.f("Reward {0} coins", o.reward), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
         }

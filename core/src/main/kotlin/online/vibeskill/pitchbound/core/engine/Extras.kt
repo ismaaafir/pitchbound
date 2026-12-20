@@ -104,7 +104,7 @@ object Extras {
         if (s.objectivesSeason == s.season.number && s.objectives.isNotEmpty()) return
         s.objectives.clear(); s.objectivesSeason = s.season.number
         val weeks = engine.weeksPerSeason
-        val role = engine.rules.roleFor(engine.rules.overall(s.player), s.clubStrength.getValue(s.player.clubId))
+        val role = engine.rules.role(s)
         val k = when (role) { SquadRole.STARTER -> 1.0; SquadRole.ROTATION -> 0.65; SquadRole.BENCH -> 0.35 }
         val level = engine.levelOf(s, s.player.clubId)
         val reward = (when (level) { 1 -> 1800; 2 -> 1000; 3 -> 600; 4 -> 350; else -> 200 }).toInt()

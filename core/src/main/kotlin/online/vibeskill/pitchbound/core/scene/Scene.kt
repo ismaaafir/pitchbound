@@ -503,7 +503,7 @@ object Poses {
         val ph = a.phase
         val m = if (a.mirror) -1.0 else 1.0
         val raw = when (a.anim) {
-            Anim.IDLE -> if (a.style == 1) handsOnHead() else stand(0.04 * sin(ph * 2 * PI), 0.0)
+            Anim.IDLE -> if (a.style == 1 && a.team == Team.THEM) handsOnHead() else stand(0.04 * sin(ph * 2 * PI), 0.0)
             Anim.RUN -> run(ph)
             Anim.STRIKE -> strike(ph)
             Anim.HEADER -> header(ph)

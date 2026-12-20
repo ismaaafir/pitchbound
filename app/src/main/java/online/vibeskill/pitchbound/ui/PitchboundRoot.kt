@@ -224,6 +224,7 @@ private fun Meter(label: String, v: Int, modifier: Modifier) {
         LinearProgressIndicator(
             progress = { anim }, modifier = Modifier.fillMaxWidth().height(6.dp),
             color = if (v < 40) Pb.Loss else if (v < 60) Pb.Amber else Pb.Win, trackColor = Pb.Turf,
+            gapSize = 0.dp, drawStopIndicator = {},
         )
     }
 }
