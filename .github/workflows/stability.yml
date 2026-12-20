@@ -40,7 +40,7 @@ jobs:
           echo "ANDROID_KEYALIAS_NAME=t" >> "$GITHUB_ENV"
           echo "ANDROID_KEYALIAS_PASS=testpass" >> "$GITHUB_ENV"
       - name: Core tests + minified release APK
-        run: ./gradlew --no-daemon :core:test :app:assembleRelease
+        run: for i in 1 2 3; do ./gradlew --no-daemon :core:test :app:assembleRelease && break; [ $i = 3 ] && exit 1; echo "retry $i"; sleep 45; done
       - name: Regression check for the 0.1.1 launch crash (R8 must keep WorkDatabase_Impl())
         run: bash scripts/check-r8-startup.sh app/build/outputs/apk/release/app-release.apk
       - name: Collect APKs

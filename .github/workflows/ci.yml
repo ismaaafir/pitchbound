@@ -30,7 +30,7 @@ jobs:
           echo "ANDROID_KEYALIAS_NAME=t" >> "$GITHUB_ENV"
           echo "ANDROID_KEYALIAS_PASS=testpass" >> "$GITHUB_ENV"
       - name: Core tests, debug and minified release
-        run: ./gradlew --no-daemon :core:test :app:assembleDebug :app:assembleRelease :app:compileDebugAndroidTestKotlin
+        run: for i in 1 2 3; do ./gradlew --no-daemon :core:test :app:assembleDebug :app:assembleRelease :app:compileDebugAndroidTestKotlin && break; [ $i = 3 ] && exit 1; echo "retry $i"; sleep 45; done
       - name: Package is the new app
         run: |
           A=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)

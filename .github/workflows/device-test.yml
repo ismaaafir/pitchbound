@@ -25,7 +25,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug app + test APK
-        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+        run: for i in 1 2 3; do ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest && break; [ $i = 3 ] && exit 1; echo "retry $i"; sleep 45; done
 
       - name: Enable KVM
         run: |
