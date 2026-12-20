@@ -76,7 +76,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
         val i = picked
         // while choosing, the view sits a little wider so the player stands above the option cards
-        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.84)
+        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.68)
         else {
             val o = km.options[i]
             MomentAim(sc.id, sc.kind, i, o.assist, o.odds,
@@ -99,7 +99,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
             }
             if (i == null) {
                 // the situation, then the call
-                Text(km.text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 22.sp,
+                Text(km.text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 20.sp,
                     maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("moment_text"))
                 Text(if (sc.defensive) Tr.t("Your odds come from your skills. Make your call.") else Tr.t("Your odds come from your skills. Pick your shot, then aim it."),
                     color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
