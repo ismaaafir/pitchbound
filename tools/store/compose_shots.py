@@ -81,6 +81,31 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
     return img
 
 
+def grid_slide(raws, caption, bg):
+    """Four different match moments in a 2 x 2 grid under the caption: the variety at a glance."""
+    img = Image.new('RGB', (W, H), bg)
+    band = 400
+    top = band - 40; gap = 14
+    cw = (W - gap * 3) // 2; ch = (H - top - gap * 3) // 2
+    for k, raw in enumerate(raws[:4]):
+        shot = Image.open(raw).convert('RGB'); sw, sh = shot.size
+        # the action: from just above the goal to below the player
+        crop = shot.crop((0, int(sh * 0.17), sw, int(sh * 0.92)))
+        r = max(cw / crop.width, ch / crop.height)
+        crop = crop.resize((int(crop.width * r), int(crop.height * r)), Image.LANCZOS)
+        ox = (crop.width - cw) // 2; oy = (crop.height - ch) // 2
+        crop = crop.crop((ox, oy, ox + cw, oy + ch))
+        m = Image.new('L', (cw, ch), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, cw - 1, ch - 1), 34, fill=255)
+        x = gap + (k % 2) * (cw + gap); y = top + gap + (k // 2) * (ch + gap)
+        img.paste(crop, (x, y), m)
+        ImageDraw.Draw(img).rounded_rectangle((x, y, x + cw - 1, y + ch - 1), 34, outline=(255, 255, 255), width=5)
+    mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
+    img.paste(band_img(bg, band), (0, 0), mask)
+    ImageDraw.Draw(img).line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
+    caption_text(img, caption, 0, band, False)
+    return img
+
+
 def best_goal_frame(g, tag):
     """The film frame where the GOAL word is fully up: the most gold lettering in the middle of the screen."""
     import glob
@@ -114,14 +139,25 @@ def main():
         moments = sorted(glob.glob(os.path.join(src, 'm[0-9]-*.png')))
         goal = best_goal_frame(g, 'goal') if goal_ms == 'auto' else g(f'goal-{goal_ms}.png')
         goalb = best_goal_frame(g, 'goalb') if goal_ms == 'auto' else g(f'goalb-{goal_ms}.png')
-        order = [goal or (moments[2] if len(moments) > 2 else None), moments[0] if moments else None, goalb or (moments[1] if len(moments) > 1 else None)]
+        # 1: the mechanic (aiming with live odds), 2: the payoff (a goal), 3: four different moments at once
+        aim = moments[0] if moments else None
+        pool = moments[1:] + [goalb, g('goalb-2200.png'), g('goal-2200.png'), moments[0] if moments else None]
+        grid = []
+        for x in pool:
+            if x and x not in grid: grid.append(x)
+        grid = grid[:4] if len(grid) >= 4 else []
+        order = [aim, goal or (moments[2] if len(moments) > 2 else None), grid or None]
         order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), (g('07-life.png') or g('07-league.png')), g('08-week.png')]
         os.makedirs(os.path.join(out_root, loc), exist_ok=True)
         missing = []
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
             side = ('right' if i % 2 else 'left') if 3 <= i <= 6 else None
-            im = slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.06, 0.235) if (i == 0 or (i == 2 and goalb)) else (0.165, 0.245)) if i < 3 else None, hero_side=side)
+            capi = [1, 0, 2][i] if i < 3 else i    # "Aim, power, curl" over the aim, "You take the shot" over the goal
+            if i == 2:
+                im = grid_slide(raw, cap[capi], BG[i])
+            else:
+                im = slide(raw, cap[capi], BG[i], big=(i == 7), moment=((0.06, 0.235) if i == 1 else (0.2, 0.26)) if i < 2 else None, hero_side=side)
             if side: im = with_hero(im, ['plane', 'pump', 'arms', 'slide'][i - 3], side)
             im.save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')
