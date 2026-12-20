@@ -91,7 +91,7 @@ fun PitchboundRoot(vm: GameViewModel, ads: AdGateway, connectivity: Connectivity
                         hasPrevious = ui.game != null,
                         damagedSave = ui.damagedSave,
                         onCreate = vm::createCareer,
-                        onCancel = if (ui.game != null && ui.game!!.phase != Phase.RETIRED) vm::cancelNewCareer else null,
+                        onCancel = if ((ui.game != null && ui.game!!.phase != Phase.RETIRED) || (ui.game == null && vm.canCancelNewCareer)) vm::cancelNewCareer else null,
                     )
                     else -> Game(vm, ui.game!!, ui.rev, rewardedReady, privacyRequired, ads, activity, snackbar, online)
                 }
@@ -171,7 +171,8 @@ private fun Game(
             Tab.UPGRADES -> key(rev) { UpgradesScreen(vm.engine, s, vm::act, cp, upList) }
             Tab.CAREER -> Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) { key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList,
-                    removeAds = iapPrice?.takeIf { iap.enabled && !iapOwned }?.let { price -> price to { iap.buy(activity) } }, adsRemoved = iapOwned) } }
+                    removeAds = iapPrice?.takeIf { iap.enabled && !iapOwned }?.let { price -> price to { iap.buy(activity) } }, adsRemoved = iapOwned,
+                    slots = online.vibeskill.pitchbound.ui.screens.SlotsUi(vm.currentSlot, remember(rev) { vm.slotInfos() }, vm::switchSlot)) } }
                 Box(Modifier.padding(bottom = cp.calculateBottomPadding())) { BannerSlot(ads, online) }
             }
             Tab.LEAGUE -> Column(Modifier.fillMaxSize()) {

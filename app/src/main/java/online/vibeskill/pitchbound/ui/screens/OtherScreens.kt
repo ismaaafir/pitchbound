@@ -18,6 +18,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import online.vibeskill.pitchbound.core.engine.Action
 import online.vibeskill.pitchbound.core.engine.CareerEngine
@@ -114,6 +116,7 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
 fun CareerScreen(
     engine: CareerEngine, s: GameState, cp: PaddingValues, onPrivacy: (() -> Unit)?, listState: LazyListState,
     removeAds: Pair<String, () -> Unit>? = null, adsRemoved: Boolean = false,
+    slots: SlotsUi? = null,
 ) {
     val p = s.player
     val rules = engine.rules
@@ -226,6 +229,27 @@ fun CareerScreen(
                     Text("${c.name} · ${c.position.label}", style = MaterialTheme.typography.titleMedium)
                     Text(Tr.f("{0} seasons · {1} apps · {2} goals · peak {3} · best {4}", c.seasons, c.apps, c.goals, c.peakOverall, rules.levelName(c.bestTier)), color = Pb.ChalkDim)
                     if (c.honours.isNotEmpty()) Text("${c.honours.size} honours", color = Pb.Amber)
+                }
+            }
+        }
+        if (slots != null) item {
+            // three careers side by side: try a winger in Brazil and a defender in Japan without losing either
+            PbCard {
+                SectionLabel(Tr.t("Career slots"))
+                slots.infos.forEachIndexed { k, info ->
+                    val cur = k == slots.current
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(10.dp)).background(if (cur) Pb.Amber.copy(alpha = 0.16f) else Color.Transparent)
+                        .clickable(enabled = !cur) { slots.open(k) }.padding(horizontal = 10.dp, vertical = 6.dp).testTag("slot_$k"), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${k + 1}", fontFamily = Numbers, color = Pb.Amber, style = MaterialTheme.typography.titleLarge, modifier = Modifier.width(28.dp))
+                        Column(Modifier.weight(1f)) {
+                            if (info == null) Text(Tr.t("Empty: start a new career"), color = Pb.ChalkDim)
+                            else {
+                                Text(info.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(Tr.f("Age {0} · season {1} · {2} · OVR {3}", info.age, info.season, engine.rules.clubName(info.clubId), info.overall), color = Pb.ChalkDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        Text(if (cur) Tr.t("Playing") else Tr.t("Open"), color = if (cur) Pb.Amber else Pb.Chalk, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -411,3 +435,6 @@ private fun LegendsTable(s: GameState) {
         Text(Tr.t("Score: goals + matches ÷ 4 + titles × 12 + Golden Pitch × 40"), style = MaterialTheme.typography.labelSmall, color = Pb.ChalkDim)
     }
 }
+
+/** The career slots shown on the Career tab. */
+class SlotsUi(val current: Int, val infos: List<online.vibeskill.pitchbound.data.SaveRepository.SlotInfo?>, val open: (Int) -> Unit)

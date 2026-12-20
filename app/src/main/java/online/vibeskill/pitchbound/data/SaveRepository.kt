@@ -13,10 +13,23 @@ import java.io.File
  */
 class SaveRepository(context: Context) {
     private val dir = context.filesDir
-    private val main = File(dir, "career.json")
-    private val prev = File(dir, "career.prev.json")
-    private val tmp = File(dir, "career.json.tmp")
+    private val prefs = context.getSharedPreferences("slots", Context.MODE_PRIVATE)
+    /** Three careers side by side. Slot 0 keeps the original file names, so older saves carry on. */
+    var slot: Int = prefs.getInt("slot", 0).coerceIn(0, SLOTS - 1)
+        set(v) { field = v.coerceIn(0, SLOTS - 1); prefs.edit().putInt("slot", field).apply() }
+    private fun base(k: Int) = if (k == 0) "career" else "career-${k + 1}"
+    private val main get() = File(dir, "${base(slot)}.json")
+    private val prev get() = File(dir, "${base(slot)}.prev.json")
+    private val tmp get() = File(dir, "${base(slot)}.json.tmp")
     private val lock = Any()
+
+    /** A short line for each slot: null when the slot is empty. */
+    class SlotInfo(val name: String, val age: Int, val season: Int, val clubId: String, val overall: Int)
+
+    fun slotInfo(k: Int, overallOf: (GameState) -> Int): SlotInfo? = synchronized(lock) {
+        val f = File(dir, "${base(k)}.json").takeIf { it.exists() } ?: File(dir, "${base(k)}.prev.json").takeIf { it.exists() } ?: return null
+        runCatching { SaveCodec.decode(f.readText()) }.getOrNull()?.let { SlotInfo(it.player.name, it.player.age, it.season.number, it.player.clubId, overallOf(it)) }
+    }
 
     sealed class LoadResult {
         object Empty : LoadResult()
@@ -47,9 +60,9 @@ class SaveRepository(context: Context) {
     }
 
     fun clear() = synchronized(lock) {
-        if (main.exists()) main.copyTo(File(dir, "career.archived.json"), overwrite = true)
+        if (main.exists()) main.copyTo(File(dir, "${base(slot)}.archived.json"), overwrite = true)
         main.delete(); prev.delete(); tmp.delete()
     }
 
-    private companion object { const val TAG = "SaveRepository" }
+    companion object { private const val TAG = "SaveRepository"; const val SLOTS = 3 }
 }

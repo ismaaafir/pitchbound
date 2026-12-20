@@ -108,6 +108,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startingClubs(seed: Long, countryId: String) = engine.startingClubs(seed, countryId = countryId)
 
+    // --- career slots ---
+    val currentSlot: Int get() = repo.slot
+    fun slotInfos() = (0 until SaveRepository.SLOTS).map { k -> repo.slotInfo(k) { engine.rules.overall(it.player) } }
+
+    /** Switch to another career slot: the current one is already saved; an empty slot opens the new-career screen. */
+    fun switchSlot(k: Int) {
+        game?.let { repo.write(SaveCodec.encode(it)) }
+        prevSlot = repo.slot
+        repo.slot = k
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = repo.load()
+            launch(Dispatchers.Main) {
+                when (result) {
+                    is SaveRepository.LoadResult.Loaded -> { game = result.state; engine.attach(result.state); _ui.value = UiState(loading = false, game = game, creating = false) }
+                    else -> { game = null; _ui.value = UiState(loading = false, creating = true) }
+                }
+            }
+        }
+    }
+
     /** Renames a club for this career (blank restores the original name). */
     fun renameClub(clubId: String, name: String) {
         val g = game ?: return
@@ -118,7 +138,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun beginNewCareer() { _ui.value = _ui.value.copy(creating = true) }
 
-    fun cancelNewCareer() { if (game != null) _ui.value = _ui.value.copy(creating = false) }
+    fun cancelNewCareer() {
+        if (game != null) _ui.value = _ui.value.copy(creating = false)
+        else if (prevSlot != null && prevSlot != repo.slot) switchSlot(prevSlot!!)
+    }
+    private var prevSlot: Int? = null
+    /** Whether the new-career screen can go back: to the career in progress, or to the slot we came from. */
+    val canCancelNewCareer: Boolean get() = game != null || (prevSlot != null && prevSlot != repo.slot)
 
     fun createCareer(name: String, position: Position, clubId: String, seed: Long, look: Look = Look()) {
         val old = game
