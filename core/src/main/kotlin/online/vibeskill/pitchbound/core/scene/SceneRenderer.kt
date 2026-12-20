@@ -411,9 +411,9 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             c.line(h.first, h.second, k.first, k.second, limb * 1.0, sk)
             c.line(k.first, k.second, sx, sy, limb * 0.95, sk)
             c.line(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
-            if (detail) { // a trim band at the top of the sock
-                val tx = sx + (ft.first - sx) * 0.08; val ty = sy + (ft.second - sy) * 0.08
-                val ux = sx + (ft.first - sx) * 0.22; val uy = sy + (ft.second - sy) * 0.22
+            if (detail) for (f0 in doubleArrayOf(0.06, 0.2)) { // two trim stripes at the top of the sock
+                val tx = sx + (ft.first - sx) * f0; val ty = sy + (ft.second - sy) * f0
+                val ux = sx + (ft.first - sx) * (f0 + 0.07); val uy = sy + (ft.second - sy) * (f0 + 0.07)
                 c.line(tx, ty, ux, uy, limb * 0.95, if (near) trim else shade(trim, 0.85))
             }
             if (ol > 0) c.fillEllipse(ft.first, ft.second, limb * 0.78 + ol, limb * 0.5 + ol, ink)
@@ -534,6 +534,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         }
         if (ol > 0) c.fillEllipse(hd.first, hd.second, hr + ol, hr * 1.1 + ol, ink)
         c.fillEllipse(hd.first, hd.second, hr, hr * 1.1, skin)
+        if (detail) c.fillEllipse(hd.first + hr * 0.42, hd.second + hr * 0.08, hr * 0.56, hr * 0.98, (shade(skin, 0.86) and 0x00FFFFFF) or 0x99000000.toInt())   // shadow side
         if (detail) {
             c.fillEllipse(hd.first - hr * 0.98, hd.second + hr * 0.05, hr * 0.2, hr * 0.28, shade(skin, 0.85))
             c.fillEllipse(hd.first + hr * 0.98, hd.second + hr * 0.05, hr * 0.2, hr * 0.28, shade(skin, 0.85))
