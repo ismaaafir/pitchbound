@@ -129,7 +129,7 @@ fun CareerScreen(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pad(cp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PlayerCard(engine, s) }
         // the cabinet on show near the top: the shelves are what a career is for
-        if (s.trophies.any { it.kind != "award" }) item { Box(Modifier.testTag("trophy_shelves")) { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.kind != "award" }) } }
+        if (s.trophies.any { it.onShelf }) item { Box(Modifier.testTag("trophy_shelves")) { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.onShelf }) } }
         item { online.vibeskill.pitchbound.ui.ShareCardButton(engine, s) }
         item { ObjectivesCard(engine, s) }
         item {
@@ -166,13 +166,13 @@ fun CareerScreen(
         else item {
             PbCard(Modifier.testTag("trophy_list")) {
                 // titles one by one (newest first); awards grouped, so a long career's monthly awards stay readable
-                s.trophies.filter { it.kind != "award" }.reversed().forEach { tr ->
+                s.trophies.filter { it.isTitle }.reversed().forEach { tr ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                         online.vibeskill.pitchbound.ui.MiniTrophy(tr.kind); Spacer(Modifier.width(8.dp))
                         Text("${tr.name} · ${tr.year}", color = Pb.Amber, fontWeight = FontWeight.Bold)
                     }
                 }
-                s.trophies.filter { it.kind == "award" }.groupBy { it.name }.entries
+                s.trophies.filter { !it.isTitle }.groupBy { it.name }.entries
                     .sortedWith(compareByDescending<Map.Entry<String, List<Trophy>>> { it.value.size }.thenByDescending { e -> e.value.maxOf { it.year } })
                     .forEach { (name, list) ->
                         val y0 = list.minOf { it.year }; val y1 = list.maxOf { it.year }

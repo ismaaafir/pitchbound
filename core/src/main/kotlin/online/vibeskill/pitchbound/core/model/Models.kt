@@ -211,7 +211,13 @@ class Cup(
 }
 
 /** A trophy or award in the cabinet. */
-class Trophy(val name: String, val year: Int, val team: String, val kind: String)
+/** [kind]: team titles "league", "cup", "nations"; individual honours "boot" (top scorer), "star" (best young
+ *  player), "gala" (Golden Pitch) and "award" (the rest: monthly awards, team of the season). */
+class Trophy(val name: String, val year: Int, val team: String, val kind: String) {
+    val isTitle: Boolean get() = kind == "league" || kind == "cup" || kind == "nations"
+    /** Big enough to stand on the shelves: titles and the major individual honours. */
+    val onShelf: Boolean get() = kind != "award"
+}
 
 class EventChoiceView(val id: String, val label: String, val preview: String)
 

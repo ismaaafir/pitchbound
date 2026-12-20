@@ -91,8 +91,8 @@ object Extras {
     /** Your all-time score on the same scale as the legends. */
     fun myScore(s: GameState): Int {
         val goals = careerGoals(s); val apps = s.history.sumOf { it.apps } + s.season.stats.apps
-        val titles = s.trophies.count { it.kind != "award" }
-        val galas = s.trophies.count { it.kind == "award" && it.name.startsWith(Tr.t("Golden Pitch")) }
+        val titles = s.trophies.count { it.isTitle }
+        val galas = s.trophies.count { it.kind == "gala" || it.kind == "award" && it.name.startsWith(Tr.t("Golden Pitch")) }
         return goals + apps / 4 + titles * 12 + galas * 40
     }
 

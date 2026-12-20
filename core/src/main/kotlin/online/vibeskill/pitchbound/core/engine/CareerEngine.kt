@@ -810,8 +810,8 @@ class CareerEngine(val data: GameData) {
         val months = st.ratings.chunked(4).count { it.size >= 3 && it.average() >= 7.4 }
         repeat(months) { award(s, Tr.f("Player of the Month · {0}", league), honours) }
         val top = Career.topScorers(this, s, tier, 1).firstOrNull()
-        if (top != null && top.player && st.leagueGoals >= 5) award(s, Tr.f("Top scorer · {0}", league), honours)
-        if (p.age <= 21 && st.apps >= 8 && st.avgRating >= 7.0) award(s, Tr.f("Best young player · {0}", league), honours)
+        if (top != null && top.player && st.leagueGoals >= 5) award(s, Tr.f("Top scorer · {0}", league), honours, "boot")
+        if (p.age <= 21 && st.apps >= 8 && st.avgRating >= 7.0) award(s, Tr.f("Best young player · {0}", league), honours, "star")
         if (st.apps >= 10 && st.avgRating >= 7.2) award(s, Tr.f("Team of the season · {0}", league), honours)
         val role = rules.role(s)
         val repDelta = ((st.avgRating - 6.0).coerceAtLeast(-1.0) * t.repPerRatingPoint * (if (st.apps > 0) 1 else 0) +
@@ -829,7 +829,7 @@ class CareerEngine(val data: GameData) {
         val gala = withRng(s) { rng -> Career.gala(this, s, record, rng) }
         phone(s, Tr.t("Golden Pitch Gala"), Tr.f("The Golden Pitch {0}: 1. {1}  2. {2}  3. {3}. You finished {4}.", gala.year,
             gala.top3[0].first, gala.top3[1].first, gala.top3[2].first, if (gala.playerRank <= 50) ordinalOf(gala.playerRank) else "—"))
-        if (gala.playerRank == 1) award(s, Tr.t("Golden Pitch"), null)
+        if (gala.playerRank == 1) award(s, Tr.t("Golden Pitch"), null, "gala")
         s.lastGalaRank = gala.playerRank
         // contract and squad status
         s.contractYears = (s.contractYears - 1).coerceAtLeast(0)
@@ -868,8 +868,8 @@ class CareerEngine(val data: GameData) {
         return ActionResult.ok()
     }
 
-    private fun award(s: GameState, name: String, honours: MutableList<String>?) {
-        s.trophies += Trophy(name, s.season.year, rules.clubName(s.player.clubId), "award")
+    private fun award(s: GameState, name: String, honours: MutableList<String>?, kind: String = "award") {
+        s.trophies += Trophy(name, s.season.year, rules.clubName(s.player.clubId), kind)
         honours?.add(name)
         phone(s, Tr.t("Awards"), Tr.f("You won: {0}", name))
     }

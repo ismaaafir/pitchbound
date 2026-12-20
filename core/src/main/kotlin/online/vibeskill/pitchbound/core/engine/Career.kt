@@ -130,14 +130,14 @@ object Career {
         out += Tr.t("Career goals") to "${h.sumOf { it.goals } + s.season.stats.goals}"
         out += Tr.t("Career assists") to "${h.sumOf { it.assists } + s.season.stats.assists}"
         out += Tr.t("International caps") to "${s.natCaps} (${s.natGoals} " + Tr.t("goals") + ")"
-        out += Tr.t("Trophies") to "${s.trophies.count { it.kind != "award" }}"
-        out += Tr.t("Awards") to "${s.trophies.count { it.kind == "award" }}"
+        out += Tr.t("Trophies") to "${s.trophies.count { it.isTitle }}"
+        out += Tr.t("Awards") to "${s.trophies.count { !it.isTitle }}"
         return out
     }
 
     /** Year-end gala: score from the season (rating, goals, trophies, reputation, league level). Rivals are invented. */
     fun gala(engine: CareerEngine, s: GameState, rec: SeasonRecord, rng: Rng): GalaResult {
-        val trophiesThisYear = s.trophies.count { it.year == rec.year && it.kind != "award" }
+        val trophiesThisYear = s.trophies.count { it.year == rec.year && it.isTitle }
         // the world's best is a great player on the biggest stage, not just a prolific one in a small league
         val ovr = engine.rules.overall(s.player)
         val level = engine.levelOf(s, s.player.clubId)

@@ -316,7 +316,7 @@ class GameFlowTest {
         click("offer_0"); waitPhase(Phase.TRAINING)
 
         // a few trophies in the cabinet, then the tables
-        advanceUntil { _, s -> (s.trophies.count { it.kind != "award" } >= 4 && s.trophies.size >= 6 || s.player.age >= 32) && s.phase == Phase.TRAINING && s.week in 5..9 }
+        advanceUntil { _, s -> (s.trophies.count { it.onShelf } >= 4 && s.trophies.size >= 6 || s.player.age >= 32) && s.phase == Phase.TRAINING && s.week in 5..9 }
         click("tab_CAREER"); scrollTo("trophy_shelves"); shot("06-trophies")
         click("tab_LEAGUE"); shot("07-league")
         click("tab_WEEK"); shot("08-week")

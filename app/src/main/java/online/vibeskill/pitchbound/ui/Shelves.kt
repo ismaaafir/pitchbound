@@ -70,6 +70,36 @@ private fun DrawScope.trophy(kind: String) {
             drawCircle(Color(0xFFB0B8BC), w * 0.3f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.025f))
             drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF1B8), GOLD, GOLD_DARK), c, w * 0.18f), w * 0.17f, c)
         }
+        "boot" -> { // the golden boot
+            val boot = Path().apply {
+                moveTo(w * 0.34f, h * 0.1f); lineTo(w * 0.6f, h * 0.1f); lineTo(w * 0.6f, h * 0.5f)
+                quadraticTo(w * 0.9f, h * 0.55f, w * 0.88f, h * 0.7f); lineTo(w * 0.3f, h * 0.72f); quadraticTo(w * 0.26f, h * 0.5f, w * 0.34f, h * 0.1f); close()
+            }
+            drawPath(boot, Brush.linearGradient(listOf(GOLD_DARK, GOLD, Color(0xFFFFF1B8), GOLD), Offset(0f, 0f), Offset(w, h)))
+            drawLine(GOLD_DARK, Offset(w * 0.36f, h * 0.3f), Offset(w * 0.58f, h * 0.3f), w * 0.03f)
+            drawLine(GOLD_DARK, Offset(w * 0.36f, h * 0.4f), Offset(w * 0.58f, h * 0.4f), w * 0.03f)
+            for (k in 0..2) drawCircle(GOLD_DARK, w * 0.035f, Offset(w * (0.42f + k * 0.16f), h * 0.76f))
+        }
+        "gala" -> { // the golden ball on a column
+            drawRoundRect(GOLD_DARK, Offset(w * 0.42f, h * 0.55f), Size(w * 0.16f, h * 0.3f), CornerRadius(3f))
+            val c = Offset(w * 0.5f, h * 0.32f)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF6CF), GOLD, GOLD_DARK), Offset(w * 0.42f, h * 0.24f), w * 0.36f), w * 0.28f, c)
+            val st = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.025f)
+            drawArc(GOLD_DARK, 200f, 140f, false, Offset(w * 0.26f, h * 0.12f), Size(w * 0.48f, h * 0.4f), style = st)
+            drawArc(GOLD_DARK, 20f, 140f, false, Offset(w * 0.26f, h * 0.12f), Size(w * 0.48f, h * 0.4f), style = st)
+        }
+        "star" -> { // a silver star on a stand
+            drawLine(Color(0xFF7D868A), Offset(w * 0.5f, h * 0.6f), Offset(w * 0.5f, h * 0.86f), w * 0.09f)
+            val star = Path(); val cx = w * 0.5f; val cy = h * 0.34f
+            for (k in 0 until 10) {
+                val r = if (k % 2 == 0) w * 0.36f else w * 0.15f
+                val a = Math.PI * (k / 5.0) - Math.PI / 2
+                val x = cx + r * kotlin.math.cos(a).toFloat(); val y = cy + r * kotlin.math.sin(a).toFloat()
+                if (k == 0) star.moveTo(x, y) else star.lineTo(x, y)
+            }
+            star.close()
+            drawPath(star, Brush.linearGradient(listOf(Color(0xFF9EA7AB), Color.White, Color(0xFF9EA7AB))))
+        }
         "nations" -> { // a globe held up
             drawLine(GOLD_DARK, Offset(w * 0.5f, h * 0.55f), Offset(w * 0.5f, h * 0.84f), w * 0.1f)
             drawCircle(Brush.radialGradient(listOf(Color.White, GOLD, GOLD_DARK), Offset(w * 0.42f, h * 0.25f), w * 0.4f), w * 0.3f, Offset(w * 0.5f, h * 0.32f))
@@ -116,7 +146,7 @@ fun shareCard(context: Context, engine: CareerEngine, s: GameState) {
     t.textSize = 84f; c.drawText(p.name.uppercase().take(18), 70f, 860f, t)
     t.textSize = 44f; t.color = 0xFFCFD8DC.toInt(); c.drawText(Tr.f("Age {0} · {1}", p.age, engine.rules.clubName(p.clubId)).take(40), 72f, 930f, t)
     val goals = Extras.careerGoals(s); val apps = s.history.sumOf { it.apps } + s.season.stats.apps
-    val titles = s.trophies.count { it.kind != "award" }
+    val titles = s.trophies.count { it.isTitle }
     val stats = listOf(Tr.t("Matches") to apps, Tr.t("Goals") to goals, Tr.t("Titles") to titles, Tr.t("Caps") to s.natCaps)
     stats.forEachIndexed { i, (label, v) ->
         val x = 72f + i * 250f

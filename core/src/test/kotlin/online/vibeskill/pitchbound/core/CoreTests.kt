@@ -83,7 +83,7 @@ object CoreTests {
                 if (s.phase == Phase.TRAINING && s.player.coins > 3000 && s.boots.isEmpty()) assertTrue(engine.buyBoots(s, "strike").ok)
                 engine.availableSponsors(s).firstOrNull()?.let { assertTrue(engine.signSponsor(s, it.id).ok) }
             }
-            awards += s.trophies.count { it.kind == "award" }
+            awards += s.trophies.count { !it.isTitle }
             assertTrue(engine.marketValue(s) > 0)
             assertEquals(SaveCodec.encode(s), SaveCodec.encode(SaveCodec.decode(SaveCodec.encode(s))))
         }
