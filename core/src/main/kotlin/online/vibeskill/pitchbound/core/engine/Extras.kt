@@ -109,11 +109,14 @@ object Extras {
         val level = engine.levelOf(s, s.player.clubId)
         val reward = (when (level) { 1 -> 1800; 2 -> 1000; 3 -> 600; 4 -> 350; else -> 200 }).toInt()
         val apps = (weeks * k * 0.8).roundToInt().coerceAtLeast(3)
+        // a starter is never asked just to play; a name is asked for a higher rating
+        val third = if (role == SquadRole.STARTER) Objective("wins", (weeks * 0.5).roundToInt(), reward / 2) else Objective("apps", apps, reward / 2)
+        val ratingTarget = if (s.player.reputation >= 80) 74 else 70
         s.objectives += when (s.player.position) {
-            Position.STRIKER -> listOf(Objective("goals", (weeks * k * 0.75).roundToInt().coerceAtLeast(2), reward), Objective("rating", 70, reward / 2), Objective("apps", apps, reward / 2))
-            Position.WINGER -> listOf(Objective("goals", (weeks * k * 0.45).roundToInt().coerceAtLeast(2), reward), Objective("assists", (weeks * k * 0.35).roundToInt().coerceAtLeast(2), reward), Objective("apps", apps, reward / 2))
-            Position.MIDFIELDER -> listOf(Objective("assists", (weeks * k * 0.45).roundToInt().coerceAtLeast(2), reward), Objective("rating", 70, reward / 2), Objective("wins", (weeks * 0.45).roundToInt(), reward))
-            Position.DEFENDER -> listOf(Objective("wins", (weeks * 0.45).roundToInt(), reward), Objective("rating", 70, reward / 2), Objective("apps", apps, reward / 2))
+            Position.STRIKER -> listOf(Objective("goals", (weeks * k * 0.75).roundToInt().coerceAtLeast(2), reward), Objective("rating", ratingTarget, reward / 2), third)
+            Position.WINGER -> listOf(Objective("goals", (weeks * k * 0.45).roundToInt().coerceAtLeast(2), reward), Objective("assists", (weeks * k * 0.35).roundToInt().coerceAtLeast(2), reward), third)
+            Position.MIDFIELDER -> listOf(Objective("assists", (weeks * k * 0.45).roundToInt().coerceAtLeast(2), reward), Objective("rating", ratingTarget, reward / 2), Objective("wins", (weeks * 0.45).roundToInt(), reward))
+            Position.DEFENDER -> listOf(Objective("wins", (weeks * 0.45).roundToInt(), reward), Objective("rating", ratingTarget, reward / 2), if (role == SquadRole.STARTER) Objective("apps", weeks - 1, reward / 2) else Objective("apps", apps, reward / 2))
         }
     }
 
