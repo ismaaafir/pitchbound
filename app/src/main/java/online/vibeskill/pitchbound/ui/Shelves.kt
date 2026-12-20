@@ -64,11 +64,12 @@ fun TrophyShelves(trophies: List<Trophy>) {
     }
 }
 
-/** Illustrated trophies; kinds without one ("star") are drawn. */
+/** Illustrated trophies; any other kind is drawn. */
 private val TROPHY_ART = mapOf(
     "league" to online.vibeskill.pitchbound.R.drawable.trophy_league, "cup" to online.vibeskill.pitchbound.R.drawable.trophy_cup,
     "continental" to online.vibeskill.pitchbound.R.drawable.trophy_continental, "nations" to online.vibeskill.pitchbound.R.drawable.trophy_nations,
     "boot" to online.vibeskill.pitchbound.R.drawable.trophy_boot, "gala" to online.vibeskill.pitchbound.R.drawable.trophy_gala,
+    "star" to online.vibeskill.pitchbound.R.drawable.trophy_star,
 )
 
 private val GOLD = Color(0xFFF2C230); private val GOLD_DARK = Color(0xFFB8860B); private val SILVER = Color(0xFFCFD8DC)

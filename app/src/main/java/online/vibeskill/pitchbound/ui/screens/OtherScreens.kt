@@ -176,7 +176,7 @@ fun CareerScreen(
                 Text(Tr.t("Reputation grows with goals, ratings above 7, awards and titles. Scouts watch every match."), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (s.trophies.any { it.onShelf }) item { Box(Modifier.testTag("trophy_shelves")) { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.onShelf }) } }
+        if (s.trophies.any { it.onShelf }) item { Box(Modifier.testTag("trophy_shelves").padding(top = 14.dp)) { online.vibeskill.pitchbound.ui.TrophyShelves(s.trophies.filter { it.onShelf }) } }
         item { online.vibeskill.pitchbound.ui.ShareCardButton(engine, s) }
         item { ObjectivesCard(engine, s) }
         item {
