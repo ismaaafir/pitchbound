@@ -1,5 +1,6 @@
 package online.vibeskill.pitchbound.core.scene
 
+import kotlin.math.sign
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -323,6 +324,18 @@ class MomentScene(
                 }
             }
         }
+    }
+
+    /** Why a chance did not go in, as a label key and a number (metres), so a miss reads as a cause, not a dice roll. */
+    fun missCause(): Pair<String, Double>? = when (verdict()) {
+        Verdict.SAVED -> (if (keeperLean != 0.0 && sign(target.x) == sign(keeperLean)) "saved_read" else "saved_good") to 0.0
+        Verdict.WIDE -> "wide_by" to (abs(target.x) - GOAL_HALF).coerceIn(0.1, 9.9)
+        Verdict.OVER -> "over_by" to (target.z - GOAL_H).coerceIn(0.1, 9.9)
+        Verdict.WALL -> "wall" to 0.0
+        Verdict.BLOCKED -> "blocked" to 0.0
+        Verdict.INTERCEPTED -> "intercepted" to 0.0
+        Verdict.LOST_BALL -> "lost" to 0.0
+        else -> null
     }
 
     /** The ball's position at time t (0..1). */

@@ -174,7 +174,7 @@ fun MomentAim(
                 holding -> Tr.t("Let go in the green. Flick sideways to bend it.")
                 lean > 0.3 -> Tr.t("The keeper leans right. Beat him to the left.")
                 lean < -0.3 -> Tr.t("The keeper leans left. Beat him to the right.")
-                else -> Tr.t("Touch where you want the ball. Hold for power.")
+                else -> Tr.t("Drag to aim, hold for power")
             },
             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             // full screen: the hint sits under the odds, never over the player

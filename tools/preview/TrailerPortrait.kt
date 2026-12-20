@@ -98,21 +98,17 @@ fun main(args: Array<String>) {
     }
     // 0–3 s: the goal first
     moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 3.0, 0.45, "Your shot.\nYour goal.", "Drag to aim, hold for power", showFinger = true)
-    // 3–6 s: the control
-    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 3.0, 0.4, "Bend it\ninto the corner", "Flick to curl", showFinger = true)
-    // a career beat early: the contract
+    // the career straight away: a contract, then the cabinet
     phone("04-offer.png", 1.3, "Sign your\nnext contract", "Wage, length, role, bonus")
-    // more moment types
-    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 2.0, 0.4, "12 match\nmoments", "Headers")
-    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.8, 0.3, "12 match\nmoments", "Assists count")
-    moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.7, 0.3, "12 match\nmoments", "Last-ditch tackles")
-    moment("volley", 0, true, ShotInput(-0.7, 0.3, 0.6, 0.0), 51L, 1.7, 0.25, "12 match\nmoments", "Volleys")
-    // 13–16 s: slow-motion replay
-    moment("long_shot", 0, true, ShotInput(0.8, 0.85, 0.75, 0.0), 61L, 3.0, 0.12, "Every goal\nin slow motion", "Share it as a clip", slow = true)
-    // 16–22 s: the career
-    phone("05-national.png", 1.2, "Play for\nyour country", "Groups, knockouts, penalties")
+    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.8, 0.4, "Bend it\ninto the corner", "Flick to curl", showFinger = true)
     phone("06-trophies.png", 1.2, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
+    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.9, 0.4, "Rise for\nthe header", "12 kinds of moment")
+    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.7, 0.3, "Pick\nthe pass", "Assists count")
+    moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.6, 0.3, "Stop their\nstriker", "Last-ditch tackles")
+    moment("long_shot", 0, true, ShotInput(0.8, 0.85, 0.75, 0.0), 61L, 2.8, 0.12, "Every goal\nin slow motion", "Share it as a clip", slow = true)
+    phone("05-national.png", 1.2, "Play for\nyour country", "Groups, knockouts, penalties")
     phone("07-life.png", 1.2, "Live the life", "Homes, cars, businesses")
+    phone("09-league.png", 1.1, "12 countries,\n288 clubs", "Three divisions each")
     // end card to 25 s
     val left = 25 * FPS - frames
     for (i in 0 until left) {

@@ -162,4 +162,4 @@ fun ChoiceRow(
     }
 }
 
-fun signed(v: Int) = if (v >= 0) "+$v" else "−${-v}"
+fun signed(v: Int) = if (v > 0) "+$v" else if (v == 0) "0" else "−${-v}"

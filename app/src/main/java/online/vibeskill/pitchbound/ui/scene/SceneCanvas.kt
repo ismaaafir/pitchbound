@@ -93,4 +93,9 @@ fun sceneLabels() = SceneLabels(
         Verdict.POST to Tr.t("OFF THE POST!"), Verdict.BAR to Tr.t("OFF THE BAR!"),
     ),
     replay = Tr.t("REPLAY"),
+    causes = mapOf(
+        "saved_read" to Tr.t("He read it: you went his way"), "saved_good" to Tr.t("Good shot, better save"),
+        "wide_by" to Tr.t("Wide by {0} m"), "over_by" to Tr.t("Over by {0} m"), "wall" to Tr.t("Into the wall: it needed more height"),
+        "blocked" to Tr.t("A defender got a foot to it"), "intercepted" to Tr.t("The pass was cut out"), "lost" to Tr.t("Tackled before you could shoot"),
+    ),
 )

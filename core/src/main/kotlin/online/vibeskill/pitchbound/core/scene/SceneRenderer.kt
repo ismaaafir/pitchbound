@@ -61,8 +61,8 @@ class SceneColors(
 }
 
 /** Text shown on the pitch, already translated by the app. */
-class SceneLabels(val verdicts: Map<Verdict, String>, val replay: String = "REPLAY", val scorer: String = "") {
-    fun withScorer(line: String) = SceneLabels(verdicts, replay, line)
+class SceneLabels(val verdicts: Map<Verdict, String>, val replay: String = "REPLAY", val scorer: String = "", val causes: Map<String, String> = emptyMap()) {
+    fun withScorer(line: String) = SceneLabels(verdicts, replay, line, causes)
 }
 
 /**
@@ -251,6 +251,19 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             for ((dx, dy) in listOf(-o to 0.0, o to 0.0, 0.0 to -o, 0.0 to o, -o to -o, o to o, -o to o, o to -o)) c.text(text, w / 2 + dx, cy + dy, size, edge)
             c.text(text, w / 2, cy + o * 0.9, size, 0x66000000)
             c.text(text, w / 2, cy, size, fill)
+            // a miss says why, under the word
+            if (!good && f.verdict != Verdict.THEY_SCORE) scene.missCause()?.let { (key, m) ->
+                labels.causes[key]?.let { line ->
+                    val ck = seg(k, 0.4, 1.0)
+                    if (ck > 0) {
+                        val txt = line.replace("{0}", "%.1f".format(m))
+                        val ts = size * 0.34
+                        val tw = txt.length * ts * 0.58 + ts * 1.2
+                        c.fillRect(w / 2 - tw / 2, cy + size * 0.62, tw, ts * 1.5, (((ck * 200).toInt()) shl 24) or 0x0B140F)
+                        c.text(txt, w / 2, cy + size * 0.62 + ts * 0.75, ts, (((ck * 255).toInt().coerceAtMost(255)) shl 24) or 0xFFFFFF)
+                    }
+                }
+            }
             // the scorer's line inside the ribbon, under the word (nothing hangs over the players)
             if (big && labels.scorer.isNotEmpty()) {
                 val ck = seg(k, 0.5, 1.0)
@@ -477,7 +490,10 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         const val HAIR_COUNT = 6
 
         /** Head and shoulders facing us: the player's look on the new-career screen, the player card and the icon. */
-        fun drawPortrait(c: Canvas2D, skinIdx: Int, hairStyle: Int, kit: Int, trim: Int, hairCol: Int = 0xFF1E1A16.toInt(), smile: Boolean = true) {
+        /** The hero's hair colour, the same in the match scenes and in every portrait. */
+        fun heroHairColor(skinIdx: Int, hairStyle: Int): Int = HAIRS[((skinIdx * 7 + hairStyle) % HAIRS.size + HAIRS.size) % HAIRS.size]
+
+        fun drawPortrait(c: Canvas2D, skinIdx: Int, hairStyle: Int, kit: Int, trim: Int, hairCol: Int = heroHairColor(skinIdx, hairStyle), smile: Boolean = true) {
             val w = c.width; val h = c.height
             val ink = 0xFF0B140F.toInt()
             val skin = SKINS[((skinIdx % SKINS.size) + SKINS.size) % SKINS.size]

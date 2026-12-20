@@ -344,7 +344,9 @@ class CareerEngine(val data: GameData) {
         if (minutes < 45) n = minOf(n, 2)
         if (first) n = maxOf(n, 3)
         val from = 91 - minutes
-        val mins = (0 until n).map { from + rng.nextInt(minutes.coerceAtLeast(1)) }.sorted().toMutableList()
+        // spread over the player's minutes: one moment per slice, so two never come a minute apart
+        val slot = (minutes.coerceAtLeast(n) / n.coerceAtLeast(1))
+        val mins = (0 until n).map { i -> from + i * slot + rng.nextInt((slot * 0.7).toInt().coerceAtLeast(1)) }.toMutableList()
         for (i in 1 until mins.size) if (mins[i] <= mins[i - 1]) mins[i] = mins[i - 1] + 1
         val out = ArrayList<Pair<String, Int>>()
         for ((i, m) in mins.withIndex()) {

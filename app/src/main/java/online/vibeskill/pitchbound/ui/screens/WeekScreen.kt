@@ -113,14 +113,14 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
         PbCard(highlight = ctx.comp != "league") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel(if (ctx.comp == "league") Tr.f("Matchday {0} / {1}", s.week + 1, engine.weeksPerSeason) else ctx.title, Modifier.weight(1f), color = Pb.Amber)
-                Pill(if (home) Tr.t("Home") else Tr.t("Away"), Pb.ChalkDim)
+                if (!ctx.us.startsWith("nat:")) Pill(if (home) Tr.t("Home") else Tr.t("Away"), Pb.ChalkDim)
             }
             Spacer(Modifier.height(14.dp))
             Scoreboard(engine, ctx.home, ctx.away, null, null)
             Spacer(Modifier.height(10.dp))
             val usName = engine.comps.teamName(ctx.us)
             Text((if (tablePos > 0) Tr.f("{0}: {1} in the table", engine.comps.teamName(opp), ordinal(tablePos)) + "\n" else "") +
-                Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player)),
+                Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player)).replace(" · ", "\u00A0·\u00A0"),
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (ctx.knockout) Text(Tr.t("Knockout: a draw goes to penalties."), style = MaterialTheme.typography.bodyMedium, color = Pb.Amber, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
@@ -419,7 +419,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val terms = buildString {
                 append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
-                append(" · ").append(o.role.label).append(" · ").append((if (o.wage == s.player.wage) Tr.f("{0}/wk", o.wage) else Tr.f("{0}/wk ({1})", o.wage, signed(o.wage - s.player.wage))).replace("/", "/\u2060").replace(" (", "\u00A0("))
+                append(" · ").append(o.role.label).append(" · ").append((if (o.wage == s.player.wage) Tr.f("{0}/wk", "%,d".format(o.wage)) else Tr.f("{0}/wk ({1})", "%,d".format(o.wage), signed(o.wage - s.player.wage))).replace("/", "/\u2060").replace(" (", "\u00A0("))
                 if (!o.stay) append(" · ").append(if (o.years == 1) Tr.t("1 season") else Tr.f("{0} seasons", o.years))
                 if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", o.goalBonus))
                 if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", o.signingBonus))

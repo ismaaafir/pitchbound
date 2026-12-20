@@ -16,7 +16,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // the app is dark: light status-bar icons, so the clock and battery stay readable
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         val app = application as PitchboundApp
         // CI/store testing: `am start --es pb_consent_test eea` asks UMP for the EEA form (only honoured on test devices).
         if (intent?.getStringExtra("pb_consent_test") == "eea") app.ads.consentTestEea = true

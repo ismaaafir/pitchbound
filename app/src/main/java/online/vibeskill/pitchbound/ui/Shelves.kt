@@ -42,7 +42,9 @@ fun TrophyShelves(trophies: List<Trophy>) {
         for (row in trophies.reversed().chunked(4)) {
             Row(Modifier.fillMaxWidth().height(118.dp)) {
                 for (t in row) Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(64.dp, 76.dp)) { trophy(t.kind) }
+                    // titles stand tall; individual honours are smaller pieces on the same shelf
+                    if (t.isTitle) Canvas(Modifier.size(64.dp, 76.dp)) { trophy(t.kind) }
+                    else Box(Modifier.size(64.dp, 76.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) { Canvas(Modifier.size(46.dp, 56.dp)) { trophy(t.kind) } }
                     Text(t.name, color = Pb.Chalk, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))
                     Text("${t.year}", color = Pb.Amber, fontSize = 10.sp)
                 }
@@ -62,13 +64,25 @@ private fun DrawScope.trophy(kind: String) {
     // plinth
     drawRoundRect(Color(0xFF2B2B2B), Offset(w * 0.25f, h * 0.84f), Size(w * 0.5f, h * 0.16f), CornerRadius(4f))
     when (kind) {
-        "league" -> { // the champions' plate on a stand: silver rings around a gold centre
-            drawLine(GOLD_DARK, Offset(w * 0.5f, h * 0.7f), Offset(w * 0.5f, h * 0.86f), w * 0.1f)
-            val c = Offset(w * 0.5f, h * 0.4f)
-            drawCircle(Brush.linearGradient(listOf(Color(0xFF9EA7AB), Color.White, Color(0xFF9EA7AB))), w * 0.42f, c)
-            drawCircle(Color(0xFF7D868A), w * 0.42f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.03f))
-            drawCircle(Color(0xFFB0B8BC), w * 0.3f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.025f))
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF1B8), GOLD, GOLD_DARK), c, w * 0.18f), w * 0.17f, c)
+        "league" -> { // the champions' cup: big, gold, two tall handles and a lid
+            val body = Path().apply { moveTo(w * 0.22f, h * 0.16f); lineTo(w * 0.78f, h * 0.16f); quadraticTo(w * 0.78f, h * 0.56f, w * 0.5f, h * 0.62f); quadraticTo(w * 0.22f, h * 0.56f, w * 0.22f, h * 0.16f); close() }
+            drawPath(body, Brush.linearGradient(listOf(GOLD_DARK, GOLD, Color(0xFFFFF1B8), GOLD, GOLD_DARK)))
+            val st = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.07f)
+            drawArc(GOLD_DARK, 70f, 220f, false, Offset(w * 0.02f, h * 0.14f), Size(w * 0.32f, h * 0.36f), style = st)
+            drawArc(GOLD_DARK, -110f, 220f, false, Offset(w * 0.66f, h * 0.14f), Size(w * 0.32f, h * 0.36f), style = st)
+            drawRoundRect(GOLD, Offset(w * 0.3f, h * 0.06f), Size(w * 0.4f, h * 0.1f), CornerRadius(6f))
+            drawCircle(GOLD, w * 0.06f, Offset(w * 0.5f, h * 0.05f))
+            drawLine(GOLD_DARK, Offset(w * 0.5f, h * 0.6f), Offset(w * 0.5f, h * 0.76f), w * 0.12f)
+            drawRoundRect(GOLD, Offset(w * 0.28f, h * 0.74f), Size(w * 0.44f, h * 0.1f), CornerRadius(3f))
+        }
+        "cup" -> { // the cup: a silver goblet
+            val cup = Path().apply { moveTo(w * 0.26f, h * 0.1f); lineTo(w * 0.74f, h * 0.1f); lineTo(w * 0.66f, h * 0.44f); quadraticTo(w * 0.5f, h * 0.6f, w * 0.34f, h * 0.44f); close() }
+            drawPath(cup, Brush.linearGradient(listOf(Color(0xFF8E989C), Color.White, SILVER, Color(0xFF8E989C))))
+            val st = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.05f)
+            drawArc(SILVER, 90f, 180f, false, Offset(w * 0.12f, h * 0.14f), Size(w * 0.22f, h * 0.22f), style = st)
+            drawArc(SILVER, -90f, 180f, false, Offset(w * 0.66f, h * 0.14f), Size(w * 0.22f, h * 0.22f), style = st)
+            drawLine(Color(0xFF8E989C), Offset(w * 0.5f, h * 0.56f), Offset(w * 0.5f, h * 0.78f), w * 0.08f)
+            drawRoundRect(SILVER, Offset(w * 0.34f, h * 0.76f), Size(w * 0.32f, h * 0.08f), CornerRadius(3f))
         }
         "boot" -> { // the golden boot
             val boot = Path().apply {
