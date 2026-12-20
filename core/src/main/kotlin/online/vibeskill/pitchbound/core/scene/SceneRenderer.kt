@@ -23,6 +23,8 @@ interface Canvas2D {
      * kit, skin and hair. Returns false when this canvas has no pictures; the figure is then drawn in code.
      */
     fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean = false
+    /** Draws a painted background picture into the rectangle; false when this canvas has none. */
+    fun backdrop(key: String, x: Double, y: Double, w: Double, h: Double): Boolean = false
 }
 
 /**
@@ -107,78 +109,83 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val cheering = f.verdict == Verdict.GOAL || f.verdict == Verdict.ASSIST
         val gloom = f.verdict == Verdict.THEY_SCORE
         c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF0C1510.toInt())
-        val rnd = java.util.Random(crowdSeed)
-        val tierH = 0.36 * horizonY.coerceAtLeast(h * 0.2)
-        val maxTiers = when (colors.stadium) { 3 -> 1; 2 -> 2; else -> 99 }
-        if (colors.stadium >= 2) { // open sky above the stands: daylight in the lower leagues, dusk in the middle
-            val top = if (colors.stadium == 3) 0xFF5E9BD6.toInt() else 0xFF1F2B4A.toInt()
-            val low = if (colors.stadium == 3) 0xFFB9DAF2.toInt() else 0xFF8A5A6A.toInt()
-            val bands = 24
-            for (i in 0 until bands) {
-                val u = i / (bands - 1.0)
-                c.fillRect(0.0, horizonY * i / bands, w, horizonY / bands + 1, mix(top, low, u))
-            }
-            val standTop = horizonY - 16 * px * zoom - tierH * maxTiers
-            if (colors.stadium == 3) { // trees and a few houses behind a small ground
-                val tr = java.util.Random(crowdSeed * 7)
-                var tx = -20.0
-                while (tx < w + 20) { val r0 = (14 + tr.nextInt(16)) * px; c.fillEllipse(tx, standTop + 2 * px, r0, r0 * 0.9, if (tr.nextBoolean()) 0xFF2F5D3A.toInt() else 0xFF3B6E44.toInt()); tx += r0 * 1.3 }
-                c.fillEllipse(w * 0.2, horizonY * 0.22, 34 * px, 9 * px, 0xCCFFFFFF.toInt()); c.fillEllipse(w * 0.72, horizonY * 0.14, 46 * px, 11 * px, 0xB3FFFFFF.toInt())
-            }
-            c.fillRect(0.0, standTop - 4 * px, w, 5 * px, 0xFF1C2620.toInt())   // the back wall of the stand
-        }
-        val fanR = 3.6 * px * zoom.coerceAtMost(1.3) / detail.coerceIn(0.5, 1.0)       // small heads: the crowd is a backdrop, not the subject
-        var y = horizonY - 16 * px * zoom - fanR
-        var row = 0
-        val swayT = t * 30
-        val waveAt = ((t * 1.4 + (crowdSeed and 0xFF) / 255.0) % 1.6) - 0.3
-        while (y > -fanR * 2) {
-            val tier = ((horizonY - y) / tierH).toInt()
-            if (tier >= maxTiers) break
-            if (horizonY - y > h * 0.24) break                       // the stands stop at about a quarter of the screen: roof and lights above
-            if (row > 0 && ((horizonY - y) % tierH) < fanR * 2.6 && tier >= 1) {
-                // concrete band between tiers
-                c.fillRect(0.0, y - fanR * 0.4, w, fanR * 1.6, 0xFF1C2620.toInt()); y -= fanR * 2.0; row++; continue
-            }
-            val dim = (0.82 - tier * 0.2 - row * 0.008).coerceAtLeast(0.3)
-            var x = -fanR + (row % 2) * fanR * 1.1
-            while (x < w + fanR) {
-                val pick = rnd.nextInt(10); val away = pick == 7
-                if (colors.stadium == 3 && rnd.nextInt(10) < 4) { // a small crowd: empty seats between the fans
-                    c.fillRect(x - fanR * 0.7, y + fanR * 0.6, fanR * 1.4, fanR * 0.5, shade(0xFF7A8A80.toInt(), dim)); x += fanR * 2.1; continue
+        // an illustrated ground behind the pitch when the canvas has pictures; the drawn crowd otherwise
+        val bh = max(w * 9.0 / 21.0, horizonY + 2); val bw2 = bh * 21.0 / 9.0
+        val painted = c.backdrop("stand_" + when (colors.stadium) { 3 -> "small"; 2 -> "mid"; else -> "big" }, (w - bw2) / 2, horizonY + 2 - bh, bw2, bh)
+        if (!painted) {
+            val rnd = java.util.Random(crowdSeed)
+            val tierH = 0.36 * horizonY.coerceAtLeast(h * 0.2)
+            val maxTiers = when (colors.stadium) { 3 -> 1; 2 -> 2; else -> 99 }
+            if (colors.stadium >= 2) { // open sky above the stands: daylight in the lower leagues, dusk in the middle
+                val top = if (colors.stadium == 3) 0xFF5E9BD6.toInt() else 0xFF1F2B4A.toInt()
+                val low = if (colors.stadium == 3) 0xFFB9DAF2.toInt() else 0xFF8A5A6A.toInt()
+                val bands = 24
+                for (i in 0 until bands) {
+                    val u = i / (bands - 1.0)
+                    c.fillRect(0.0, horizonY * i / bands, w, horizonY / bands + 1, mix(top, low, u))
                 }
-                val oursFan = if (colors.homeCrowd) !away else away   // the fans in our colours
-                val shirt = shade(when (pick) { 0, 1, 2, 3 -> colors.crowdMain; 4 -> colors.crowdTrim; 5 -> shade(colors.crowdMain, 0.7); 6 -> 0xFF39443E.toInt(); 7 -> colors.crowdAway; else -> shade(colors.crowdMain, 0.85) }, dim)
-                val skin = shade(CROWD_SKIN[rnd.nextInt(4)], dim)
-                val jump = when {
-                    cheering && oursFan -> abs(sin(swayT + x * 0.05 + row)) * 7 * px
-                    gloom && !oursFan -> abs(sin(swayT + x * 0.05)) * 6 * px
-                    else -> abs(sin(t * 6 + x * 0.3 + row)) * 0.8 * px      // a crowd is never perfectly still
-                } * (if (cheering || gloom) f.verdictIn else 1.0)
-                // a Mexican wave rolls along the stands while the play builds
-                val inWave = !cheering && !gloom && abs(x / w - waveAt) < 0.05
-                val fy = y - jump - (if (inWave) fanR * 1.1 * (1 - abs(x / w - waveAt) / 0.05) else 0.0)
-                c.fillEllipse(x, fy + fanR * 1.05, fanR * 1.05, fanR * 0.95, shirt)
-                c.fillEllipse(x, fy - fanR * 0.2, fanR * 0.62, fanR * 0.7, skin)
-                val roll = rnd.nextInt(9)
-                if ((cheering && oursFan && roll < 3) || inWave) { // arms up
-                    c.line(x - fanR * 0.7, fy + fanR * 0.5, x - fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
-                    c.line(x + fanR * 0.7, fy + fanR * 0.5, x + fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
-                } else if (cheering && oursFan && roll == 3) { // scarf held high over the head
-                    c.line(x - fanR * 0.6, fy + fanR * 0.5, x - fanR * 1.1, fy - fanR * 1.1, fanR * 0.32, skin)
-                    c.line(x + fanR * 0.6, fy + fanR * 0.5, x + fanR * 1.1, fy - fanR * 1.1, fanR * 0.32, skin)
-                    c.fillRect(x - fanR * 1.5, fy - fanR * 1.45, fanR * 3.0, fanR * 0.45, shade(colors.crowdTrim, dim))
-                } else if (roll == 4) c.fillRect(x - fanR * 0.9, fy + fanR * 0.6, fanR * 1.8, fanR * 0.35, shade(colors.crowdTrim, dim)) // scarf
-                x += fanR * 2.1 + rnd.nextInt(3) * px
+                val standTop = horizonY - 16 * px * zoom - tierH * maxTiers
+                if (colors.stadium == 3) { // trees and a few houses behind a small ground
+                    val tr = java.util.Random(crowdSeed * 7)
+                    var tx = -20.0
+                    while (tx < w + 20) { val r0 = (14 + tr.nextInt(16)) * px; c.fillEllipse(tx, standTop + 2 * px, r0, r0 * 0.9, if (tr.nextBoolean()) 0xFF2F5D3A.toInt() else 0xFF3B6E44.toInt()); tx += r0 * 1.3 }
+                    c.fillEllipse(w * 0.2, horizonY * 0.22, 34 * px, 9 * px, 0xCCFFFFFF.toInt()); c.fillEllipse(w * 0.72, horizonY * 0.14, 46 * px, 11 * px, 0xB3FFFFFF.toInt())
+                }
+                c.fillRect(0.0, standTop - 4 * px, w, 5 * px, 0xFF1C2620.toInt())   // the back wall of the stand
             }
-            y -= fanR * 2.05; row++
-        }
-        // roof edge and floodlight glow at the very top (the big grounds only)
-        if (colors.stadium == 1) c.fillRect(0.0, 0.0, w, 10 * px, 0xFF050807.toInt())
-        if (colors.stadium <= 2) for (k in 0..3) {
-            val lx = w * (0.12 + k * 0.25)
-            for (g in 4 downTo 1) c.fillEllipse(lx, 6 * px, g * 16 * px, g * 9 * px, ((14 + (4 - g) * 10) shl 24) or 0xFFF6D8)
-            c.fillEllipse(lx, 6 * px, 7 * px, 4 * px, 0xFFFFFDF0.toInt())
+            val fanR = 3.6 * px * zoom.coerceAtMost(1.3) / detail.coerceIn(0.5, 1.0)       // small heads: the crowd is a backdrop, not the subject
+            var y = horizonY - 16 * px * zoom - fanR
+            var row = 0
+            val swayT = t * 30
+            val waveAt = ((t * 1.4 + (crowdSeed and 0xFF) / 255.0) % 1.6) - 0.3
+            while (y > -fanR * 2) {
+                val tier = ((horizonY - y) / tierH).toInt()
+                if (tier >= maxTiers) break
+                if (horizonY - y > h * 0.24) break                       // the stands stop at about a quarter of the screen: roof and lights above
+                if (row > 0 && ((horizonY - y) % tierH) < fanR * 2.6 && tier >= 1) {
+                    // concrete band between tiers
+                    c.fillRect(0.0, y - fanR * 0.4, w, fanR * 1.6, 0xFF1C2620.toInt()); y -= fanR * 2.0; row++; continue
+                }
+                val dim = (0.82 - tier * 0.2 - row * 0.008).coerceAtLeast(0.3)
+                var x = -fanR + (row % 2) * fanR * 1.1
+                while (x < w + fanR) {
+                    val pick = rnd.nextInt(10); val away = pick == 7
+                    if (colors.stadium == 3 && rnd.nextInt(10) < 4) { // a small crowd: empty seats between the fans
+                        c.fillRect(x - fanR * 0.7, y + fanR * 0.6, fanR * 1.4, fanR * 0.5, shade(0xFF7A8A80.toInt(), dim)); x += fanR * 2.1; continue
+                    }
+                    val oursFan = if (colors.homeCrowd) !away else away   // the fans in our colours
+                    val shirt = shade(when (pick) { 0, 1, 2, 3 -> colors.crowdMain; 4 -> colors.crowdTrim; 5 -> shade(colors.crowdMain, 0.7); 6 -> 0xFF39443E.toInt(); 7 -> colors.crowdAway; else -> shade(colors.crowdMain, 0.85) }, dim)
+                    val skin = shade(CROWD_SKIN[rnd.nextInt(4)], dim)
+                    val jump = when {
+                        cheering && oursFan -> abs(sin(swayT + x * 0.05 + row)) * 7 * px
+                        gloom && !oursFan -> abs(sin(swayT + x * 0.05)) * 6 * px
+                        else -> abs(sin(t * 6 + x * 0.3 + row)) * 0.8 * px      // a crowd is never perfectly still
+                    } * (if (cheering || gloom) f.verdictIn else 1.0)
+                    // a Mexican wave rolls along the stands while the play builds
+                    val inWave = !cheering && !gloom && abs(x / w - waveAt) < 0.05
+                    val fy = y - jump - (if (inWave) fanR * 1.1 * (1 - abs(x / w - waveAt) / 0.05) else 0.0)
+                    c.fillEllipse(x, fy + fanR * 1.05, fanR * 1.05, fanR * 0.95, shirt)
+                    c.fillEllipse(x, fy - fanR * 0.2, fanR * 0.62, fanR * 0.7, skin)
+                    val roll = rnd.nextInt(9)
+                    if ((cheering && oursFan && roll < 3) || inWave) { // arms up
+                        c.line(x - fanR * 0.7, fy + fanR * 0.5, x - fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
+                        c.line(x + fanR * 0.7, fy + fanR * 0.5, x + fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
+                    } else if (cheering && oursFan && roll == 3) { // scarf held high over the head
+                        c.line(x - fanR * 0.6, fy + fanR * 0.5, x - fanR * 1.1, fy - fanR * 1.1, fanR * 0.32, skin)
+                        c.line(x + fanR * 0.6, fy + fanR * 0.5, x + fanR * 1.1, fy - fanR * 1.1, fanR * 0.32, skin)
+                        c.fillRect(x - fanR * 1.5, fy - fanR * 1.45, fanR * 3.0, fanR * 0.45, shade(colors.crowdTrim, dim))
+                    } else if (roll == 4) c.fillRect(x - fanR * 0.9, fy + fanR * 0.6, fanR * 1.8, fanR * 0.35, shade(colors.crowdTrim, dim)) // scarf
+                    x += fanR * 2.1 + rnd.nextInt(3) * px
+                }
+                y -= fanR * 2.05; row++
+            }
+            // roof edge and floodlight glow at the very top (the big grounds only)
+            if (colors.stadium == 1) c.fillRect(0.0, 0.0, w, 10 * px, 0xFF050807.toInt())
+            if (colors.stadium <= 2) for (k in 0..3) {
+                val lx = w * (0.12 + k * 0.25)
+                for (g in 4 downTo 1) c.fillEllipse(lx, 6 * px, g * 16 * px, g * 9 * px, ((14 + (4 - g) * 10) shl 24) or 0xFFF6D8)
+                c.fillEllipse(lx, 6 * px, 7 * px, 4 * px, 0xFFFFFDF0.toInt())
+            }
         }
         // camera flashes after a goal
         if (cheering) {

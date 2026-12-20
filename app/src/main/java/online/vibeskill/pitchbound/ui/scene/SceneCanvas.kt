@@ -42,11 +42,19 @@ class ComposeCanvas2D(private val ds: DrawScope) : Canvas2D {
 
     override fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean =
         drawSprite(ds.drawContext.canvas.nativeCanvas, key, cx, bottom, height, flip, kit, skin, hair)
+    override fun backdrop(key: String, x: Double, y: Double, w: Double, h: Double): Boolean =
+        drawBackdrop(ds.drawContext.canvas.nativeCanvas, key, x, y, w, h)
 }
 
 private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
 /** Draws one of the hero's illustrated poses; false when it is not available (the figure is then drawn in code). */
+internal fun drawBackdrop(c: android.graphics.Canvas, key: String, x: Double, y: Double, w: Double, h: Double): Boolean {
+    val bmp = SpriteBank.backdrop(key) ?: return false
+    c.drawBitmap(bmp, null, android.graphics.RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), spritePaint)
+    return true
+}
+
 internal fun drawSprite(c: android.graphics.Canvas, key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean {
     val bmp = SpriteBank.get(key, kit, skin, hair) ?: return false
     val w = height * bmp.width / bmp.height
@@ -88,6 +96,7 @@ class AndroidCanvas2D(private val c: android.graphics.Canvas, override val width
 
     override fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean =
         drawSprite(c, key, cx, bottom, height, flip, kit, skin, hair)
+    override fun backdrop(key: String, x: Double, y: Double, w: Double, h: Double): Boolean = drawBackdrop(c, key, x, y, w, h)
 }
 
 private val paints = HashMap<Long, Paint>()

@@ -17,6 +17,8 @@ object SpriteBank {
         "f_armswide" to R.drawable.spr_f_armswide, "f_kneeslide" to R.drawable.spr_f_kneeslide, "f_fistpump" to R.drawable.spr_f_fistpump,
         "f_sky" to R.drawable.spr_f_sky, "f_despair" to R.drawable.spr_f_despair,
     )
+    private val BG = mapOf("stand_big" to R.drawable.bg_stand_big, "stand_mid" to R.drawable.bg_stand_mid, "stand_small" to R.drawable.bg_stand_small)
+    private val backdrops = HashMap<String, Bitmap>()
     private var app: Context? = null
     private val base = HashMap<String, Bitmap>()
     private val cache = object : LinkedHashMap<String, Bitmap>(32, 0.75f, true) {
@@ -26,8 +28,17 @@ object SpriteBank {
     fun init(context: Context) {
         app = context.applicationContext
         // decode the poses off the main thread so the first moment does not stutter
-        Thread { for (k in RES.keys) runCatching { synchronized(this) { base.getOrPut(k) { BitmapFactory.decodeResource(context.resources, RES.getValue(k), BitmapFactory.Options().apply { inScaled = false }) } } } }
+        Thread { for (k in BG.keys) backdrop(k); for (k in RES.keys) runCatching { synchronized(this) { base.getOrPut(k) { BitmapFactory.decodeResource(context.resources, RES.getValue(k), BitmapFactory.Options().apply { inScaled = false }) } } } }
             .apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
+    /** A painted stadium behind the pitch, decoded once. */
+    @Synchronized
+    fun backdrop(key: String): Bitmap? {
+        val ctx = app ?: return null
+        val id = BG[key] ?: return null
+        backdrops[key]?.let { return it }
+        return runCatching { BitmapFactory.decodeResource(ctx.resources, id, BitmapFactory.Options().apply { inScaled = false }) }.getOrNull()?.also { backdrops[key] = it }
     }
 
     @Synchronized

@@ -17,6 +17,7 @@ class J2D(val g: Graphics2D, override val width: Double, override val height: Do
         g.font = Font("DejaVu Sans", if (bold) Font.BOLD else Font.PLAIN, size.toInt().coerceAtLeast(6)); g.color = col(argb)
         val m = g.fontMetrics; g.drawString(s, (cx - m.stringWidth(s) / 2.0).toFloat(), (cy + m.ascent / 2.0 - m.descent / 2.0).toFloat())
     }
+    override fun backdrop(key: String, x: Double, y: Double, w: Double, h: Double): Boolean = drawBackdrop(key, x, y, w, h)
     override fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean {
         val img = SpriteCache.get(key, kit, skin, hair) ?: return false
         val w = height * img.width / img.height
@@ -24,6 +25,12 @@ class J2D(val g: Graphics2D, override val width: Double, override val height: Do
         g.drawImage(img, x0.toInt(), (bottom - height).toInt(), (if (flip) -w else w).toInt(), height.toInt(), null)
         return true
     }
+}
+
+private val backdrops = HashMap<String, BufferedImage?>()
+fun J2D.drawBackdrop(key: String, x: Double, y: Double, w: Double, h: Double): Boolean {
+    val img = backdrops.getOrPut(key) { java.io.File(SpriteCache.dir.parentFile, "bg/$key.png").takeIf { it.exists() }?.let { ImageIO.read(it) } } ?: return false
+    g.drawImage(img, x.toInt(), y.toInt(), w.toInt(), h.toInt(), null); return true
 }
 
 /** The hero's illustrated poses for the tools (tools/store/art/spr), repainted per kit/skin/hair and cached. */
