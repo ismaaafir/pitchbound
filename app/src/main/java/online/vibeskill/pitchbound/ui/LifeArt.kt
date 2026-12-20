@@ -35,7 +35,7 @@ import online.vibeskill.pitchbound.ui.theme.Pb
  * two to a row. Owned ones glow; the rest show their price.
  */
 @Composable
-fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop: Boolean, onBuy: (String) -> Unit) {
+fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop: Boolean, hero: online.vibeskill.pitchbound.core.scene.SceneColors? = null, onBuy: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (row in items.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (l in row) {
@@ -48,7 +48,17 @@ fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop:
                         .clickable(enabled = can) { onBuy(l.id) }.padding(10.dp).testTag("life_${l.id}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Canvas(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp))) { lifeScene(l.id, mine) }
+                    Canvas(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(12.dp))) {
+                        lifeScene(l.id, mine)
+                        // what you own, you stand in front of: the player, in your kit, arms up
+                        if (mine && hero != null) {
+                            val r = online.vibeskill.pitchbound.core.scene.SceneRenderer(HERO_SCENE, hero, online.vibeskill.pitchbound.core.scene.SceneLabels(emptyMap()))
+                            r.drawFigure(online.vibeskill.pitchbound.ui.scene.ComposeCanvas2D(this),
+                                online.vibeskill.pitchbound.core.scene.Actor("hero", online.vibeskill.pitchbound.core.scene.Team.US, online.vibeskill.pitchbound.core.scene.V3(0.0, 0.0),
+                                    online.vibeskill.pitchbound.core.scene.Anim.CELEBRATE, 0.3, hero = true, style = 0),
+                                size.width * 0.16, size.height * 0.98, size.height * 0.4, 1.3)
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(l.name, color = Pb.Chalk, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
@@ -69,6 +79,7 @@ fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop:
     }
 }
 
+private val HERO_SCENE = online.vibeskill.pitchbound.core.scene.MomentScene("one_on_one", "one_on_one", 0, false, false, true, online.vibeskill.pitchbound.core.scene.ShotInput.NONE, 1L)
 private val SKY = Color(0xFF6FB7F2); private val SUN = Color(0xFFFFD54A); private val GRASS = Color(0xFF3FA65A)
 private val INK = Color(0xFF14202A)
 

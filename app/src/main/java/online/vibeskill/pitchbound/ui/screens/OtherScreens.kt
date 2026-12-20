@@ -92,7 +92,7 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
         item { SectionLabel(Tr.t("Life off the pitch · homes, cars, businesses"), Modifier.padding(top = 6.dp)) }
         item(key = "life_gallery") {
             Box(Modifier.testTag("life_gallery")) {
-                LifeGallery(online.vibeskill.pitchbound.core.engine.Extras.LIFE, s.owned, p.coins, canShop) { id -> act(Action.BuyLife(id)) }
+                LifeGallery(online.vibeskill.pitchbound.core.engine.Extras.LIFE, s.owned, p.coins, canShop, hero = sceneColorsFor(engine, s, s.player.clubId)) { id -> act(Action.BuyLife(id)) }
             }
         }
         item { SectionLabel(Tr.t("Staff · one-time hire"), Modifier.padding(top = 6.dp)) }
