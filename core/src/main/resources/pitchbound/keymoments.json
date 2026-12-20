@@ -239,7 +239,7 @@
     "DEFENDER",
     "MIDFIELDER"
    ],
-   "text": "Last minute. Their striker breaks clear. Only you can stop this.",
+   "text": "Their striker breaks clear. Only you can stop this.",
    "defensive": true,
    "options": [
     {
@@ -287,7 +287,7 @@
     "DEFENDER": 1,
     "STRIKER": 1
    },
-   "text": "Space opens thirty metres out. Nobody closes you down.",
+   "text": "Space opens thirty metres out. Shoot before they close you down.",
    "options": [
     {
      "id": "hit",

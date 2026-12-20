@@ -86,7 +86,7 @@ class Camera(val camY: Double, val camH: Double, private val f: Double, private 
 
     companion object {
         /** Frames the goal near the top (goalTop) and the ball spot near the bottom (ballAt). */
-        fun forBallDistance(ballY: Double, aspect: Double, barAt0: Double = 0.2, ballAt0: Double = 0.86, ballX: Double = 0.0): Camera {
+        fun forBallDistance(ballY: Double, aspect: Double, barAt0: Double = 0.2, ballAt0: Double = 0.78, ballX: Double = 0.0): Camera {
             // taller than the card shape (a full phone screen): keep the same horizontal framing and centre the
             // bar-to-ball band, so the extra height shows more crowd above and more grass below
             val k = kotlin.math.sqrt((aspect / 0.78).coerceAtMost(1.0))   // tall screens: closer, fills the lower grass
@@ -218,7 +218,7 @@ class MomentScene(
         keeperReach = missKind == Verdict.SAVED
         keeperDiveTo = when {
             missKind == Verdict.SAVED -> (target.x * 0.95).coerceIn(-(GOAL_HALF - 1.1), GOAL_HALF - 1.1)  // the body stays between the posts
-            missKind == Verdict.GOAL || missKind == Verdict.ASSIST -> if (abs(target.x) < 1.2) -target.x.let { if (it == 0.0) side else it }.let { it / abs(it) } * 1.8 else target.x * 0.55
+            missKind == Verdict.GOAL || missKind == Verdict.ASSIST -> -target.x.let { if (it == 0.0) side else it }.let { it / abs(it) } * 1.8   // a goal reads as a goal: he goes the wrong way
             missKind == Verdict.THEY_SCORE -> side * 2.4
             else -> target.x * 0.4
         }
@@ -303,7 +303,12 @@ class MomentScene(
         // the rest of the picture: support runners wide of the play, never in the ball's path
         if (kind != "tackle" && kind != "penalty") {
             val far = startY + 4.0
-            val supports = listOf(
+            val clear = scenarioId == "one_on_one"   // "only the keeper to beat": everyone else is behind, chasing
+            val supports = if (clear) listOf(
+                Triple("sup1", Team.US, V3(startX - side * (3.0 + r() * 0.8), startY + 3.0 + r())),
+                Triple("cov1", Team.THEM, V3(startX + side * (2.0 + r() * 0.6), startY + 2.2 + r())),
+                Triple("cov2", Team.THEM, V3(startX - side * (1.6 + r() * 0.6), startY + 4.0 + r())),
+            ) else listOf(
                 // close enough to be in a phone-shaped picture, wide enough to stay out of the ball's path
                 Triple("sup1", Team.US, V3(startX - side * (2.8 + r() * 0.8), startY - 2.5 - r() * 1.5)),
                 Triple("sup2", Team.US, V3(startX + side * (3.4 + r() * 0.8), startY + 0.5 + r())),

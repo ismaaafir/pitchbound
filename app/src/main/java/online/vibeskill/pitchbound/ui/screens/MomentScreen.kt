@@ -83,8 +83,11 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
             return@Box
         }
         val i = picked
-        // while choosing, the view sits a little wider so the player stands above the option cards
-        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.68)
+        // while choosing, the picture fills the space above the option sheet, so the player is seen whole with the ball
+        if (i == null) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF256B33)))
+            MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.94, heightFraction = 0.6f)
+        }
         else {
             val o = km.options[i]
             if (sc.defensive) TackleTiming(sc.id, sc.kind, i, colors, seed) { inp -> cb.takeKeyMoment(i, inp) }
