@@ -16,20 +16,21 @@ fun drawTen(g: Graphics2D, S: Double, bg1: Color, bg2: Color, shirt: Color, trim
         g.fill(Rectangle2D.Double(0.0, 0.0, S, S))
     }
     // the goal: posts, bar, net
-    val gx0 = S * 0.2; val gx1 = S * 0.8; val gy0 = S * 0.16; val gy1 = S * 0.44
-    g.color = Color(255, 255, 255, 60); g.stroke = BasicStroke((S * 0.006).toFloat())
+    val gx0 = S * 0.12; val gx1 = S * 0.88; val gy0 = S * 0.1; val gy1 = S * 0.46
+    g.color = Color(255, 255, 255, 95); g.stroke = BasicStroke((S * 0.008).toFloat())
     var x = gx0; while (x <= gx1) { g.draw(Line2D.Double(x, gy0, x, gy1)); x += S * 0.04 }
     var y = gy0; while (y <= gy1) { g.draw(Line2D.Double(gx0, y, gx1, y)); y += S * 0.04 }
     g.color = Color.WHITE; g.stroke = BasicStroke((S * 0.022).toFloat(), BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER)
     g.draw(Line2D.Double(gx0, gy1, gx0, gy0)); g.draw(Line2D.Double(gx0, gy0, gx1, gy0)); g.draw(Line2D.Double(gx1, gy0, gx1, gy1))
     // the ball flying into the top corner, with a trail
-    val bx = S * 0.7; val by = S * 0.25; val br = S * 0.065
+    val bx = S * 0.66; val by = S * 0.24; val br = S * 0.1
     g.stroke = BasicStroke((S * 0.03).toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
     for (k in 1..4) { g.color = Color(255, 255, 255, 40 * (5 - k)); g.fill(Ellipse2D.Double(bx - br - k * S * 0.05, by - br + k * S * 0.045, br * 2 * (1 - k * 0.12), br * 2 * (1 - k * 0.12))) }
     g.color = ink; g.fill(Ellipse2D.Double(bx - br - S * 0.012, by - br - S * 0.012, (br + S * 0.012) * 2, (br + S * 0.012) * 2))
     g.color = Color.WHITE; g.fill(Ellipse2D.Double(bx - br, by - br, br * 2, br * 2))
     g.color = ink; val p = Path2D.Double(); for (k in 0 until 5) { val a = 2 * PI * k / 5 - PI / 2; val px = bx + br * 0.42 * cos(a); val py = by + br * 0.42 * sin(a); if (k == 0) p.moveTo(px, py) else p.lineTo(px, py) }; p.closePath(); g.fill(p)
-    // the player from behind: shoulders and back fill the lower half
+    // the player from behind, a little smaller so the goal and the ball carry the icon
+    val saveT = g.transform; g.translate(S * 0.5, S * 1.0); g.scale(0.82, 0.82); g.translate(-S * 0.5, -S * 1.0)
     val o = BasicStroke((S * 0.03).toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
     val body = Path2D.Double().apply {
         moveTo(S * 0.06, S * 1.02); lineTo(S * 0.1, S * 0.72)
@@ -62,7 +63,7 @@ fun drawTen(g: Graphics2D, S: Double, bg1: Color, bg2: Color, shirt: Color, trim
     if (!number) { // no digits: two kit stripes down the back instead
         val old = g.clip; g.clip = body
         g.color = trim; for (sx in listOf(0.34, 0.6)) g.fill(Rectangle2D.Double(S * sx, S * 0.5, S * 0.06, S * 0.6))
-        g.clip = old; g.color = ink; g.stroke = o; g.draw(body); return
+        g.clip = old; g.color = ink; g.stroke = o; g.draw(body); g.transform = saveT; return
     }
     // the number 10, white with a dark edge
     val f = Font("SansSerif", Font.BOLD, (S * 0.34).toInt())
@@ -71,6 +72,7 @@ fun drawTen(g: Graphics2D, S: Double, bg1: Color, bg2: Color, shirt: Color, trim
     val shape = gv.getOutline((S * 0.5 - b.width / 2 - b.x).toFloat(), (S * 0.92 - (b.y + b.height)).toFloat())
     g.color = ink; g.stroke = BasicStroke((S * 0.03).toFloat(), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND); g.draw(shape)
     g.color = trim; g.fill(shape)
+    g.transform = saveT
 }
 
 fun main() {
