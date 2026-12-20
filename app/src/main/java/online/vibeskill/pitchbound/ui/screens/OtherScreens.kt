@@ -126,7 +126,7 @@ fun CareerScreen(
         // the cabinet on show near the top: the shelves are what a career is for
         item {
             PbCard {
-                SectionLabel(Tr.t("Relationships"))
+                SectionLabel(Tr.t("Relationships"), Modifier.testTag("relations"))
                 for ((label, v) in listOf(Tr.t("Coach trust") to s.coachTrust, Tr.t("Squad bond") to s.squadBond, Tr.t("Fans") to s.fans)) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(label, Modifier.width(130.dp), color = Pb.Chalk)

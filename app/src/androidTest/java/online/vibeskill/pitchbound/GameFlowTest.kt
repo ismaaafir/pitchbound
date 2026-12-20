@@ -332,6 +332,21 @@ class GameFlowTest {
         rule.waitForIdle(); scrollTo("life_gallery")   // from below, so the gallery lands at the top
         rule.waitForIdle(); shot("07-life")
         click("tab_WEEK"); shot("08-week")
+
+        // what searchers asked for: relationships, bigger clubs, save slots, the drill, difficulty and the odds breakdown
+        click("tab_CAREER"); scrollTo("slot_2"); scrollTo("relations"); rule.waitForIdle(); shot("11-relationships")
+        scrollTo("slot_0"); rule.waitForIdle(); shot("15-slots")
+        click("tab_WEEK")
+        if (phase() == Phase.TRAINING) {
+            clickRaw("train_SHOOTING"); rule.waitForIdle(); Thread.sleep(1200)
+            if (exists("drill_pitch")) { shot("12-drill"); rule.onNodeWithTag("drill_skip").performClick() }
+            waitPhase(Phase.PRE_MATCH)
+        }
+        if (phase() == Phase.PRE_MATCH) {
+            scrollTo("kickoff"); rule.waitForIdle(); shot("14-prematch")
+            click("kickoff"); waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)
+            if (phase() == Phase.KEY_MOMENT && exists("why_odds")) { rule.onNodeWithTag("why_odds").performClick(); rule.waitForIdle(); Thread.sleep(600); shot("13-why-odds") }
+        }
     }
 
     /** Screenshot without waiting for animations (the clock is paused by the caller). */
