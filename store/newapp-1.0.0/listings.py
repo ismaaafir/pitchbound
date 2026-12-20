@@ -195,8 +195,7 @@ Ponselmu dipenuhi pesan dari agen, pelatih, fans, sponsor, dan keluarga, dan jaw
 Semua klub, liga, piala, penghargaan, dan pemain adalah fiktif. Seluruh karier gratis dan didukung iklan, yang hanya muncul saat kamu online.""")
 
 L['fr-FR'] = dict(title="Carrière Football: Pitchbound",
-short="Carrière de foot : entraîne-toi, frappe au bon moment, deviens légende. Hors ligne",
-whatsnew="Première version de Football Career: Pitchbound. 12 types d'actions que tu joues toi-même, 12 pays, des coupes, ta sélection, des contrats, des récompenses et une carrière gratuite du début à la fin.",
+short="Carrière foot : entraîne-toi, frappe au bon moment, deviens légende. Hors ligne"Première version de Football Career: Pitchbound. 12 types d'actions que tu joues toi-même, 12 pays, des coupes, ta sélection, des contrats, des récompenses et une carrière gratuite du début à la fin.",
 full="""Vis une carrière de footballeur complète, de jeune espoir de 17 ans à légende. Toute la carrière est gratuite : chaque saison, chaque pays, chaque coupe.
 
 ⚽ C'EST TOI QUI TIRES
