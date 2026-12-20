@@ -221,7 +221,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             }
             val pop = if (k < 0.7) easeOut(k / 0.7) * 1.18 else 1.18 - 0.18 * seg(k, 0.7, 1.0)
             val size = min(h * 0.095, w * 0.86 / (text.length * 0.62)) * pop
-            val cy = if (h / w > 1.6) h * 0.44 else h * 0.30   // full screen: under the goal, so the ball in the net stays in view
+            val cy = if (h / w > 1.6) h * 0.5 else h * 0.30   // full screen: under the goal, so the ball in the net stays in view
             if (big || f.verdict == Verdict.TACKLE_WON) {
                 // a ribbon in the club colour sweeps across, slanted, with a light edge
                 val sweep = easeOut(seg(k, 0.0, 0.6))

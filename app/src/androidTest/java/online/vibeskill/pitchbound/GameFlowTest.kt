@@ -317,7 +317,10 @@ class GameFlowTest {
 
         // a few trophies in the cabinet, then the tables
         advanceUntil { _, s -> (s.trophies.count { it.onShelf } >= 4 && s.trophies.size >= 6 || s.player.age >= 32) && s.phase == Phase.TRAINING && s.week in 5..9 }
-        click("tab_CAREER"); scrollTo("trophy_shelves"); shot("06-trophies")
+        click("tab_CAREER"); scrollTo("trophy_shelves")
+        // bring the shelves up to the top of the screen (a slow drag, no fling)
+        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.45f, durationMillis = 1200) } }
+        rule.waitForIdle(); shot("06-trophies")
         click("tab_LEAGUE"); shot("07-league")
         click("tab_WEEK"); shot("08-week")
     }
