@@ -147,7 +147,35 @@ def best_goal_frame(g, tag):
     return best if score > 20 else None
 
 
+ILLUSTRATED = {'plane': 'sam_sky', 'pump': 'sam_fistpump', 'arms': 'sam_stand', 'slide': 'sam_kneeslide'}
+
+
+def recolor_kit(im, kit):
+    """The illustrated player's royal-blue kit repainted in the club colour shown on that screen (shading kept)."""
+    import colorsys
+    import numpy as np
+    k = kit.strip('#'); kr, kg, kb = int(k[0:2], 16) / 255, int(k[2:4], 16) / 255, int(k[4:6], 16) / 255
+    kh, ks, kv = colorsys.rgb_to_hsv(kr, kg, kb)
+    a = np.asarray(im.convert('RGBA')).astype(np.float32) / 255
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    mx = a[..., :3].max(-1); mn = a[..., :3].min(-1); sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    blue = (b > r + 0.15) & (b > g + 0.08) & (sat > 0.35)
+    v = mx / 0.85                                    # the kit's light tone is about 0.85 bright
+    out = a.copy()
+    for i, c in enumerate((kr, kg, kb)):
+        out[..., i] = np.where(blue, np.clip(c * v, 0, 1), a[..., i])
+    return Image.fromarray((out * 255).astype('uint8'), 'RGBA')
+
+
 def hero_art(pose, kit):
+    f = os.path.join(HERE, 'art', ILLUSTRATED.get(pose, '') + '.png')
+    if pose in ILLUSTRATED and os.path.exists(f):
+        im = Image.open(f).convert('RGBA')
+        return recolor_kit(im, kit) if kit else im
+    return hero_drawn(pose, kit)
+
+
+def hero_drawn(pose, kit):
     """The drawn player in the club's kit (rendered once per kit by tools/store/HeroCutouts.kt), else the stock art."""
     cp = os.environ.get('HERO_CP')
     if kit and cp:
