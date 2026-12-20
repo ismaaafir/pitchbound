@@ -97,7 +97,7 @@ fun main(args: Array<String>) {
         }
     }
     // 0–3 s: the goal first
-    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 3.0, 0.45, "Your shot.\nYour goal.", "Drag to aim, hold for power", showFinger = true)
+    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.4, 0.08, "Your shot.\nYour goal.", "12 kinds of match moment")
     // the career straight away: a contract, then the cabinet
     phone("04-offer.png", 1.3, "Sign your\nnext contract", "Wage, length, role, bonus")
     moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.8, 0.4, "Bend it\ninto the corner", "Flick to curl", showFinger = true)

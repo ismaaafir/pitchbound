@@ -105,7 +105,8 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                     color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     km.options.forEachIndexed { idx, o ->
-                        OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight()) {
+                        OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight(),
+                            bonus = if (sc.defensive) null else engine.riskBonus(o.odds).let { (rt, rp) -> if (rp > 0) Tr.f("Goal: +{0} rating, +{1} rep", "%.1f".format(rt), rp) else null }) {
                             if (sc.defensive) cb.takeKeyMoment(idx, null) else picked = idx
                         }
                     }
@@ -166,7 +167,7 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
 }
 
 @Composable
-private fun OptionCard(label: String, uses: String, odds: Double, tag: String, modifier: Modifier, onClick: () -> Unit) {
+private fun OptionCard(label: String, uses: String, odds: Double, tag: String, modifier: Modifier, bonus: String? = null, onClick: () -> Unit) {
     Column(
         modifier.clip(RoundedCornerShape(16.dp)).background(Pb.Turf.copy(alpha = 0.94f)).clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp).testTag(tag),
@@ -176,6 +177,7 @@ private fun OptionCard(label: String, uses: String, odds: Double, tag: String, m
         Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         Spacer(Modifier.weight(1f, fill = false))
         Text(uses, color = Pb.ChalkDim, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 13.sp)
+        if (bonus != null) Text(bonus, color = Pb.Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 13.sp)
     }
 }
 

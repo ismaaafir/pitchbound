@@ -7,6 +7,7 @@ OUT=demo-out; mkdir -p $OUT/stills
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 1; done
 adb shell settings put global sysui_demo_allowed 1
+adb shell settings put global hide_error_dialogs 1  # a slow launcher ANR box must not sit over the recording
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 demo enter; demo clock -e hhmm 1930; demo network -e mobile show -e level 4 -e datatype none; demo battery -e level 100 -e plugged false; demo notifications -e visible false
 

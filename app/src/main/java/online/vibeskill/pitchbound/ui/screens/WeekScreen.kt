@@ -155,7 +155,7 @@ private fun LazyListScope.training(engine: CareerEngine, s: GameState, cb: WeekC
         val toNext = ((1.0 - prog) / gain).let { kotlin.math.ceil(it).toInt().coerceAtLeast(1) }
         ChoiceRow(
             title = a.label,
-            detail = Tr.f("{0}% to {1} · {2} · −{3} fitness", (prog * 100).roundToInt(), p[a] + 1, if (toNext == 1) Tr.t("levels up this session") else Tr.f("{0} sessions", toNext), engine.data.tuning.trainingFitnessCost),
+            detail = Tr.f("Next point ({0}): {1} · −{2} fitness", p[a] + 1, if (toNext == 1) Tr.t("levels up this session") else Tr.f("about {0} sessions", toNext), engine.data.tuning.trainingFitnessCost),
             badge = "${p[a]}",
             badgeColor = if (key) Pb.Amber else Pb.Chalk,
             highlight = key,

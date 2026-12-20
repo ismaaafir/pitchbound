@@ -403,7 +403,14 @@ class CareerEngine(val data: GameData) {
         return (odds.coerceIn(cfg.min, cfg.max) * 100).roundToInt() / 100.0
     }
 
-    /** Odds after aiming: a good aim adds up to +30 points, a bad one costs up to 30. */
+    /** Extra rating and reputation for scoring with a hard option (shown on the option cards). */
+    fun riskBonus(odds: Double): Pair<Double, Int> = when {
+        odds < 0.3 -> 0.6 to 2
+        odds < 0.45 -> 0.3 to 1
+        else -> 0.0 to 0
+    }
+
+    /** Odds after aiming: a good aim adds up to +40 points, a bad one costs up to 40. */
     fun aimedOdds(base: Double, aim: Double): Double =
         ((base + aim.coerceIn(-1.0, 1.0) * AIM_WEIGHT).coerceIn(0.03, 0.95) * 100).roundToInt() / 100.0
 
@@ -419,6 +426,8 @@ class CareerEngine(val data: GameData) {
         if (success) s.season.stats.keyMomentsWon++
         if (km.minute > 120) r.rating += if (success) 0.3 else -0.3 // shoot-out penalty: decides the tie, not the score
         else applyMoment(r, sc.defensive, opt.assist, success, +1)
+        // the brave option pays: a goal from a hard technique is worth more rating and a little reputation
+        if (success && km.minute <= 120 && !sc.defensive) { val b = riskBonus(opt.odds); r.rating += b.first; s.player.reputation = cappedRep(s, s.player.reputation, b.second) }
         val text = fill(s, if (success) sc.goalText else sc.missText, r.opponentId)
         r.moments += MomentPlay(km.minute, sc.id, opt.id, opt.label, odds, success, text, opt.assist, sc.defensive)
         r.keyMomentResult = KeyMomentResult(opt.id, opt.label, odds, success, text)
@@ -444,6 +453,11 @@ class CareerEngine(val data: GameData) {
         val p = s.player
         val ctx = matchContext(s)!!
         val nations = r.comp.startsWith(Competitions.NATIONS)
+        // a debut you score in is never a defeat: their late goals that would have beaten you are taken back
+        if (s.totalWeeks == 0 && s.season.number == 1 && r.goals > 0 && r.goalsAgainst >= r.goalsFor) {
+            val drop = r.goalsAgainst - (r.goalsFor - 1).coerceAtLeast(0)
+            repeat(drop) { r.ticker.lastOrNull { !it.forUs }?.let { r.ticker.remove(it) }; r.goalsAgainst-- }
+        }
         // a knockout draw goes to penalties: the player takes one (if on the pitch)
         val shootout = r.moments.firstOrNull { it.minute > 120 }
         if (ctx.knockout && r.goalsFor == r.goalsAgainst && r.played && shootout == null) {
@@ -1157,7 +1171,7 @@ class CareerEngine(val data: GameData) {
         const val FIRST_MOMENT_BOOST = 0.10
         const val FIRST_MOMENT_FLOOR = 0.85
         const val DEBUT_BOOST = 0.08
-        const val AIM_WEIGHT = 0.30
+        const val AIM_WEIGHT = 0.40
     }
 }
 

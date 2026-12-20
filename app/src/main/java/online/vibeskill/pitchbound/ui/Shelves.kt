@@ -84,15 +84,18 @@ private fun DrawScope.trophy(kind: String) {
             drawLine(Color(0xFF8E989C), Offset(w * 0.5f, h * 0.56f), Offset(w * 0.5f, h * 0.78f), w * 0.08f)
             drawRoundRect(SILVER, Offset(w * 0.34f, h * 0.76f), Size(w * 0.32f, h * 0.08f), CornerRadius(3f))
         }
-        "boot" -> { // the golden boot
+        "boot" -> { // the golden boot, side on: toe to the right, laces, a dark sole with studs
             val boot = Path().apply {
-                moveTo(w * 0.34f, h * 0.1f); lineTo(w * 0.6f, h * 0.1f); lineTo(w * 0.6f, h * 0.5f)
-                quadraticTo(w * 0.9f, h * 0.55f, w * 0.88f, h * 0.7f); lineTo(w * 0.3f, h * 0.72f); quadraticTo(w * 0.26f, h * 0.5f, w * 0.34f, h * 0.1f); close()
+                moveTo(w * 0.16f, h * 0.18f); lineTo(w * 0.42f, h * 0.18f)          // collar
+                lineTo(w * 0.46f, h * 0.38f)                                     // ankle
+                quadraticTo(w * 0.62f, h * 0.42f, w * 0.82f, h * 0.48f)          // instep
+                quadraticTo(w * 0.98f, h * 0.53f, w * 0.94f, h * 0.64f)          // toe
+                lineTo(w * 0.12f, h * 0.64f); quadraticTo(w * 0.08f, h * 0.4f, w * 0.16f, h * 0.18f); close()
             }
             drawPath(boot, Brush.linearGradient(listOf(GOLD_DARK, GOLD, Color(0xFFFFF1B8), GOLD), Offset(0f, 0f), Offset(w, h)))
-            drawLine(GOLD_DARK, Offset(w * 0.36f, h * 0.3f), Offset(w * 0.58f, h * 0.3f), w * 0.03f)
-            drawLine(GOLD_DARK, Offset(w * 0.36f, h * 0.4f), Offset(w * 0.58f, h * 0.4f), w * 0.03f)
-            drawLine(GOLD_DARK, Offset(w * 0.3f, h * 0.7f), Offset(w * 0.88f, h * 0.68f), w * 0.05f) // the sole
+            drawRoundRect(Color(0xFF3A2A06), Offset(w * 0.1f, h * 0.63f), Size(w * 0.86f, h * 0.06f), CornerRadius(4f))  // sole
+            for (x in listOf(0.2f, 0.36f, 0.66f, 0.84f)) drawRect(Color(0xFF3A2A06), Offset(w * x, h * 0.68f), Size(w * 0.05f, h * 0.05f))  // studs
+            for (k in 0..2) drawLine(Color.White.copy(alpha = 0.8f), Offset(w * (0.5f + k * 0.08f), h * (0.42f + k * 0.015f)), Offset(w * (0.54f + k * 0.08f), h * (0.5f + k * 0.015f)), w * 0.025f)
         }
         "gala" -> { // the golden ball on a column
             drawRoundRect(GOLD_DARK, Offset(w * 0.42f, h * 0.55f), Size(w * 0.16f, h * 0.3f), CornerRadius(3f))
