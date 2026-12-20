@@ -961,10 +961,10 @@ class CareerEngine(val data: GameData) {
     }
 
     /** Highest reputation a player can reach from league games at this level (1 = top of the strongest leagues). */
-    fun repCapFor(level: Int) = when (level) { 1 -> 100; 2 -> 72; 3 -> 56; 4 -> 40; else -> 28 }
+    fun repCapFor(level: Int) = when (level) { 1 -> 100; 2 -> 76; 3 -> 58; 4 -> 42; else -> 30 }
 
     /** Fame takes years: a teenager can be known, a household name comes in the late twenties. */
-    fun ageRepFactor(age: Int) = (0.62 + (age - 17) * 0.035).coerceIn(0.62, 1.0)
+    fun ageRepFactor(age: Int) = (0.72 + (age - 17) * 0.04).coerceIn(0.72, 1.0)
 
     private fun goalBonusFor(level: Int) = when (level) { 1 -> 100; 2 -> 45; 3 -> 20; 4 -> 10; else -> 5 }
 
