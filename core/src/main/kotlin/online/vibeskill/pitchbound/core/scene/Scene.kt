@@ -232,9 +232,10 @@ class MomentScene(
         // --- the ball before the strike -------------------------------------------------------
         preBall = when (kind) {
             "header" -> { t -> // a cross from the wing, dropping onto the player's head
-                val from = V3(side * 18.0, 8.0, 0.3); val to = V3(ballStart.x, ballStart.y, 2.1)
-                val u = seg(t, 0.12, tStrike)
-                lerp(from, to, u).let { it.copy(z = it.z + sin(PI * u) * 4.5) }
+                // from the edge of the picture, a lower arc, so the ball is seen all the way onto the head
+                val from = V3(side * 11.0, 4.0, 0.6); val to = V3(ballStart.x, ballStart.y, 2.1)
+                val u = seg(t, 0.08, tStrike)
+                lerp(from, to, u).let { it.copy(z = it.z + sin(PI * u) * 2.6) }
             }
             "volley" -> { t -> V3(ballStart.x + 0.3, ballStart.y - 0.5, 0.0).let { lerp(V3(ballStart.x + 3, ballStart.y - 6, 7.0), it.copy(z = 0.9), easeInOut(seg(t, 0.0, tStrike))) } }
             "rebound" -> { t -> // a teammate's shot, parried by the keeper into the player's path
