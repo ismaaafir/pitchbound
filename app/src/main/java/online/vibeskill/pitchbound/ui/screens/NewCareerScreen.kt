@@ -65,6 +65,7 @@ fun NewCareerScreen(
                 Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel(Tr.t("Pitchbound · Football career"), color = Pb.Amber)
                     Text(if (hasPrevious) Tr.t("A new kid.\nA new dream.") else Tr.f("You're {0}.\nThe dream starts now.", t.startAge), style = MaterialTheme.typography.headlineLarge)
+                    Text(Tr.t("Your first match in 30 seconds. The whole career is free."), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                     if (damagedSave != null) Tip(Tr.f("Your previous save could not be read ({0}). A copy was kept; starting fresh.", damagedSave))
                     OutlinedTextField(
                         value = name, onValueChange = { name = it.take(24) }, singleLine = true,

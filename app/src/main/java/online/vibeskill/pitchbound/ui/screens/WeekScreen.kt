@@ -497,7 +497,17 @@ fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): onli
 }
 
 /** A kit colour per nation (invented, from a fixed palette). */
-fun nationKit(id: String): String = listOf("#F2F2F2", "#1F3A93", "#C62828", "#F2C230", "#1B8A3A", "#FF7A1A", "#0D0D0D", "#6CB4EE", "#7B1FA2")[(id.hashCode() and 0x7fffffff) % 9]
+fun nationKit(id: String): String = NATION_KITS[id] ?: listOf("#F2F2F2", "#1F3A93", "#C62828", "#F2C230", "#1B8A3A", "#FF7A1A", "#0D0D0D", "#6CB4EE", "#7B1FA2")[(id.hashCode() and 0x7fffffff) % 9]
+
+/** Plain shirt colours per nation (colours only, no crests), spread so two sides rarely look alike. */
+private val NATION_KITS = mapOf(
+    "ENG" to "#F2F2F2", "ESP" to "#C62828", "ITA" to "#1F5FBF", "GER" to "#1A1A1A", "FRA" to "#1F3A93", "BRA" to "#F2C230",
+    "ARG" to "#6CB4EE", "TUR" to "#E53935", "MEX" to "#1B8A3A", "USA" to "#0B2A5B", "IDN" to "#B71C1C", "VNM" to "#D84315",
+    "NED" to "#FF7A1A", "POR" to "#7A0A1A", "BEL" to "#8E1B1B", "CRO" to "#E0E0E0", "SUI" to "#D50000", "DEN" to "#AD1457",
+    "POL" to "#FAFAFA", "SRB" to "#9E1B32", "URU" to "#7FB7E8", "COL" to "#FFD600", "ECU" to "#F9A825", "CHI" to "#C2185B",
+    "JPN" to "#1A237E", "KOR" to "#D32F2F", "AUS" to "#FBC02D", "KSA" to "#2E7D32", "THA" to "#283593", "MAS" to "#FFEB3B",
+    "MAR" to "#B71C1C", "SEN" to "#00897B", "NGA" to "#43A047", "EGY" to "#C62828",
+)
 
 /** The scoring race with the career-long rival: two bars side by side. */
 @Composable
