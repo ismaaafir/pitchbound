@@ -173,9 +173,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val (f, a) = r.scoreBefore(done.minute + 1)
         val ctx = engine.matchContext(g)
         val us = engine.comps.teamName(ctx?.us ?: g.player.clubId); val them = engine.comps.teamName(r.opponentId)
-        val caption = "${done.minute}' · " + if (r.home) "$us $f–$a $them" else "$them $a–$f $us"
+        val caption = minuteLabel(done.minute) + " · " + if (r.home) "$us $f–$a $them" else "$them $a–$f $us"
         // every moment gets its film, between moments too
-        replay.value = Shot(matchKey(g) + ":$n", km.scenarioId, sc.kind, index, o.assist, sc.defensive, done.scored, input ?: ShotInput.NONE, caption, "${g.player.name} · ${done.minute}'")
+        replay.value = Shot(matchKey(g) + ":$n", km.scenarioId, sc.kind, index, o.assist, sc.defensive, done.scored, input ?: ShotInput.NONE, caption, "${g.player.name} · ${minuteLabel(done.minute)}")
         Analytics.log(Analytics.KEY_MOMENT_REPLAY, "scenario" to km.scenarioId)
     }
 
@@ -270,3 +270,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         refreshInterstitialWanted()
     }
 }
+
+/** "67'" during play; the shoot-out (after 120 minutes) has no clock. */
+fun minuteLabel(minute: Int): String = if (minute > 120) Tr.t("Shoot-out") else "$minute'"

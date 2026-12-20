@@ -137,7 +137,7 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
         }
         Spacer(Modifier.height(4.dp))
         val total = r.moments.size + r.queue.size + if (after) 0 else 1
-        Text("$minute'  ·  " + Tr.f("Your moment {0} of {1}", (r.moments.size + if (after) 0 else 1).coerceAtLeast(1), total.coerceAtLeast(1)),
+        Text(online.vibeskill.pitchbound.ui.minuteLabel(minute) + "  ·  " + Tr.f("Your moment {0} of {1}", (r.moments.size + if (after) 0 else 1).coerceAtLeast(1), total.coerceAtLeast(1)),
             color = Pb.Amber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }

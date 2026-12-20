@@ -282,7 +282,7 @@ class GameFlowTest {
                     rule.mainClock.autoAdvance = false
                     rule.onNodeWithTag("km_shoot").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                     val scored = game().lastReport!!.moments.size > before && game().lastReport!!.moments.last().scored
-                    if (scored && (filmKinds.isNotEmpty() || !km.options.first { it.id == best.id }.assist)) {
+                    if (scored && km.minute <= 120 && (filmKinds.isNotEmpty() || !km.options.first { it.id == best.id }.assist)) {
                         val tagFilm = if (filmKinds.isEmpty()) "goal" else "goalb"
                         filmKinds += sc.kind
                         var t = 0L

@@ -246,7 +246,7 @@ private fun MatchTicker(engine: CareerEngine, s: GameState, r: MatchReport, minu
     val us = engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId); val them = engine.comps.teamName(r.opponentId)
     PbCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Pill("$minute'", Pb.Amber, filled = true)
+            Pill(online.vibeskill.pitchbound.ui.minuteLabel(minute), Pb.Amber, filled = true)
             Spacer(Modifier.width(10.dp))
             Text(if (r.home) "$us  $f – $a  $them" else "$them  $a – $f  $us", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 maxLines = 2, modifier = Modifier.weight(1f).testTag("ticker"))
