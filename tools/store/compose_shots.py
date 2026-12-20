@@ -70,7 +70,19 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
         cut.paste(shot.crop((0, 0, W, s0)), (0, 0)); cut.paste(shot.crop((0, s1, W, shot.height)), (0, s0))
         shot = cut
     band = 520 if big else 400
-    img.paste(shot, (0, band - (12 if moment else 70)))  # match screens start below the slant so the team names stay whole
+    if moment:
+        img.paste(shot, (0, band - 12))  # match screens start below the slant so the team names stay whole
+    else:
+        # menu screens sit as a phone card on the slide colour: lighter, with room around them
+        cw = int(W * 0.88); ch = int(shot.height * cw / W)
+        card = shot.resize((cw, ch), Image.LANCZOS)
+        x0 = (W - cw) // 2; y0 = band - 10
+        sh_ = Image.new('L', (W, H), 0); ImageDraw.Draw(sh_).rounded_rectangle((x0 + 10, y0 + 22, x0 + cw + 10, y0 + ch + 40), 56, fill=150)
+        img.paste(Image.new('RGB', (W, H), (0, 0, 0)), (0, 0), sh_.filter(ImageFilter.GaussianBlur(26)))
+        frame = Image.new('L', (cw + 28, ch + 28), 0); ImageDraw.Draw(frame).rounded_rectangle((0, 0, cw + 27, ch + 27), 62, fill=255)
+        img.paste(Image.new('RGB', (cw + 28, ch + 28), (14, 18, 22)), (x0 - 14, y0 - 14), frame)
+        m = Image.new('L', (cw, ch), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, cw - 1, ch - 1), 50, fill=255)
+        img.paste(card, (x0, y0), m)
     mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
     img.paste(band_img(bg, band), (0, 0), mask)
     ImageDraw.Draw(img).line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
