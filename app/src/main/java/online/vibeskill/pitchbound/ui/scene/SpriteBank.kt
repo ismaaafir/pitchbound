@@ -17,6 +17,8 @@ object SpriteBank {
         "f_armswide" to R.drawable.spr_f_armswide, "f_kneeslide" to R.drawable.spr_f_kneeslide, "f_fistpump" to R.drawable.spr_f_fistpump,
         "f_sky" to R.drawable.spr_f_sky, "f_despair" to R.drawable.spr_f_despair,
         "f_stand2" to R.drawable.spr_f_stand2, "f_run" to R.drawable.spr_f_run, "f_jump" to R.drawable.spr_f_jump, "f_header" to R.drawable.spr_f_header,
+        "bust_0" to R.drawable.bust_0, "bust_1" to R.drawable.bust_1, "bust_2" to R.drawable.bust_2,
+        "bust_3" to R.drawable.bust_3, "bust_4" to R.drawable.bust_4, "bust_5" to R.drawable.bust_5,
         "b_run" to R.drawable.spr_b_run, "k_ready" to R.drawable.spr_k_ready, "k_dive" to R.drawable.spr_k_dive, "f_fall" to R.drawable.spr_f_fall,
     )
     private val BG = mapOf("stand_big" to R.drawable.bg_stand_big, "stand_mid" to R.drawable.bg_stand_mid, "stand_small" to R.drawable.bg_stand_small)

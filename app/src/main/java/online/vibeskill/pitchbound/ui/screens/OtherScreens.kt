@@ -282,7 +282,7 @@ fun CareerScreen(
                             if (info == null) Text(Tr.t("Empty: start a new career"), color = Pb.ChalkDim)
                             else {
                                 Text(info.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(Tr.f("Age {0} · season {1} · {2} · OVR {3}", info.age, info.season, engine.rules.clubName(info.clubId), info.overall), color = Pb.ChalkDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(Tr.f("Age {0} · season {1} · {2} · OVR {3}", info.age, info.season, engine.rules.clubName(info.clubId), info.overall), color = Pb.ChalkDim, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                         Text(if (cur) Tr.t("Playing") else Tr.t("Open"), color = if (cur) Pb.Amber else Pb.Chalk, fontWeight = FontWeight.Bold)

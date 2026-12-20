@@ -128,7 +128,7 @@ fun NewCareerScreen(
         // the start button stays on screen whatever the phone's height
         if (st == 0) Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, Pb.Night, Pb.Night)))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to androidx.compose.ui.graphics.Color.Transparent, 0.22f to Pb.Night, 1f to Pb.Night))
                 .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
         ) {
             PrimaryButton(Tr.t("Start my career"), enabled = name.isNotBlank(), tag = "start_career") {

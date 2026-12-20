@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,15 @@ import online.vibeskill.pitchbound.ui.theme.Pb
 /** The player's face in the same drawn style as the pitch (head and shoulders, shirt in the club colour). */
 @Composable
 fun PlayerPortrait(look: Look, kit: Int, modifier: Modifier = Modifier, size: Dp = 120.dp, smile: Boolean = true) {
+    // the illustrated head and shoulders (same art as the pitch and the store), repainted in your kit, skin and hair
+    val skinI = look.skin.coerceAtLeast(0); val hairI = look.hair.coerceAtLeast(0) % SceneRenderer.HAIR_COUNT
+    val bmp = androidx.compose.runtime.remember(skinI, hairI, kit, size) {
+        online.vibeskill.pitchbound.ui.scene.SpriteBank.get("bust_$hairI", kit, SceneRenderer.skinColor(skinI), SceneRenderer.heroHairColor(skinI, hairI), small = size < 90.dp)
+    }
+    if (bmp != null) {
+        androidx.compose.foundation.Image(bmp.asImageBitmap(), contentDescription = null, modifier = modifier.size(size))
+        return
+    }
     val trim = if (SceneColorsLuma.luma(kit) > 170) 0xFF1D2733.toInt() else 0xFFFFFFFF.toInt()
     Canvas(modifier.size(size)) {
         SceneRenderer.drawPortrait(ComposeCanvas2D(this), look.skin.coerceAtLeast(0), look.hair.coerceAtLeast(0), kit, trim, smile = smile)

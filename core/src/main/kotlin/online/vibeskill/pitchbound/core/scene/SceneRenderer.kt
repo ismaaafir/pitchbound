@@ -643,6 +643,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
 
         /** Head and shoulders facing us: the player's look on the new-career screen, the player card and the icon. */
         /** The hero's hair colour, the same in the match scenes and in every portrait. */
+        fun skinColor(skinIdx: Int): Int = SKINS[((skinIdx % SKINS.size) + SKINS.size) % SKINS.size]
         fun heroHairColor(skinIdx: Int, hairStyle: Int): Int = HAIRS[((skinIdx * 7 + hairStyle) % HAIRS.size + HAIRS.size) % HAIRS.size]
 
         fun drawPortrait(c: Canvas2D, skinIdx: Int, hairStyle: Int, kit: Int, trim: Int, hairCol: Int = heroHairColor(skinIdx, hairStyle), smile: Boolean = true) {
