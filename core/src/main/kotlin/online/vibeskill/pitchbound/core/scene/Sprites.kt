@@ -22,6 +22,8 @@ object Sprites {
 
     /** Repaint the kit, skin and hair areas of ARGB pixels in place. */
     fun recolor(px: IntArray, kit: Int, skin: Int, hair: Int) {
+        val luma = (((kit shr 16) and 255) * 299 + ((kit shr 8) and 255) * 587 + (kit and 255) * 114) / 1000
+        val number = if (luma > 165) 0xFF1D2733.toInt() else 0xFFFFFFFF.toInt()
         for (i in px.indices) {
             val p = px[i]
             val a = p ushr 24
@@ -33,7 +35,9 @@ object Sprites {
             var h = when (mx) { r -> ((g - b) / d).mod(6.0); g -> (b - r) / d + 2; else -> (r - g) / d + 4 } * 60
             if (h < 0) h += 360
             val (col, ref) = when {
-                h in 200.0..250.0 && s > 0.35 && v > 0.15 -> kit to 0.82
+                // the shirt number (marked pale magenta in the art): white on a dark kit, dark on a light one
+                h > 286 && h < 330 && s > 0.1 -> number to 1.0
+                h in 200.0..286.0 && s > 0.35 && v > 0.15 -> kit to 0.82
                 h >= 5 && h < 32 && s > 0.3 && s < 0.9 && v > 0.2 && v < 0.93 -> skin to 0.72
                 h in 32.0..60.0 && s > 0.18 && s < 0.8 && v > 0.55 -> hair to 0.85
                 else -> continue
