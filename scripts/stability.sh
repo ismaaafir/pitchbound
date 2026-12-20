@@ -23,7 +23,7 @@ alive() { adb shell pidof $PKG > /dev/null 2>&1; }
 wait_online() { for i in $(seq 1 30); do adb shell dumpsys connectivity | grep -q "VALIDATED" && return 0; sleep 2; done; return 1; }
 net_on() { adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; adb shell svc wifi enable; adb shell svc data enable; sleep 4; wait_online; }
 net_off() { adb shell cmd connectivity airplane-mode enable > /dev/null 2>&1 || adb shell settings put global airplane_mode_on 1; adb shell svc wifi disable; adb shell svc data disable; sleep 4; }
-launch() { adb shell am start -W -n $ACT "$@" 2>/dev/null | tr -d '\r'; }
+launch() { adb shell am start -W -n $ACT "$@" 2>&1 | tr -d '\r'; }
 
 # Crash/ANR evidence for our package since the last reset. Dropbox keeps entries from earlier runs (the
 # 0.1.1 repro uses the same package), so counts are deltas against a baseline taken at each reset.
@@ -70,7 +70,11 @@ for pair in "$@"; do
 
   # 1. clean first launch (consent + ad SDK start)
   reset_evidence
-  launch > "$D/first-launch.txt"; sleep 20; shot "$L-1-first-launch"
+  launch > "$D/first-launch.txt"
+  # an empty reply means the start request itself never reached the activity manager (seen once on a
+  # low-RAM API 35 image right after install): log it and ask once more. Crashes are still read from logcat.
+  if ! grep -q "Status\|Activity" "$D/first-launch.txt"; then echo "no reply to am start; retrying" >> "$D/first-launch.txt"; sleep 5; launch >> "$D/first-launch.txt"; fi
+  sleep 20; shot "$L-1-first-launch"
   if alive; then pass "$L clean first launch: running after 20 s"; else fail "$L clean first launch: process gone after 20 s"; fi
 
   # 2. cold starts
