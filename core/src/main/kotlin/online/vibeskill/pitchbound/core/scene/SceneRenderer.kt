@@ -268,12 +268,12 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 confetti(c, t, w, h)
             }
             val pop = if (k < 0.7) easeOut(k / 0.7) * 1.18 else 1.18 - 0.18 * seg(k, 0.7, 1.0)
-            val size = min(h * 0.095, w * 0.86 / (text.length * 0.62)) * pop
-            // full screen: between the goal line and the players' heads, so neither the ball in the net nor a face is covered
-            val cy = if (h / w > 1.6) {
-                val goalY = P(V3(0.0, 0.0, 0.0)).second
-                val heroHead = f.actors.firstOrNull { it.hero }?.let { P(it.pos.copy(z = 2.1)).second } ?: (h * 0.6)
-                maxOf(goalY + h * 0.085, minOf((goalY + heroHead) / 2, heroHead - h * 0.085)).coerceIn(h * 0.3, h * 0.6)
+            val tall = h / w > 1.6
+            val size = min(if (tall) h * 0.072 else h * 0.095, w * 0.86 / (text.length * 0.62)) * pop
+            // full screen: pinned high, over the stand, so the scorer and his celebration are never covered
+            val cy = if (tall && bannerAt != null) h * bannerAt!! else if (tall) {
+                val goalTop = P(V3(0.0, 0.0, GOAL_H)).second
+                min(h * 0.21, goalTop - size * 0.9).coerceAtLeast(h * 0.17)
             } else h * 0.30
             if (big || f.verdict == Verdict.TACKLE_WON) {
                 // a ribbon in the club colour sweeps across, slanted, with a light edge
@@ -376,6 +376,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         headScale = head; showMarker = false
         try { drawActor(c, { _ -> Triple(x, y, px) }, a) } finally { headScale = 1.0; showMarker = true }
     }
+    /** Where the GOAL ribbon sits on a tall screen, as a fraction of the height (null: over the stand). */
+    var bannerAt: Double? = null
     private var headScale = 1.0
     private var showMarker = true
 
@@ -410,36 +412,49 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 Anim.TACKLE -> "b_slide"
                 Anim.CELEBRATE -> when (a.style) { 1 -> "f_armswide"; 2 -> "f_kneeslide"; 3 -> "f_fistpump"; else -> "f_sky" }
                 Anim.FALL -> null
-                else -> if (facing) "f_stand" else "b_stance"
+                else -> if (a.style == MISS_REACTION) "f_despair" else if (facing) "f_stand" else "b_stance"
             }
             a.team == Team.KEEPER -> when (a.anim) {
                 Anim.DIVE -> if (a.phase < 0.22) "k_ready" else "k_dive"
                 Anim.FALL -> null
                 else -> "k_ready"
             }
+            // only the hero wears 10: everyone else is drawn from number-free poses
             facing -> when (a.anim) {
-                Anim.IDLE -> if (a.style == 1 && a.team == Team.THEM) "f_despair" else "f_stand2"
-                Anim.RUN -> "f_run"; Anim.JUMP -> "f_jump"; Anim.HEADER -> "f_header"; Anim.TACKLE -> "b_slide"
-                Anim.CELEBRATE -> "f_armswide"; Anim.FALL -> "f_fall"
+                Anim.IDLE -> when {
+                    a.style == 1 && a.team == Team.THEM -> "f_despair2"
+                    a.id.startsWith("wall") -> "f_wall"
+                    a.id == "defender" || a.id == "marker" -> "f_jockey"
+                    else -> "f_stand2"
+                }
+                // a wall is three kinds of jump: arms up, braced, turned away
+                Anim.JUMP -> if (a.id.startsWith("wall") && a.id.hashCode() % 3 == 1) "f_wall" else "f_jump"
+                Anim.RUN -> "f_run"; Anim.HEADER -> "f_header"; Anim.TACKLE -> "b_slide2"
+                Anim.CELEBRATE -> "f_cheer2"; Anim.FALL -> "f_fall"
                 else -> null
             }
             else -> when (a.anim) {
-                Anim.RUN -> "b_run"; Anim.IDLE -> "b_stance"; Anim.FALL -> "f_fall"; Anim.HEADER, Anim.JUMP -> "b_header"; Anim.TACKLE -> "b_slide"
+                Anim.RUN -> "b_run"; Anim.IDLE -> "b_idle2"; Anim.FALL -> "f_fall"; Anim.HEADER, Anim.JUMP -> "b_header2"; Anim.TACKLE -> "b_slide2"
                 Anim.STRIKE -> if (a.phase < 0.32) "b_stance" else if (a.phase < 0.62) "b_strike" else "b_follow"
                 else -> null
             }
         }
         if (key != null && s > 5) {
             val h = Sprites.HEIGHT.getValue(key) * s
-            val airborne = key == "b_header" || key == "f_jump" || key == "f_header"
+            val airborne = key == "b_header" || key == "b_header2" || key == "f_jump" || key == "f_header" || (key == "f_wall" && a.anim == Anim.JUMP)
             val lift = if (airborne) (pose.hip.second - 0.95).coerceAtLeast(0.0) * s else 0.0
             val bob = if (a.anim == Anim.RUN) 0.03 * s * kotlin.math.abs(sin(a.phase * 2 * PI)) else 0.0
-            val drawn = if (key == "k_dive") {
-                // a full-stretch body centred on the hip, flying towards the side he dives to
-                val hp = pt(pose.hip)
-                c.sprite(key, hp.first, hp.second + h * 0.55, h, a.mirror, kit, skin, hair)
-            } else c.sprite(key, base.first + pose.hip.first * s * 0.4, base.second - lift - bob, h, a.mirror, kit, skin, hair)
-            if (drawn) return
+            var cx = if (key == "k_dive") pt(pose.hip).first else base.first + pose.hip.first * s * 0.4
+            val bottom = if (key == "k_dive") pt(pose.hip).second + h * 0.55 else base.second - lift - bob
+            // framing: the hero and the keeper are always wholly in the picture; anyone else is mostly in or out
+            val half = h * (Sprites.ASPECT[key] ?: 0.5) / 2; val margin = c.width * 0.02
+            if (a.hero || a.team == Team.KEEPER) cx = cx.coerceIn(half + margin, max(half + margin, c.width - half - margin))
+            else {
+                val visible = (min(cx + half, c.width) - max(cx - half, 0.0)) / (2 * half)
+                if (visible <= 0.45) return
+                if (visible < 0.85) cx = cx.coerceIn(half, max(half, c.width - half))
+            }
+            if (c.sprite(key, cx, bottom, h, a.mirror, kit, skin, hair)) return
         }
 
         fun seg2(x1: Double, y1: Double, x2: Double, y2: Double, wd: Double, col: Int) {

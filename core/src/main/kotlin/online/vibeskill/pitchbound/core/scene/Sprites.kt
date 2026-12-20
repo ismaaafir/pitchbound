@@ -12,6 +12,12 @@ object Sprites {
         "f_stand" to 1.86, "f_armswide" to 1.86, "f_kneeslide" to 1.42, "f_fistpump" to 2.15, "f_sky" to 2.05, "f_despair" to 1.86,
         // the other players and the keeper
         "f_stand2" to 1.86, "f_run" to 1.8, "f_jump" to 2.3, "f_header" to 1.72, "b_run" to 1.8, "k_ready" to 1.64, "k_dive" to 1.1, "f_fall" to 1.3,
+        "f_despair2" to 1.86, "f_cheer2" to 2.15, "b_idle2" to 1.84, "b_header2" to 1.75, "f_wall" to 1.82, "f_jockey" to 1.62, "b_slide2" to 1.05,
+    )
+
+    /** Pose key → width / height of the picture (for keeping figures inside the frame). */
+    val ASPECT = mapOf(
+        "b_follow" to 0.84, "b_header" to 0.73, "b_header2" to 0.77, "b_idle2" to 0.35, "b_run" to 0.47, "b_slide" to 1.43, "b_slide2" to 1.40, "b_stance" to 0.51, "b_strike" to 0.86, "f_armswide" to 0.80, "f_cheer2" to 0.62, "f_despair" to 0.45, "f_despair2" to 0.46, "f_fall" to 1.34, "f_fistpump" to 0.54, "f_header" to 0.76, "f_jockey" to 0.60, "f_jump" to 0.31, "f_kneeslide" to 0.69, "f_run" to 0.46, "f_sky" to 0.53, "f_stand" to 0.35, "f_stand2" to 0.35, "f_wall" to 0.31, "k_dive" to 2.12, "k_ready" to 0.54,
     )
 
     /** Repaint the kit, skin and hair areas of ARGB pixels in place. */

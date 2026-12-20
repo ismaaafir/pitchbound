@@ -38,7 +38,7 @@ fun main(args: Array<String>) {
     }
     /** Caption block on the left: big line + small line, fading in. */
     fun caption(big: String, small: String, i: Int) {
-        val a = (i / 8.0).coerceAtMost(1.0)
+        val a = 0.55 + 0.45 * (i / 6.0).coerceAtMost(1.0)   // never a blank band at a cut
         val lines = big.split("\n")
         val bandH = 230.0 + lines.size * 96
         g.color = Color(13, 92, 232, (a * 240).toInt()); g.fill(Polygon(intArrayOf(0, W, W, 0), intArrayOf(0, 0, (bandH - 60).toInt(), bandH.toInt()), 4))
@@ -60,7 +60,7 @@ fun main(args: Array<String>) {
         val kind = MomentScene.kindOf(id)
         val assist = id == "two_v_one" && opt == 1 || id == "through_ball"
         val scene = MomentScene(id, kind, opt, assist, id == "last_ditch", ok, input, seed)
-        val r = SceneRenderer(scene, colors, labels.withScorer("Sam Okafor · ${(seed * 7 + 11) % 80 + 9}'"))
+        val r = SceneRenderer(scene, colors, labels.withScorer("Sam Okafor · ${(seed * 7 + 11) % 80 + 9}'")).apply { bannerAt = 0.42 }   // under the caption band
         val n = (seconds * FPS).toInt()
         val from = (scene.tStrike - startBefore).coerceAtLeast(0.0)
         val to = if (slow) minOf(1.0, scene.tArrive + 0.14) else 1.0
@@ -107,9 +107,9 @@ fun main(args: Array<String>) {
     phone("m1-*.png", 1.3, "True odds,\nfrom your skills", "Aim well and they climb")
     phone("04-offer.png", 1.3, "Sign your\nnext contract", "Wage, length, role, bonus")
     phone("06-trophies.png", 1.2, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
-    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.6, 0.4, "Rise for\nthe header", "12 kinds of moment")
-    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.4, 0.3, "Pick\nthe pass", "Assists count")
-    moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.6, 0.3, "Stop their\nstriker", "Last-ditch tackles")
+    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.6, 0.16, "Rise for\nthe header", "12 kinds of moment")
+    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.4, 0.14, "Pick\nthe pass", "Assists count")
+    moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.6, 0.12, "Stop their\nstriker", "Last-ditch tackles")
     moment("volley", 0, true, ShotInput(-0.7, 0.3, 0.6, 0.0), 51L, 1.4, 0.25, "Hit it\nfirst time", "Volleys")
     moment("long_shot", 0, true, ShotInput(0.8, 0.85, 0.75, 0.0), 61L, 2.8, 0.12, "Every goal\nin slow motion", "Share it as a clip", slow = true)
     phone("05-national.png", 1.2, "Play for\nyour country", "Groups, knockouts, penalties")
@@ -131,6 +131,11 @@ fun main(args: Array<String>) {
         text(System.getenv("TRAILER_TITLE") ?: "Football Career:", W / 2.0, 1030.0, 84f, Color.WHITE, alpha = a, center = true)
         text("Pitchbound", W / 2.0, 1130.0, 96f, Color.WHITE, alpha = a, center = true)
         text("Full career free. Plays offline.", W / 2.0, 1240.0, 46f, AMBER, body, a, center = true)
+        // three reasons, under the name
+        listOf("Start at 17. Retire a legend.", "12 countries, 288 clubs", "No energy, no timers").forEachIndexed { k, l ->
+            val ak = ((i - 8 - k * 6) / 8.0).coerceIn(0.0, 1.0) * a
+            text(l, W / 2.0, 1420.0 + k * 92, 50f, Color.WHITE, body, ak, center = true)
+        }
         emit()
     }
     out.flush()

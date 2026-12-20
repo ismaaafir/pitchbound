@@ -16,6 +16,8 @@ import kotlin.math.sqrt
  */
 
 const val GOAL_HALF = 3.66
+/** Actor.style of the hero reacting to a miss or a save. */
+const val MISS_REACTION = 9
 const val GOAL_H = 2.44
 
 enum class Team { US, THEM, KEEPER }
@@ -254,7 +256,7 @@ class MomentScene(
                 extras += "box$i" to { t -> Actor("box$i", if (i % 2 == 0) Team.US else Team.THEM, p + V3(0.0, -2.0 * seg(t, tStrike, 1.0)), if (t > tStrike) Anim.RUN else Anim.IDLE, (t * 3) % 1.0, dir = 0.0) }
             }
             "free_kick" -> wall.forEachIndexed { i, p ->
-                extras += "wall$i" to { t -> Actor("wall$i", Team.THEM, p, if (t in (tStrike - 0.04)..(tStrike + 0.14)) Anim.JUMP else Anim.IDLE, seg(t, tStrike - 0.04, tStrike + 0.14), dir = PI) }
+                extras += "wall$i" to { t -> Actor("wall$i", Team.THEM, p, if (t in (tStrike - 0.04)..(tStrike + 0.3)) Anim.JUMP else Anim.IDLE, seg(t, tStrike - 0.04, tStrike + 0.3), dir = PI) }
             }
             "header" -> extras += "marker" to { t -> Actor("marker", Team.THEM, lerp(ballStart + V3(-side * 1.4, 1.4), ballStart + V3(-side * 0.8, 0.6), seg(t, 0.2, tStrike)), if (t in (tStrike - 0.08)..(tStrike + 0.06)) Anim.JUMP else Anim.RUN, if (t > tStrike - 0.08) seg(t, tStrike - 0.08, tStrike + 0.06) else (t * 4) % 1.0, dir = PI) }
             "dribble" -> extras += "defender" to { t ->
@@ -414,8 +416,9 @@ class MomentScene(
             "header" -> {
                 val runTo = ballStart + V3(0.0, 0.3)
                 heroPos = lerp(shooterStart.copy(x = ballStart.x + (shooterStart.x - ballStart.x) * 3), runTo, easeOut(seg(t, 0.15, tStrike - 0.06)))
-                heroAnim = if (t > tStrike - 0.1 && t < tStrike + 0.15) Anim.HEADER else if (t >= tStrike + 0.15) (if (success) Anim.CELEBRATE else Anim.IDLE) else Anim.RUN
-                heroPhase = if (heroAnim == Anim.HEADER) seg(t, tStrike - 0.1, tStrike + 0.15) else if (heroAnim == Anim.CELEBRATE) seg(t, tStrike + 0.15, 1.0) else (t * 5) % 1.0
+                val landAt = maxOf(tStrike + 0.15, tArrive)   // the celebration starts when the ball is in, not before
+                heroAnim = if (t > tStrike - 0.1 && t < landAt) Anim.HEADER else if (t >= landAt) (if (success) Anim.CELEBRATE else Anim.IDLE) else Anim.RUN
+                heroPhase = if (heroAnim == Anim.HEADER) seg(t, tStrike - 0.1, tStrike + 0.15) else if (heroAnim == Anim.CELEBRATE) seg(t, landAt, 1.0) else (t * 5) % 1.0
             }
             "tackle" -> {
                 val att = preBall!!(min(t, tStrike))
@@ -442,6 +445,7 @@ class MomentScene(
                     lost && t > tStrike -> Anim.FALL
                     t < strikeAt - 0.07 -> Anim.RUN
                     t < endAt -> Anim.STRIKE
+                    t <= tArrive && kind != "dribble" -> Anim.STRIKE   // hold the follow-through while the ball travels
                     (verdict == Verdict.GOAL || verdict == Verdict.ASSIST) && t > tArrive -> Anim.CELEBRATE
                     else -> Anim.IDLE
                 }
@@ -469,7 +473,9 @@ class MomentScene(
             celebStyle == 2 -> -0.25
             else -> heroLean
         }
-        actors += Actor("hero", Team.US, celebPos, heroAnim, heroPhase, dir = heroDir, lean = celebLean, hero = true, style = celebStyle)
+        // after a miss or a save the player reacts (hands on head) instead of standing idle
+        val reacts = heroAnim == Anim.IDLE && !success && t > tArrive + 0.05 && kind != "tackle"
+        actors += Actor("hero", Team.US, celebPos, heroAnim, heroPhase, dir = heroDir, lean = celebLean, hero = true, style = if (reacts) MISS_REACTION else celebStyle)
         for ((_, f) in extras) actors += f(t)
 
         // the keeper
@@ -535,7 +541,7 @@ object Poses {
         val ph = a.phase
         val m = if (a.mirror) -1.0 else 1.0
         val raw = when (a.anim) {
-            Anim.IDLE -> if (a.style == 1 && a.team == Team.THEM) handsOnHead() else if (a.team == Team.KEEPER) keeperReady(0.02 * sin(ph * 2 * PI)) else stand(0.04 * sin(ph * 2 * PI), 0.0)
+            Anim.IDLE -> if ((a.style == 1 && a.team == Team.THEM) || a.style == MISS_REACTION) handsOnHead() else if (a.team == Team.KEEPER) keeperReady(0.02 * sin(ph * 2 * PI)) else stand(0.04 * sin(ph * 2 * PI), 0.0)
             Anim.RUN -> run(ph)
             Anim.STRIKE -> strike(ph)
             Anim.HEADER -> header(ph)
