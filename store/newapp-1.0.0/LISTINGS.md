@@ -359,9 +359,9 @@ Semua klub, liga, piala, penghargaan, dan pemain adalah fiktif. Seluruh karier g
 ```
 Carrière Football: Pitchbound
 ```
-**Short description** (82/80)
+**Short description** (79/80)
 ```
-Carrière de foot : entraîne-toi, frappe au bon moment, deviens légende. Hors ligne
+Carrière foot : entraîne-toi, frappe au bon moment, deviens légende. Hors ligne
 ```
 **What's new 1.0.0** (199/500)
 ```
