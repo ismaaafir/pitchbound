@@ -101,10 +101,11 @@ fun main(args: Array<String>) {
     }
     // 0–3 s: the goal first
     moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.4, 0.08, "Your shot.\nYour goal.", "12 kinds of match moment")
+    // then how it plays: your finger sets the aim
+    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.8, 0.55, "Drag to aim.\nBend it in.", "You take every shot", showFinger = true)
     // the career straight away: a contract, then the cabinet
     phone("m1-*.png", 1.3, "True odds,\nfrom your skills", "Aim well and they climb")
     phone("04-offer.png", 1.3, "Sign your\nnext contract", "Wage, length, role, bonus")
-    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.8, 0.4, "Bend it\ninto the corner", "Flick to curl", showFinger = true)
     phone("06-trophies.png", 1.2, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
     moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.6, 0.4, "Rise for\nthe header", "12 kinds of moment")
     moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.4, 0.3, "Pick\nthe pass", "Assists count")
