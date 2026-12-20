@@ -17,7 +17,7 @@ Football career sim: start at 17, play the key moments, become a legend. Offline
 ```
 First release of Football Career: Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a career that is free from start to finish.
 ```
-**Full description** (2979/4000)
+**Full description** (3401/4000)
 ```
 Start at 17 with a small club and play your whole football career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, nothing to buy. Contains ads. All clubs and players are invented.
 
@@ -41,7 +41,10 @@ Player of the Month, top scorer, best young player, team of the season and the G
 A daily shot with a streak to keep, three season objectives from your coach, 22 achievements and an all-time ranking of invented legends to climb. Off the pitch, buy a flat, a villa by the sea or a sports car, and invest in a café or your own football school.
 
 📱 LIFE OFF THE PITCH
-Your phone buzzes with your agent, coach, fans, sponsors and family, and your answers move your morale and reputation. Sign sponsors, buy boots that boost your skills, train six skills with a timing drill, then retire into the hall of fame and start again as an academy kid.
+Your phone buzzes with your agent, coach, captain, fans, sponsors and family. Your answers move your morale, your reputation and three relationships: coach trust gets you picked, squad bond makes your passes land, and the fans lift you at home. Sign sponsors, buy boots that boost your skills and train in short drills: shoot past a keeper, thread passes to a runner, time your sprints.
+
+🎮 YOUR CAREER, YOUR WAY
+Pick a playstyle: finisher, playmaker, speedster, powerhouse or balanced. Choose Easy, Normal or Hard before any match. Tap "Why these odds?" to see exactly what sets each chance. Keep three careers in three save slots. When you retire, your legacy gives the next player a head start.
 
 ✨ MADE FOR YOUR PHONE
 • Plays offline, no connection needed
@@ -67,7 +70,7 @@ Soccer career sim: start at 17, play the key moments, become a legend. Offline
 ```
 First release of Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a soccer career that is free from start to finish.
 ```
-**Full description** (2975/4000)
+**Full description** (3397/4000)
 ```
 Start at 17 with a small club and play your whole soccer career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, nothing to buy. Contains ads. All clubs and players are invented.
 
@@ -91,7 +94,10 @@ Player of the Month, top scorer, best young player, team of the season and the G
 A daily shot with a streak to keep, three season objectives from your coach, 22 achievements and an all-time ranking of invented legends to climb. Off the field, buy a flat, a villa by the sea or a sports car, and invest in a café or your own soccer school.
 
 📱 LIFE OFF THE FIELD
-Your phone buzzes with your agent, coach, fans, sponsors and family, and your answers move your morale and reputation. Sign sponsors, buy boots that boost your skills, train six skills with a timing drill, then retire into the hall of fame and start again as an academy kid.
+Your phone buzzes with your agent, coach, captain, fans, sponsors and family. Your answers move your morale, your reputation and three relationships: coach trust gets you picked, squad bond makes your passes land, and the fans lift you at home. Sign sponsors, buy boots that boost your skills and train in short drills: shoot past a keeper, thread passes to a runner, time your sprints.
+
+🎮 YOUR CAREER, YOUR WAY
+Pick a playstyle: finisher, playmaker, speedster, powerhouse or balanced. Choose Easy, Normal or Hard before any match. Tap "Why these odds?" to see exactly what sets each chance. Keep three careers in three save slots. When you retire, your legacy gives the next player a head start.
 
 ✨ MADE FOR YOUR PHONE
 • Plays offline, no connection needed
