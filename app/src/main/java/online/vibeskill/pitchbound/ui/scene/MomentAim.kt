@@ -32,6 +32,7 @@ import online.vibeskill.pitchbound.ui.theme.Pb
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.math.roundToInt
 
 /** Shape of the pitch view on every screen (portrait phones). */
 const val SCENE_ASPECT = 0.78f
@@ -161,7 +162,10 @@ fun MomentAim(
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${(odds * 100).toInt()}%", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
                 color = if (odds >= baseOdds) Pb.Win else Pb.Loss, modifier = Modifier.testTag("live_odds"))
-            Text(Tr.t("chance"), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+            // what the aim itself adds or costs, so skill is visible
+            val delta = ((odds - baseOdds) * 100).roundToInt()
+            Text(if (delta == 0) Tr.t("chance") else Tr.f("{0} from your aim", (if (delta > 0) "+" else "−") + kotlin.math.abs(delta) + "%"),
+                color = if (delta > 0) Pb.Win else if (delta < 0) Pb.Loss else Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Text(
             when {
