@@ -59,7 +59,7 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
     img = Image.new('RGB', (W, H), bg)
     shot = Image.open(raw).convert('RGB')
     sw, sh = shot.size
-    shot = shot.crop((0, int(sh * 0.035), sw, sh))
+    shot = shot.crop((0, 0 if moment else int(sh * 0.035), sw, sh))  # match screens hide the status bar already
     shot = shot.resize((W, int(shot.height * W / sw)), Image.LANCZOS)
     if moment:
         # the crowd between the score band and the action is cut out (a seamless strip of fans), so the
