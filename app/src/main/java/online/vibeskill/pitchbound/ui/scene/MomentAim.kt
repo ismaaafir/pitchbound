@@ -148,7 +148,7 @@ fun MomentAim(
                 }
             }
             // power bar on the right
-            val bw = w * 0.05f; val bh = h * 0.42f; val bxp = w * 0.91f; val byp = h * 0.38f
+            val bw = w * 0.05f; val bh = h * 0.34f; val bxp = w * 0.91f; val byp = h * (if (fullScreen) 0.5f else 0.42f)
             drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(bxp, byp), Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(bw / 2))
             val band = ShotModel.powerBand(kind, assist)
             val by0 = byp + bh * (1 - band.endInclusive.toFloat()); val by1 = byp + bh * (1 - band.start.toFloat())

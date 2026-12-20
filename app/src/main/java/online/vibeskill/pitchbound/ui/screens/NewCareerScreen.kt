@@ -56,7 +56,7 @@ fun NewCareerScreen(
     AnimatedContent(step, transitionSpec = {
         (slideInHorizontally { it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 3 } + fadeOut())
     }, label = "step") { st ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             if (st == 0) {
                 online.vibeskill.pitchbound.ui.LookPicker(look, kit) { skin = it.skin; hair = it.hair }
                 Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

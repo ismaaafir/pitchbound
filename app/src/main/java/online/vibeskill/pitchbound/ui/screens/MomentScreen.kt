@@ -51,6 +51,15 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
     val colors = sceneColorsFor(engine, s, r.opponentId)
     val shot = cb.replay?.takeIf { it.key.startsWith(GameViewModel.matchKey(s) + ":") }
     DisposableEffect(Unit) { online.vibeskill.pitchbound.audio.Sfx.ambience(); onDispose { online.vibeskill.pitchbound.audio.Sfx.stopAmbience() } }
+    // the moment owns the whole screen: the status bar (clock, icons) hides until the match screen is left
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? android.app.Activity)?.window
+        val ctl = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        ctl?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        ctl?.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        onDispose { ctl?.show(androidx.core.view.WindowInsetsCompat.Type.statusBars()) }
+    }
     Box(Modifier.fillMaxSize().background(Pb.Night)) {
         if (shot != null) {
             val idx = shot.key.substringAfterLast(':').toIntOrNull() ?: 0
@@ -76,7 +85,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         }
         TopBand(engine, s, r, km.minute, after = false)
         // the situation, under the score; gone once an option is picked so the aim is clear
-        AnimatedVisibility(i == null, Modifier.align(Alignment.TopCenter).padding(top = 132.dp).statusBarsPadding(), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(i == null, Modifier.align(Alignment.Center).offset(y = (-36).dp), enter = fadeIn(), exit = fadeOut()) {
             Text(km.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 25.sp,
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.5f))
@@ -127,12 +136,12 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (r.home) us else them, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(if (r.home) us else them, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             Text(if (r.home) "$f – $a" else "$a – $f", color = Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 26.sp,
                 modifier = Modifier.padding(horizontal = 12.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.5f))
                     .padding(horizontal = 10.dp, vertical = 2.dp).testTag("ticker"))
-            Text(if (r.home) them else us, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(if (r.home) them else us, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(4.dp))

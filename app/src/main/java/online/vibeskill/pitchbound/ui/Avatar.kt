@@ -39,15 +39,16 @@ private object SceneColorsLuma {
 fun LookPicker(look: Look, kit: Int, onChange: (Look) -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.fillMaxWidth().height(200.dp)
-                .background(Brush.verticalGradient(listOf(Color(0xFF1B3A2A), Color(0xFF0E1A13), Pb.Night))),
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color(0xFF1B3A2A), Color(0xFF0E1A13), Pb.Night)))
+                .statusBarsPadding().height(184.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
             // floodlight glow
             Box(Modifier.align(Alignment.TopCenter).size(260.dp, 120.dp).background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent))))
-            PlayerPortrait(look, kit, Modifier.statusBarsPadding(), size = 170.dp)
+            PlayerPortrait(look, kit, Modifier, size = 170.dp)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             for (i in 0 until SceneRenderer.SKIN_COUNT) {
                 val sel = i == look.skin
