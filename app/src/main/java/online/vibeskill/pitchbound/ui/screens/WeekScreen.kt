@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -320,9 +321,14 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
             Scoreboard(engine, home, away, if (r.home) r.goalsFor else r.goalsAgainst, if (r.home) r.goalsAgainst else r.goalsFor)
             Spacer(Modifier.height(10.dp))
             Text(r.headline, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            for (m in r.moments) {
-                Spacer(Modifier.height(6.dp))
-                Text("${m.minute}'  ${m.optionLabel} (${pct(m.odds)}): ${m.text}", color = if (m.scored) Pb.Win else Pb.Loss, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            for (m in r.moments) { // one short line per moment, so the whole result and Continue fit on one screen
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${m.minute}'", color = Pb.ChalkDim, fontFamily = Numbers, modifier = Modifier.width(36.dp))
+                    Text(m.optionLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(pct(m.odds), color = Pb.ChalkDim, fontFamily = Numbers, modifier = Modifier.padding(horizontal = 8.dp))
+                    Text(if (m.scored) "✓" else "✗", color = if (m.scored) Pb.Win else Pb.Loss, fontWeight = FontWeight.Black)
+                }
             }
         }
     }
