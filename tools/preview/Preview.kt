@@ -17,6 +17,27 @@ class J2D(val g: Graphics2D, override val width: Double, override val height: Do
         g.font = Font("DejaVu Sans", if (bold) Font.BOLD else Font.PLAIN, size.toInt().coerceAtLeast(6)); g.color = col(argb)
         val m = g.fontMetrics; g.drawString(s, (cx - m.stringWidth(s) / 2.0).toFloat(), (cy + m.ascent / 2.0 - m.descent / 2.0).toFloat())
     }
+    override fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean {
+        val img = SpriteCache.get(key, kit, skin, hair) ?: return false
+        val w = height * img.width / img.height
+        val x0 = if (flip) cx + w / 2 else cx - w / 2
+        g.drawImage(img, x0.toInt(), (bottom - height).toInt(), (if (flip) -w else w).toInt(), height.toInt(), null)
+        return true
+    }
+}
+
+/** The hero's illustrated poses for the tools (tools/store/art/spr), repainted per kit/skin/hair and cached. */
+object SpriteCache {
+    var dir = java.io.File(System.getenv("SPRITES") ?: "tools/store/art/spr")
+    private val cache = HashMap<String, BufferedImage?>()
+    fun get(key: String, kit: Int, skin: Int, hair: Int): BufferedImage? = cache.getOrPut("$key/$kit/$skin/$hair") {
+        val f = java.io.File(dir, "$key.png"); if (!f.exists()) return@getOrPut null
+        val src = javax.imageio.ImageIO.read(f)
+        val out = BufferedImage(src.width, src.height, BufferedImage.TYPE_INT_ARGB)
+        val px = src.getRGB(0, 0, src.width, src.height, null, 0, src.width)
+        Sprites.recolor(px, kit, skin, hair)
+        out.setRGB(0, 0, src.width, src.height, px, 0, src.width); out
+    }
 }
 
 val labels = SceneLabels(mapOf(Verdict.GOAL to "GOAL!", Verdict.SAVED to "SAVED!", Verdict.WIDE to "WIDE!", Verdict.OVER to "OVER THE BAR", Verdict.WALL to "OFF THE WALL",

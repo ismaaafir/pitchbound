@@ -39,6 +39,22 @@ class ComposeCanvas2D(private val ds: DrawScope) : Canvas2D {
         val p = textPaint(size, argb, bold)
         ds.drawContext.canvas.nativeCanvas.drawText(s, cx.toFloat(), (cy - (p.descent() + p.ascent()) / 2).toFloat(), p)
     }
+
+    override fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean =
+        drawSprite(ds.drawContext.canvas.nativeCanvas, key, cx, bottom, height, flip, kit, skin, hair)
+}
+
+private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+/** Draws one of the hero's illustrated poses; false when it is not available (the figure is then drawn in code). */
+internal fun drawSprite(c: android.graphics.Canvas, key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean {
+    val bmp = SpriteBank.get(key, kit, skin, hair) ?: return false
+    val w = height * bmp.width / bmp.height
+    val dst = android.graphics.RectF((cx - w / 2).toFloat(), (bottom - height).toFloat(), (cx + w / 2).toFloat(), bottom.toFloat())
+    if (flip) { c.save(); c.scale(-1f, 1f, cx.toFloat(), 0f) }
+    c.drawBitmap(bmp, null, dst, spritePaint)
+    if (flip) c.restore()
+    return true
 }
 
 /** [Canvas2D] over an android.graphics.Canvas (the shared vertical clip). */
@@ -69,6 +85,9 @@ class AndroidCanvas2D(private val c: android.graphics.Canvas, override val width
         val p = textPaint(size, argb, bold)
         c.drawText(s, cx.toFloat(), (cy - (p.descent() + p.ascent()) / 2).toFloat(), p)
     }
+
+    override fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean =
+        drawSprite(c, key, cx, bottom, height, flip, kit, skin, hair)
 }
 
 private val paints = HashMap<Long, Paint>()

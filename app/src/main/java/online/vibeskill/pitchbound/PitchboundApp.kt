@@ -17,6 +17,7 @@ class PitchboundApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        online.vibeskill.pitchbound.ui.scene.SpriteBank.init(this)
         // weak phones get a lighter crowd so the moment stays smooth
         runCatching {
             val am = getSystemService(android.app.ActivityManager::class.java)

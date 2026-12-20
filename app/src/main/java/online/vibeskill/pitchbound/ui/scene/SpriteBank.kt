@@ -1,0 +1,47 @@
+package online.vibeskill.pitchbound.ui.scene
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import online.vibeskill.pitchbound.R
+import online.vibeskill.pitchbound.core.scene.Sprites
+
+/**
+ * The hero's illustrated poses, decoded once and repainted per kit, skin and hair. Few combinations are live at a
+ * time (your club, your country), so a small cache is enough.
+ */
+object SpriteBank {
+    private val RES = mapOf(
+        "b_stance" to R.drawable.spr_b_stance, "b_strike" to R.drawable.spr_b_strike, "b_follow" to R.drawable.spr_b_follow,
+        "b_header" to R.drawable.spr_b_header, "b_slide" to R.drawable.spr_b_slide, "f_stand" to R.drawable.spr_f_stand,
+        "f_armswide" to R.drawable.spr_f_armswide, "f_kneeslide" to R.drawable.spr_f_kneeslide, "f_fistpump" to R.drawable.spr_f_fistpump,
+        "f_sky" to R.drawable.spr_f_sky, "f_despair" to R.drawable.spr_f_despair,
+    )
+    private var app: Context? = null
+    private val base = HashMap<String, Bitmap>()
+    private val cache = object : LinkedHashMap<String, Bitmap>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?) = size > 33
+    }
+
+    fun init(context: Context) {
+        app = context.applicationContext
+        // decode the poses off the main thread so the first moment does not stutter
+        Thread { for (k in RES.keys) runCatching { synchronized(this) { base.getOrPut(k) { BitmapFactory.decodeResource(context.resources, RES.getValue(k), BitmapFactory.Options().apply { inScaled = false }) } } } }
+            .apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
+    @Synchronized
+    fun get(key: String, kit: Int, skin: Int, hair: Int): Bitmap? {
+        val ctx = app ?: return null
+        val id = RES[key] ?: return null
+        val ck = "$key/$kit/$skin/$hair"
+        cache[ck]?.let { return it }
+        return runCatching {
+            val src = base.getOrPut(key) { BitmapFactory.decodeResource(ctx.resources, id, BitmapFactory.Options().apply { inScaled = false }) }
+            val px = IntArray(src.width * src.height)
+            src.getPixels(px, 0, src.width, 0, 0, src.width, src.height)
+            Sprites.recolor(px, kit, skin, hair)
+            Bitmap.createBitmap(px, src.width, src.height, Bitmap.Config.ARGB_8888).also { cache[ck] = it }
+        }.getOrNull()
+    }
+}

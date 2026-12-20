@@ -18,6 +18,11 @@ interface Canvas2D {
     fun fillRect(x: Double, y: Double, w: Double, h: Double, argb: Int)
     /** Centred text, [size] in pixels. */
     fun text(s: String, cx: Double, cy: Double, size: Double, argb: Int, bold: Boolean = true)
+    /**
+     * Draws an illustrated pose of the hero standing on (cx, bottom), [height] pixels tall, repainted in the given
+     * kit, skin and hair. Returns false when this canvas has no pictures; the figure is then drawn in code.
+     */
+    fun sprite(key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean = false
 }
 
 /**
@@ -389,6 +394,21 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val limb = 0.13 * s
         // facing the camera: opponents, the keeper and anyone celebrating
         val facing = a.team != Team.US || a.anim == Anim.CELEBRATE
+
+        // the hero, close to the camera, is drawn from illustrated poses when the canvas can show pictures
+        if (a.hero && s > 26) {
+            val key = when (a.anim) {
+                Anim.STRIKE -> if (a.phase < 0.32) "b_stance" else if (a.phase < 0.62) "b_strike" else "b_follow"
+                Anim.HEADER, Anim.JUMP -> "b_header"
+                Anim.TACKLE -> "b_slide"
+                Anim.CELEBRATE -> when (a.style) { 1 -> "f_armswide"; 2 -> "f_kneeslide"; 3 -> "f_fistpump"; else -> "f_sky" }
+                else -> if (facing) "f_stand" else "b_stance"
+            }
+            val lift = (pose.hip.second - 0.95).coerceAtLeast(0.0) * s * (if (key == "b_header") 1.0 else 0.0)
+            val bob = if (a.anim == Anim.RUN) 0.03 * s * kotlin.math.abs(sin(a.phase * 2 * PI)) else 0.0
+            if (c.sprite(key, base.first + pose.hip.first * s * 0.4, base.second - lift - bob, Sprites.HEIGHT.getValue(key) * s, a.mirror,
+                    kit, skin, hair)) return
+        }
 
         fun seg2(x1: Double, y1: Double, x2: Double, y2: Double, wd: Double, col: Int) {
             if (ol > 0) c.line(x1, y1, x2, y2, wd + ol * 2, ink)
