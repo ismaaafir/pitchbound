@@ -33,6 +33,11 @@ class SceneColors(
 ) {
     /** Whose stadium it is: the home side fills the stands, the away fans are the few in the other colour. */
     var homeCrowd: Boolean = true
+    /** The ground: 1 = big bowl (top division), 2 = two stands at dusk, 3 = one small stand in daylight. */
+    var stadium: Int = 1
+    /** Printed on the hero's back over the number; empty = number only. */
+    var heroName: String = ""
+    var heroCaptain: Boolean = false
     val crowdMain: Int get() = if (homeCrowd) ours else theirs
     val crowdTrim: Int get() = if (homeCrowd) oursTrim else theirsTrim
     val crowdAway: Int get() = if (homeCrowd) theirs else ours
@@ -98,6 +103,24 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF0C1510.toInt())
         val rnd = java.util.Random(crowdSeed)
         val tierH = 0.36 * horizonY.coerceAtLeast(h * 0.2)
+        val maxTiers = when (colors.stadium) { 3 -> 1; 2 -> 2; else -> 99 }
+        if (colors.stadium >= 2) { // open sky above the stands: daylight in the lower leagues, dusk in the middle
+            val top = if (colors.stadium == 3) 0xFF5E9BD6.toInt() else 0xFF1F2B4A.toInt()
+            val low = if (colors.stadium == 3) 0xFFB9DAF2.toInt() else 0xFF8A5A6A.toInt()
+            val bands = 24
+            for (i in 0 until bands) {
+                val u = i / (bands - 1.0)
+                c.fillRect(0.0, horizonY * i / bands, w, horizonY / bands + 1, mix(top, low, u))
+            }
+            val standTop = horizonY - 16 * px * zoom - tierH * maxTiers
+            if (colors.stadium == 3) { // trees and a few houses behind a small ground
+                val tr = java.util.Random(crowdSeed * 7)
+                var tx = -20.0
+                while (tx < w + 20) { val r0 = (14 + tr.nextInt(16)) * px; c.fillEllipse(tx, standTop + 2 * px, r0, r0 * 0.9, if (tr.nextBoolean()) 0xFF2F5D3A.toInt() else 0xFF3B6E44.toInt()); tx += r0 * 1.3 }
+                c.fillEllipse(w * 0.2, horizonY * 0.22, 34 * px, 9 * px, 0xCCFFFFFF.toInt()); c.fillEllipse(w * 0.72, horizonY * 0.14, 46 * px, 11 * px, 0xB3FFFFFF.toInt())
+            }
+            c.fillRect(0.0, standTop - 4 * px, w, 5 * px, 0xFF1C2620.toInt())   // the back wall of the stand
+        }
         val fanR = 5.2 * px * zoom.coerceAtMost(1.3) / detail.coerceIn(0.5, 1.0)
         var y = horizonY - 16 * px * zoom - fanR
         var row = 0
@@ -105,6 +128,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val waveAt = ((t * 1.4 + (crowdSeed and 0xFF) / 255.0) % 1.6) - 0.3
         while (y > -fanR * 2) {
             val tier = ((horizonY - y) / tierH).toInt()
+            if (tier >= maxTiers) break
             if (row > 0 && ((horizonY - y) % tierH) < fanR * 2.6 && tier >= 1) {
                 // concrete band between tiers
                 c.fillRect(0.0, y - fanR * 0.4, w, fanR * 1.6, 0xFF1C2620.toInt()); y -= fanR * 2.0; row++; continue
@@ -113,6 +137,9 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             var x = -fanR + (row % 2) * fanR * 1.1
             while (x < w + fanR) {
                 val pick = rnd.nextInt(10); val away = pick == 7
+                if (colors.stadium == 3 && rnd.nextInt(10) < 4) { // a small crowd: empty seats between the fans
+                    c.fillRect(x - fanR * 0.7, y + fanR * 0.6, fanR * 1.4, fanR * 0.5, shade(0xFF7A8A80.toInt(), dim)); x += fanR * 2.1; continue
+                }
                 val oursFan = if (colors.homeCrowd) !away else away   // the fans in our colours
                 val shirt = shade(when (pick) { 0, 1, 2, 3 -> colors.crowdMain; 4 -> colors.crowdTrim; 5 -> shade(colors.crowdMain, 0.7); 6 -> 0xFF39443E.toInt(); 7 -> colors.crowdAway; else -> shade(colors.crowdMain, 0.85) }, dim)
                 val skin = shade(CROWD_SKIN[rnd.nextInt(4)], dim)
@@ -139,9 +166,9 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             }
             y -= fanR * 2.05; row++
         }
-        // roof edge and floodlight glow at the very top
-        c.fillRect(0.0, 0.0, w, 10 * px, 0xFF050807.toInt())
-        for (k in 0..3) {
+        // roof edge and floodlight glow at the very top (the big grounds only)
+        if (colors.stadium == 1) c.fillRect(0.0, 0.0, w, 10 * px, 0xFF050807.toInt())
+        if (colors.stadium <= 2) for (k in 0..3) {
             val lx = w * (0.12 + k * 0.25)
             for (g in 4 downTo 1) c.fillEllipse(lx, 6 * px, g * 16 * px, g * 9 * px, ((14 + (4 - g) * 10) shl 24) or 0xFFF6D8)
             c.fillEllipse(lx, 6 * px, 7 * px, 4 * px, 0xFFFFFDF0.toInt())
@@ -396,6 +423,10 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 if (ol > 0) c.fillEllipse(hd.first, hd.second, limb * 0.5 + ol, limb * 0.5 + ol, ink)
                 c.fillEllipse(hd.first, hd.second, limb * 0.5, limb * 0.5, sk)          // hand
                 seg2(sh.first, sh.second, mx, my, limb * 1.08, sleeve)
+                if (detail && a.hero && colors.heroCaptain && side < 0) { // captain's armband on the left arm
+                    val ax = sh.first + (el.first - sh.first) * 0.3; val ay = sh.second + (el.second - sh.second) * 0.3
+                    c.line(ax, ay, mx, my, limb * 1.14, 0xFFFFC107.toInt())
+                }
                 if (detail) { // cuff in the trim colour
                     val cx = sh.first + (el.first - sh.first) * 0.47; val cy = sh.second + (el.second - sh.second) * 0.47
                     c.line(cx, cy, mx, my, limb * 1.08, if (near) trim else shade(trim, 0.85))
@@ -443,6 +474,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             val nx = (n.first + hp.first) / 2; val ny = (n.second + hp.second) / 2 + s * 0.02
             if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0, -0.7 to -0.7, 0.7 to 0.7, -0.7 to 0.7, 0.7 to -0.7)) c.text("10", nx + dx * ol * 1.8, ny + dy * ol * 1.8, 0.24 * s, if (SceneColors.luma(trim) > 140) ink else 0xFFFFFFFF.toInt())
             c.text("10", nx, ny, 0.24 * s, trim)
+            if (detail && colors.heroName.isNotEmpty()) c.text(colors.heroName.take(9), nx, ny - 0.165 * s, (0.075 * s * (6.0 / colors.heroName.take(9).length.coerceAtLeast(6))), trim)
         }
         leg(pose.kneeR, pose.footR, true, 1.0)
         arm(pose.elbowR, pose.handR, true, 1.0)
@@ -568,6 +600,11 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         private val CROWD_SKIN = intArrayOf(0xFFE0AC85.toInt(), 0xFFC68642.toInt(), 0xFF8D5524.toInt(), 0xFFF1C27D.toInt())
         private val SKINS = intArrayOf(0xFFF3D2B3.toInt(), 0xFFE0AC85.toInt(), 0xFFC68642.toInt(), 0xFFA86B3C.toInt(), 0xFF8D5524.toInt(), 0xFF5C3A1E.toInt())
         private val HAIRS = intArrayOf(0xFF1E1A16.toInt(), 0xFF3B2A1E.toInt(), 0xFF5A3A1E.toInt(), 0xFFD9B26A.toInt(), 0xFF1E1A16.toInt(), 0xFF7A3B1E.toInt())
+        fun mix(a: Int, b: Int, u: Double): Int {
+            fun ch(c: Int, sh: Int) = (c shr sh) and 0xFF
+            fun m(sh: Int) = (ch(a, sh) + (ch(b, sh) - ch(a, sh)) * u).toInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (m(16) shl 16) or (m(8) shl 8) or m(0)
+        }
         fun shade(c: Int, k: Double): Int {
             val r = (((c shr 16) and 0xFF) * k).toInt().coerceIn(0, 255); val g = (((c shr 8) and 0xFF) * k).toInt().coerceIn(0, 255); val b = ((c and 0xFF) * k).toInt().coerceIn(0, 255)
             return (c and 0xFF000000.toInt()) or (r shl 16) or (g shl 8) or b

@@ -534,7 +534,14 @@ fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): onli
     val look = s.player.look
     val c = if (opponentId.startsWith("nat:")) matchColors(nationKit(s.nation), nationKit(opponentId.removePrefix("nat:")), (s.nation + opponentId).hashCode(), boots, look.skin, look.hair)
     else matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[opponentId]?.color, (s.player.clubId + opponentId).hashCode(), boots, look.skin, look.hair)
-    return c.apply { homeCrowd = s.lastReport?.home ?: true }
+    val home = s.lastReport?.home ?: true
+    return c.apply {
+        homeCrowd = home
+        // the ground grows with the league: the home side's division picks the stadium; national teams play in the big bowls
+        stadium = if (opponentId.startsWith("nat:")) 1 else (s.clubTier[if (home) s.player.clubId else opponentId] ?: 1).coerceIn(1, 3)
+        heroName = s.player.name.trim().substringAfterLast(' ').uppercase(java.util.Locale.ROOT)
+        heroCaptain = s.captain
+    }
 }
 
 /** A kit colour per nation (invented, from a fixed palette). */

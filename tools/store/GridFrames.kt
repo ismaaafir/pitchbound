@@ -25,3 +25,18 @@ fun main(args: Array<String>) {
         g.dispose(); ImageIO.write(img, "png", File(out, "$id.png"))
     }
 }
+
+/** Preview of the three grounds: writes /tmp/stadium-<n>.png. */
+object StadiumPreview {
+    @JvmStatic fun main(args: Array<String>) {
+        for (st in 1..3) {
+            val colors = SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77, heroSkin = 3, heroHair = 0).apply { stadium = st; heroName = "OKAFOR"; heroCaptain = true }
+            val sc = MomentScene("edge_of_box", "shot", 0, false, false, true, ShotInput.NONE, 5L)
+            val r = SceneRenderer(sc, colors, SceneLabels(emptyMap()))
+            val img = java.awt.image.BufferedImage(540, 960, java.awt.image.BufferedImage.TYPE_INT_RGB)
+            val g = img.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            r.draw(J2D(g, 540.0, 960.0), sc.tStrike - 0.15)
+            javax.imageio.ImageIO.write(img, "png", java.io.File("/tmp/stadium-$st.png"))
+        }
+    }
+}
