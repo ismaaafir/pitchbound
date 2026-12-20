@@ -66,7 +66,8 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         val lean = if (sc.defensive) 0.0 else ShotModel.keeperLean(key)
         var picked by remember(km.scenarioId, km.minute) { mutableStateOf<Int?>(null) }
         val i = picked
-        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean)
+        // while choosing, the view sits a little wider so the player stands above the option cards
+        if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.84)
         else {
             val o = km.options[i]
             MomentAim(sc.id, sc.kind, i, o.assist, o.odds,

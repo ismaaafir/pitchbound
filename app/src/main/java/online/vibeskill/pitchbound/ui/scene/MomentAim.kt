@@ -193,7 +193,7 @@ fun powerAt(ms: Long): Double {
 
 /** The moment frozen just before the strike, while the player picks a technique. */
 @Composable
-fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier, fullScreen: Boolean = false, lean: Double = 0.0) {
+fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: SceneColors, seed: Long, modifier: Modifier = Modifier, fullScreen: Boolean = false, lean: Double = 0.0, zoom: Double = 1.0) {
     val scene = remember(scenarioId, seed) { MomentScene(scenarioId, kind, 0, false, defensive, true, ShotInput.NONE, seed, lean) }
     val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
     var idle by remember { mutableFloatStateOf(0f) }
@@ -204,6 +204,6 @@ fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: Sc
     Canvas(sceneBox(modifier, fullScreen).testTag("moment_still")) {
         // a short loop of the build-up
         val t = (scene.tStrike - 0.2).coerceAtLeast(0.02) + 0.12 * idle
-        renderer.draw(ComposeCanvas2D(this), t)
+        renderer.draw(ComposeCanvas2D(this), t, zoom)
     }
 }
