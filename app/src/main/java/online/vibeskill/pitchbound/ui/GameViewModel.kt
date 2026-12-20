@@ -151,6 +151,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         game = if (old != null) engine.newCareerAfterRetirement(old, name, position, clubId, seed, quickStart = true)
         else engine.newCareer(name, position, clubId, seed, quickStart = true)
         game?.player?.look = look
+        game?.let { engine.applyPlaystyle(it, online.vibeskill.pitchbound.core.model.Playstyle.entries.getOrElse(look.style) { online.vibeskill.pitchbound.core.model.Playstyle.BALANCED }) }
         Analytics.log(Analytics.CAREER_START, "position" to position.name, "club" to clubId, "previous_careers" to (old?.hall?.size ?: 0))
         _ui.value = _ui.value.copy(damagedSave = null)
         publish()

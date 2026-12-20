@@ -59,7 +59,18 @@ class Player(
     operator fun set(a: Attr, v: Int) { attrs[a.ordinal] = v }
 }
 
-data class Look(val skin: Int = -1, val hair: Int = -1)
+data class Look(val skin: Int = -1, val hair: Int = -1, val style: Int = 0)
+
+/** How the player plays, picked at creation: a small head start in one skill paid for by another. */
+enum class Playstyle(private val en: String, private val enBlurb: String, val plus: Attr?, val minus: Attr?) {
+    BALANCED("Balanced", "Even skills. Grow in any direction.", null, null),
+    FINISHER("Finisher", "+4 shooting, −2 passing. Lives in the box.", Attr.SHOOTING, Attr.PASSING),
+    PLAYMAKER("Playmaker", "+4 passing, −2 shooting. Sees the pass first.", Attr.PASSING, Attr.SHOOTING),
+    SPEEDSTER("Speedster", "+4 pace, −2 physical. Runs in behind.", Attr.PACE, Attr.PHYSICAL),
+    POWERHOUSE("Powerhouse", "+4 physical, −2 pace. Wins every duel.", Attr.PHYSICAL, Attr.PACE);
+    val label: String get() = Tr.t(en)
+    val blurb: String get() = Tr.t(enBlurb)
+}
 
 class Fixture(
     val week: Int,

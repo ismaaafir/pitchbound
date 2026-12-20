@@ -125,6 +125,15 @@ class CareerEngine(val data: GameData) {
         return s
     }
 
+    /** Applies the playstyle picked at creation: +4 to one skill, −2 to another. */
+    fun applyPlaystyle(s: GameState, style: Playstyle) {
+        val p = s.player
+        style.plus?.let { p[it] = (p[it] + 4).coerceIn(1, t.attrMax) }
+        style.minus?.let { p[it] = (p[it] - 2).coerceIn(1, t.attrMax) }
+        p.look = p.look.copy(style = style.ordinal)
+        s.peakOverall = maxOf(s.peakOverall, rules.overall(p))
+    }
+
     /** Teammates who like you make the run you asked for: a pass option gains or loses up to 5. */
     fun bondBias(s: GameState, assist: Boolean): Double = if (assist) (s.squadBond - 50) / 1000.0 else 0.0
 

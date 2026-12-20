@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,7 +51,8 @@ fun NewCareerScreen(
     var club by rememberSaveable(country) { mutableStateOf(clubs.first()) }
     var skin by rememberSaveable { mutableIntStateOf(((seed ushr 5) % 6).toInt().let { if (it < 0) -it else it }) }
     var hair by rememberSaveable { mutableIntStateOf(((seed ushr 11) % 6).toInt().let { if (it < 0) -it else it }) }
-    val look = online.vibeskill.pitchbound.core.model.Look(skin, hair)
+    var style by rememberSaveable { mutableIntStateOf(0) }
+    val look = online.vibeskill.pitchbound.core.model.Look(skin, hair, style)
     val kit = online.vibeskill.pitchbound.ui.scene.argbOf(engine.data.clubById[engine.quickStartClub(seed, country)]?.color, 0xFF1E4FD8.toInt())
     val rules = engine.rules
     val t = engine.data.tuning
@@ -85,6 +87,16 @@ fun NewCareerScreen(
                         }
                     }
                     Text(positionBlurb.getValue(position), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
+                    // playstyle: a small head start in one skill, paid for by another
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (ps in online.vibeskill.pitchbound.core.model.Playstyle.entries) {
+                            val sel = ps.ordinal == style
+                            OutlinedButton(onClick = { style = ps.ordinal }, modifier = Modifier.heightIn(min = 44.dp).testTag("style_${ps.name}"),
+                                border = androidx.compose.foundation.BorderStroke(if (sel) 2.dp else 1.dp, if (sel) Pb.Amber else Pb.ChalkDim.copy(alpha = 0.4f)),
+                                contentPadding = PaddingValues(horizontal = 12.dp)) { Text(ps.label, color = if (sel) Pb.Amber else Pb.Chalk, fontWeight = FontWeight.Bold) }
+                        }
+                    }
+                    Text(online.vibeskill.pitchbound.core.model.Playstyle.entries[style].blurb, style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
                     TextButton(onClick = { step = 1 }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("to_clubs")) {
                         Text(Tr.t("Or choose your first club"), color = Pb.ChalkDim)
                     }
