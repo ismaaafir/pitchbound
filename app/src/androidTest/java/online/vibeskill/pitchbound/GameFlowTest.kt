@@ -286,7 +286,7 @@ class GameFlowTest {
                         val tagFilm = if (filmKinds.isEmpty()) "goal" else "goalb"
                         filmKinds += sc.kind
                         var t = 0L
-                        for (ms in listOf(1600L, 1900L, 2200L, 2500L, 2800L, 3100L, 3400L, 3800L)) {
+                        for (ms in listOf(1600L, 2200L, 2800L, 3400L, 3800L, 4100L, 4400L, 4700L)) {
                             rule.mainClock.advanceTimeBy(ms - t); t = ms
                             Thread.sleep(400)
                             raw("$tagFilm-$ms")

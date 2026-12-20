@@ -81,6 +81,20 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
     return img
 
 
+def best_goal_frame(g, tag):
+    """The film frame where the GOAL word is fully up: the most gold lettering in the middle of the screen."""
+    import glob
+    best, score = None, -1
+    for ms in (1600, 1900, 2200, 2500, 2800, 3100, 3400, 3800, 4100, 4400, 4700):
+        path = g(f'{tag}-{ms}.png')
+        if not path: continue
+        im = Image.open(path).convert('RGB'); w, h = im.size
+        band = im.crop((0, int(h * 0.38), w, int(h * 0.62))).resize((w // 8, int(h * 0.24) // 8))
+        n = sum(1 for (r, gg, b) in (band.get_flattened_data() if hasattr(band, "get_flattened_data") else band.getdata()) if r > 225 and 180 < gg < 235 and b < 120)
+        if n > score: best, score = path, n
+    return best if score > 20 else None
+
+
 def with_hero(img, pose, side):
     """The player (same look as the icon and the trailer) leaning out of the caption band onto the screen."""
     art = Image.open(os.path.join(HERE, 'art', pose + '.png')).convert('RGBA')
@@ -98,8 +112,8 @@ def main():
         cap = CAP[lang(loc)]
         g = lambda pat: (sorted(glob.glob(os.path.join(src, pat))) or [None])[0]
         moments = sorted(glob.glob(os.path.join(src, 'm[0-9]-*.png')))
-        goal = g(f'goal-{goal_ms}.png')
-        goalb = g(f'goalb-{goal_ms}.png')
+        goal = best_goal_frame(g, 'goal') if goal_ms == 'auto' else g(f'goal-{goal_ms}.png')
+        goalb = best_goal_frame(g, 'goalb') if goal_ms == 'auto' else g(f'goalb-{goal_ms}.png')
         order = [goal or (moments[2] if len(moments) > 2 else None), moments[0] if moments else None, goalb or (moments[1] if len(moments) > 1 else None)]
         order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), g('07-league.png'), g('08-week.png')]
         os.makedirs(os.path.join(out_root, loc), exist_ok=True)
@@ -107,7 +121,7 @@ def main():
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
             side = ('right' if i % 2 else 'left') if 3 <= i <= 6 else None
-            im = slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if (i == 0 or (i == 2 and goalb)) else (0.165, 0.245)) if i < 3 else None, hero_side=side)
+            im = slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.06, 0.235) if (i == 0 or (i == 2 and goalb)) else (0.165, 0.245)) if i < 3 else None, hero_side=side)
             if side: im = with_hero(im, ['plane', 'pump', 'arms', 'slide'][i - 3], side)
             im.save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')

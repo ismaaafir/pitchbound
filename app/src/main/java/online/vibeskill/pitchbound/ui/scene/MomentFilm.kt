@@ -89,7 +89,9 @@ fun MomentFilm(shot: Shot, colors: SceneColors, onDone: () -> Unit, modifier: Mo
             Verdict.POST, Verdict.BAR -> { Sfx.post(); haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); Sfx.groan() }
             else -> Sfx.groan()
         }
-        t.animateTo(1f, tween((PLAY_MS * (1 - scene.tArrive)).toInt(), easing = LinearEasing))
+        // a goal gets time to sink in: the celebration runs slower and the GOAL word stays up
+        t.animateTo(1f, tween((PLAY_MS * (1 - scene.tArrive) * (if (good) 2.4 else 1.0)).toInt(), easing = LinearEasing))
+        if (good) kotlinx.coroutines.delay(500)
         if (good) {
             // slow-motion replay of the strike and the finish, with the crowd
             replay = true
