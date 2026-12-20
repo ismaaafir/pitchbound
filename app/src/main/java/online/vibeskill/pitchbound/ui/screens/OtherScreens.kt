@@ -241,7 +241,7 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Text("#", Modifier.width(28.dp), color = Pb.ChalkDim)
                 Text(Tr.t("Club"), Modifier.weight(1f), color = Pb.ChalkDim)
-                listOf("P" to 26, "W" to 24, "D" to 24, "L" to 24, "GD" to 36, Tr.t("Pts") to 32).forEach { (h, wd) -> Text(h, Modifier.width(wd.dp), color = Pb.ChalkDim, fontFamily = Numbers, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible, fontSize = 12.sp) }
+                listOf("P" to 22, "W" to 20, "D" to 20, "L" to 20, "GD" to 32, Tr.t("Pts") to 30).forEach { (h, wd) -> Text(h, Modifier.width(wd.dp), color = Pb.ChalkDim, fontFamily = Numbers, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible, fontSize = 12.sp) }
             }
         }
         itemsIndexed(rows) { i, r ->
@@ -259,13 +259,13 @@ fun LeagueScreen(engine: CareerEngine, s: GameState, cp: PaddingValues, listStat
                 Text("${i + 1}", Modifier.width(28.dp).padding(start = 6.dp), fontFamily = Numbers)
                 ClubCrest(engine, r.clubId, 28.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(engine.rules.clubName(r.clubId), Modifier.weight(1f), fontWeight = if (me) FontWeight.Bold else FontWeight.Normal, color = if (me) Pb.Amber else Pb.Chalk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${r.played}", Modifier.width(26.dp), fontFamily = Numbers)
-                Text("${r.won}", Modifier.width(24.dp), fontFamily = Numbers, color = Pb.ChalkDim)
-                Text("${r.drawn}", Modifier.width(24.dp), fontFamily = Numbers, color = Pb.ChalkDim)
-                Text("${r.lost}", Modifier.width(24.dp), fontFamily = Numbers, color = Pb.ChalkDim)
-                Text(signed(r.gd), Modifier.width(36.dp), fontFamily = Numbers)
-                Text("${r.points}", Modifier.width(32.dp), fontFamily = Numbers, fontWeight = FontWeight.Bold)
+                Text(engine.rules.clubName(r.clubId), Modifier.weight(1f), fontWeight = if (me) FontWeight.Bold else FontWeight.Normal, color = if (me) Pb.Amber else Pb.Chalk, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                Text("${r.played}", Modifier.width(22.dp), fontFamily = Numbers, fontSize = 13.sp)
+                Text("${r.won}", Modifier.width(20.dp), fontFamily = Numbers, color = Pb.ChalkDim, fontSize = 13.sp)
+                Text("${r.drawn}", Modifier.width(20.dp), fontFamily = Numbers, color = Pb.ChalkDim, fontSize = 13.sp)
+                Text("${r.lost}", Modifier.width(20.dp), fontFamily = Numbers, color = Pb.ChalkDim, fontSize = 13.sp)
+                Text(signed(r.gd), Modifier.width(32.dp), fontFamily = Numbers, fontSize = 13.sp)
+                Text("${r.points}", Modifier.width(30.dp), fontFamily = Numbers, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
         item { SectionLabel(Tr.t("Top scorers"), Modifier.padding(top = 10.dp)) }

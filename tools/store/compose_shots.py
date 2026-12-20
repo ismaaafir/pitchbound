@@ -81,7 +81,10 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
     return img
 
 
-def grid_slide(raws, caption, bg):
+GRID_LABELS = json.load(open(os.path.join(HERE, 'grid_labels.json'), encoding='utf-8'))
+
+
+def grid_slide(raws, caption, bg, labels=None):
     """Four different match moments in a 2 x 2 grid under the caption: the variety at a glance."""
     img = Image.new('RGB', (W, H), bg)
     band = 400
@@ -90,7 +93,7 @@ def grid_slide(raws, caption, bg):
     for k, raw in enumerate(raws[:4]):
         shot = Image.open(raw).convert('RGB'); sw, sh = shot.size
         # the action: from just above the goal to below the player
-        crop = shot.crop((0, int(sh * 0.17), sw, int(sh * 0.92)))
+        crop = shot.crop((0, int(sh * 0.2), sw, int(sh * 0.86)))
         r = max(cw / crop.width, ch / crop.height)
         crop = crop.resize((int(crop.width * r), int(crop.height * r)), Image.LANCZOS)
         ox = (crop.width - cw) // 2; oy = (crop.height - ch) // 2
@@ -98,7 +101,14 @@ def grid_slide(raws, caption, bg):
         m = Image.new('L', (cw, ch), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, cw - 1, ch - 1), 34, fill=255)
         x = gap + (k % 2) * (cw + gap); y = top + gap + (k // 2) * (ch + gap)
         img.paste(crop, (x, y), m)
-        ImageDraw.Draw(img).rounded_rectangle((x, y, x + cw - 1, y + ch - 1), 34, outline=(255, 255, 255), width=5)
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((x, y, x + cw - 1, y + ch - 1), 34, outline=(255, 255, 255), width=5)
+        if labels:
+            f = ImageFont.truetype(FONT, 44); t = labels[k]
+            while d.textlength(t, font=f) > cw - 60 and f.size > 26: f = ImageFont.truetype(FONT, f.size - 2)
+            tw = d.textlength(t, font=f)
+            d.rounded_rectangle((x + 18, y + ch - 86, x + 18 + tw + 36, y + ch - 22), 22, fill=(10, 16, 12))
+            d.text((x + 36, y + ch - 54), t, font=f, fill=(255, 213, 74), anchor='lm')
     mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
     img.paste(band_img(bg, band), (0, 0), mask)
     ImageDraw.Draw(img).line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
@@ -141,11 +151,10 @@ def main():
         goalb = best_goal_frame(g, 'goalb') if goal_ms == 'auto' else g(f'goalb-{goal_ms}.png')
         # 1: the mechanic (aiming with live odds), 2: the payoff (a goal), 3: four different moments at once
         aim = moments[0] if moments else None
-        pool = moments[1:] + [goalb, g('goalb-2200.png'), g('goal-2200.png'), moments[0] if moments else None]
-        grid = []
-        for x in pool:
-            if x and x not in grid: grid.append(x)
-        grid = grid[:4] if len(grid) >= 4 else []
+        # four visibly different moments, drawn by the game's renderer (tools/store/GridFrames.kt)
+        gdir = os.environ.get('GRID_DIR', '/tmp/grid')
+        grid = [os.path.join(gdir, f + '.png') for f in ('free_kick', 'corner_header', 'penalty', 'last_ditch')]
+        grid = grid if all(os.path.exists(x) for x in grid) else []
         order = [aim, goal or (moments[2] if len(moments) > 2 else None), grid or None]
         order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), (g('09-league.png') or g('07-league.png')), (g('07-life.png') or g('08-week.png'))]  # brief: league rankings 7th; the life gallery backs the last slide
         os.makedirs(os.path.join(out_root, loc), exist_ok=True)
@@ -155,7 +164,7 @@ def main():
             side = ('right' if i % 2 else 'left') if 3 <= i <= 6 else None
             capi = [1, 0, 2][i] if i < 3 else i    # "Aim, power, curl" over the aim, "You take the shot" over the goal
             if i == 2:
-                im = grid_slide(raw, cap[capi], BG[i])
+                im = grid_slide(raw, cap[capi], BG[i], GRID_LABELS.get(lang(loc), GRID_LABELS['en']))
             else:
                 im = slide(raw, cap[capi], BG[i], big=(i == 7), moment=((0.06, 0.235) if i == 1 else (0.2, 0.26)) if i < 2 else None, hero_side=side)
             if side: im = with_hero(im, ['plane', 'pump', 'arms', 'slide'][i - 3], side)
