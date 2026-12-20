@@ -206,7 +206,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         // --- aim marker (fades as the ball arrives)
         f.aim?.let { aim ->
             val fade = 1.0 - seg(t, scene.tArrive - 0.05, scene.tArrive + 0.1)
-            if (fade > 0) {
+            if (fade > 0 && t >= scene.tStrike - 0.02) {   // only once the ball is struck: while aiming the screen's own reticle is the only one
                 val p = P(aim); val r = 0.35 * p.third
                 val col = ((fade * 200).toInt() shl 24) or 0xF2D43B
                 c.line(p.first - r, p.second, p.first + r, p.second, 2.5, col); c.line(p.first, p.second - r, p.first, p.second + r, 2.5, col)
