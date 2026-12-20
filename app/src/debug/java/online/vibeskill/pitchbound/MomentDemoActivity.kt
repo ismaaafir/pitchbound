@@ -54,6 +54,8 @@ class MomentDemoActivity : ComponentActivity() {
         )
         val list = when (only) { "goal" -> reel.take(1); "penalty" -> reel.drop(4).take(1); "two" -> reel.take(2); "reel" -> reel.take(6); else -> reel }
         val colors = matchColors("#1565C0", "#C62828", 77, heroSkin = 3, heroHair = 0)
+        // a recording of match moments: full screen, no status bar (as in the game's match screen)
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
         setContent {
             PitchboundTheme {
                 var i by remember { mutableIntStateOf(0) }

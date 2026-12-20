@@ -220,7 +220,7 @@ class GameFlowTest {
                         Phase.EVENT -> Action.EventChoice(s.activeEvent!!.choices.first().id)
                         Phase.EVENT_OUTCOME -> Action.ContinueAfterEvent
                         // the strongest club that will have him: titles for the trophy cabinet
-                        Phase.SEASON_END -> Action.AcceptOffer(s.offers.maxBy { s.clubStrength[it.clubId] ?: 0 }.id)
+                        Phase.SEASON_END -> Action.AcceptOffer(s.offers.maxBy { (s.clubStrength[it.clubId] ?: 0) + (if (vm().engine.rules.countryOf(it.clubId) == s.nation) 6 else 0) }.id) // home clubs first, so each language shows its own league
                         Phase.RETIRED -> break
                     }
                     e.apply(s, a)

@@ -317,8 +317,9 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
     val away = if (r.home) r.opponentId else s.player.clubId
     item {
         PbCard(highlight = r.goals > 0) {
-            if (r.goals > 0) GoalBanner()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Pill(result.first, result.second, filled = true) }
+            // the result is the headline; your goals are in the numbers below
+            Text(result.first.uppercase(), color = result.second, fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("result_head"))
             Spacer(Modifier.height(8.dp))
             Scoreboard(engine, home, away, if (r.home) r.goalsFor else r.goalsAgainst, if (r.home) r.goalsAgainst else r.goalsFor)
             Spacer(Modifier.height(4.dp))

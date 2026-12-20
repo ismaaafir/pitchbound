@@ -60,7 +60,7 @@ fun LifeGallery(items: List<LifeItem>, owned: Set<String>, coins: Long, canShop:
                         color = Pb.ChalkDim, fontSize = 11.sp, maxLines = 2, lineHeight = 13.sp, textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(if (mine) "✓" else "${l.price}", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 16.sp,
+                    Text(if (mine) "✓" else "%,d".format(l.price), fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 16.sp,
                         color = if (mine) Pb.Win else if (can) Pb.Amber else Pb.ChalkDim)
                 }
             }
@@ -109,7 +109,8 @@ fun DrawScope.lifeScene(id: String, owned: Boolean) {
         "cafe" -> { box(w * 0.26f, h * 0.38f, w * 0.48f, h * 0.36f, Color(0xFFFFF8E1))
             for (k in 0 until 6) drawRect(if (k % 2 == 0) Color(0xFFE53935) else Color.White, Offset(w * 0.24f + k * w * 0.087f, h * 0.3f), Size(w * 0.087f, h * 0.1f))
             drawRect(INK, Offset(w * 0.24f, h * 0.3f), Size(w * 0.52f, h * 0.1f), style = o); windows(w * 0.31f, h * 0.48f, 2, 1, w * 0.12f, h * 0.12f) }
-        "gym" -> { box(w * 0.22f, h * 0.34f, w * 0.56f, h * 0.4f, Color(0xFFCFD8DC))
+        "gym" -> { box(w * 0.22f, h * 0.34f, w * 0.56f, h * 0.4f, Color(0xFFFF8A3D)); box(w * 0.3f, h * 0.26f, w * 0.4f, h * 0.1f, Color(0xFF263238))
+            drawRect(Color(0xFFFFF3B0), Offset(w * 0.27f, h * 0.44f), Size(w * 0.46f, h * 0.2f))
             drawLine(INK, Offset(w * 0.36f, h * 0.52f), Offset(w * 0.64f, h * 0.52f), h * 0.04f)
             for (x in listOf(0.36f, 0.64f)) drawRoundRect(INK, Offset(w * x - w * 0.03f, h * 0.43f), Size(w * 0.06f, h * 0.18f), CornerRadius(4f)) }
         "school" -> { box(w * 0.18f, h * 0.4f, w * 0.64f, h * 0.34f, Color(0xFFFFFFFF)); roof(w * 0.18f, h * 0.4f, w * 0.64f, h * 0.14f, Color(0xFF1E4FD8))

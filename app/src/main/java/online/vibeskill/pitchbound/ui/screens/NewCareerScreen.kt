@@ -9,6 +9,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -56,7 +58,8 @@ fun NewCareerScreen(
     AnimatedContent(step, transitionSpec = {
         (slideInHorizontally { it / 3 } + fadeIn()) togetherWith (slideOutHorizontally { -it / 3 } + fadeOut())
     }, label = "step") { st ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
+      Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = if (st == 0) 96.dp else 12.dp)) {
             if (st == 0) {
                 online.vibeskill.pitchbound.ui.LookPicker(look, kit) { skin = it.skin; hair = it.hair }
                 Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -81,9 +84,6 @@ fun NewCareerScreen(
                         }
                     }
                     Text(positionBlurb.getValue(position), style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
-                    PrimaryButton(Tr.t("Start my career"), enabled = name.isNotBlank(), tag = "start_career") {
-                        onCreate(name.trim(), position, engine.quickStartClub(seed, country), seed, look)
-                    }
                     TextButton(onClick = { step = 1 }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("to_clubs")) {
                         Text(Tr.t("Or choose your first club"), color = Pb.ChalkDim)
                     }
@@ -112,6 +112,17 @@ fun NewCareerScreen(
                 }
             }
         }
+        // the start button stays on screen whatever the phone's height
+        if (st == 0) Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, Pb.Night, Pb.Night)))
+                .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+        ) {
+            PrimaryButton(Tr.t("Start my career"), enabled = name.isNotBlank(), tag = "start_career") {
+                onCreate(name.trim(), position, engine.quickStartClub(seed, country), seed, look)
+            }
+        }
+      }
     }
 }
 

@@ -83,7 +83,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp, lean)) },
                 colors = colors, seed = seed, lean = lean, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
         }
-        TopBand(engine, s, r, km.minute, after = false)
+        TopBand(engine, s, r, km.minute, after = false, defensive = sc.defensive)
         // the situation, under the score; gone once an option is picked so the aim is clear
         AnimatedVisibility(i == null, Modifier.align(Alignment.Center).offset(y = (-36).dp), enter = fadeIn(), exit = fadeOut()) {
             Text(km.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 25.sp,
@@ -126,7 +126,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
 
 /** Score, minute and moment count over the top of the pitch. */
 @Composable
-private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int, after: Boolean) {
+private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int, after: Boolean, defensive: Boolean = false) {
     val (f, a) = r.scoreBefore(if (after) minute + 1 else minute)
     val us = engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId); val them = engine.comps.teamName(r.opponentId)
     Column(
@@ -148,6 +148,21 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
         val total = r.moments.size + r.queue.size + if (after) 0 else 1
         Text(online.vibeskill.pitchbound.ui.minuteLabel(minute) + "  ·  " + Tr.f("Your moment {0} of {1}", (r.moments.size + if (after) 0 else 1).coerceAtLeast(1), total.coerceAtLeast(1)),
             color = Pb.Amber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        // what this moment is worth, from the score and the clock
+        if (!after) {
+            val diff = f - a
+            val stakes = when {
+                defensive -> if (diff > 0) Tr.t("Stop this to keep the lead") else Tr.t("Stop this one")
+                minute > 120 -> Tr.t("Score and you keep the shoot-out alive")
+                diff == 0 && minute >= 75 -> Tr.t("Score now to win it")
+                diff == 0 -> Tr.t("Score to take the lead")
+                diff == -1 -> Tr.t("Score to level it")
+                diff < -1 -> Tr.t("Score to get back in it")
+                diff == 1 && minute >= 75 -> Tr.t("Score to make it safe")
+                else -> Tr.t("Score to stretch the lead")
+            }
+            Text(stakes, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 2.dp).testTag("stakes"))
+        }
     }
 }
 

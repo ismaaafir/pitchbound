@@ -384,7 +384,8 @@ class CareerEngine(val data: GameData) {
         }
         if (first) {
             val lift = (FIRST_MOMENT_FLOOR - options.maxOf { it.odds }).coerceAtLeast(0.0)
-            if (lift > 0) options = options.map { KeyMomentOption(it.id, it.label, it.attrs, ((it.odds + lift).coerceAtMost(0.9) * 100).roundToInt() / 100.0, it.assist) }
+            val best = options.maxBy { it.odds }.id   // only the best option is lifted: the choice still matters
+            if (lift > 0) options = options.map { if (it.id != best) it else KeyMomentOption(it.id, it.label, it.attrs, ((it.odds + lift).coerceAtMost(0.9) * 100).roundToInt() / 100.0, it.assist) }
         }
         return KeyMoment(sc.id, fill(s, sc.text, oppId), options, minute)
     }
