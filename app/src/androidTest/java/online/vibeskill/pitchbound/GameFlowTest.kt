@@ -321,7 +321,9 @@ class GameFlowTest {
         // transfer offers at the end of the season
         advanceUntil { _, s -> s.phase == Phase.SEASON_END }
         polish()
-        click("tab_WEEK"); scrollTo("offer_${game().offers.size - 1}"); scrollTo("offer_0"); shot("04-offer")   // from below: the offers start at the top
+        click("tab_WEEK")
+        val shown = game().offers.withIndex().sortedWith(compareBy({ it.value.stay }, { it.value.tier })).map { it.index }   // the order the window lists them
+        scrollTo("offer_${shown.last()}"); scrollTo("offer_${shown.first()}"); shot("04-offer")   // from below: the offers start at the top
         click("offer_0"); waitPhase(Phase.TRAINING)
 
         // a few trophies in the cabinet, then the tables
