@@ -556,9 +556,11 @@ class CareerEngine(val data: GameData) {
             p.reputation = if (gain > 0 && p.reputation >= cap) p.reputation else (p.reputation + gain).coerceIn(0, maxOf(cap, p.reputation))
             if (!nations) {
                 val won = r.goalsFor > r.goalsAgainst; val lost = r.goalsFor < r.goalsAgainst
-                s.coachTrust = (s.coachTrust + when { r.rating >= 7.5 -> 3; r.rating >= 6.5 -> 1; r.rating < 5.5 -> -3; else -> 0 }).coerceIn(0, 100)
-                s.fans = (s.fans + 3 * r.goals + (if (won) 1 else 0) - (if (lost) 1 else 0)).coerceIn(0, 100)
-                s.squadBond = (s.squadBond + 2 * r.assists + (if (won) 1 else 0)).coerceIn(0, 100)
+                // each match pulls a tenth of the way back to 50, so a bar stays earned: a steady 7.5+ settles the coach near 80
+                fun drift(v: Int, d: Int) = (v + d - (v - 50) / 10).coerceIn(0, 100)
+                s.coachTrust = drift(s.coachTrust, when { r.rating >= 7.5 -> 3; r.rating >= 6.5 -> 1; r.rating < 5.5 -> -3; else -> 0 })
+                s.fans = drift(s.fans, 2 * r.goals.coerceAtMost(3) + (if (won) 1 else 0) - (if (lost) 1 else 0))
+                s.squadBond = drift(s.squadBond, 2 * r.assists.coerceAtMost(3) + (if (won) 1 else 0))
             }
         }
         p.morale = (p.morale + when {
