@@ -52,7 +52,7 @@ fun TrophyShelves(trophies: List<Trophy>) {
                         if (art != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), contentDescription = t.name, modifier = sz)
                         else Canvas(sz) { trophy(t.kind) }
                     }
-                    Text(t.name, color = Pb.Chalk, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))
+                    Text(t.name.replace(" · ", "\n"), color = Pb.Chalk, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))   // award on one line, league under it: never a dangling "·"
                     Text(if (all.size > 1) "×${all.size} · ${all.minOf { it.year }}–${all.maxOf { it.year }}" else "${t.year}", color = Pb.Amber, fontSize = 10.sp, fontWeight = if (all.size > 1) FontWeight.Bold else FontWeight.Normal)
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

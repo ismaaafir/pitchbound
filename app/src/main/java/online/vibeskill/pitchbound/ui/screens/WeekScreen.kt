@@ -444,7 +444,8 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         }
     }
     item { SectionLabel(Tr.f("Transfer window · your overall {0}", engine.rules.overall(s.player))) }
-    itemsIndexed(s.offers) { i, o ->
+    // new clubs first (a level up at the top), staying where you are last
+    items(s.offers.withIndex().sortedWith(compareBy({ it.value.stay }, { it.value.tier })).toList()) { (i, o) ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val terms = buildString {
                 append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
