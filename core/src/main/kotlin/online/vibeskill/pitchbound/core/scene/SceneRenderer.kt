@@ -500,9 +500,17 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             val ol = w * 0.02
             // shoulders and shirt
             val sy = h * 0.78
-            c.fillEllipse(w / 2, h * 1.02, w * 0.46 + ol, h * 0.3 + ol, ink)
-            c.fillEllipse(w / 2, h * 1.02, w * 0.46, h * 0.3, kit)
-            c.fillPoly(doubleArrayOf(w * 0.42, w * 0.58, w * 0.5), doubleArrayOf(sy - h * 0.01, sy - h * 0.01, sy + h * 0.09), 3, trim)
+            // a shirt with real shoulders: sloped, a collar band, sleeve seams and shading
+            val xs = doubleArrayOf(0.04, 0.08, 0.2, 0.36, 0.64, 0.8, 0.92, 0.96).map { it * w }.toDoubleArray()
+            val ys = doubleArrayOf(1.02, 0.88, 0.8, 0.76, 0.76, 0.8, 0.88, 1.02).map { it * h }.toDoubleArray()
+            val xo = doubleArrayOf(0.02, 0.06, 0.19, 0.35, 0.65, 0.81, 0.94, 0.98).map { it * w }.toDoubleArray()
+            val yo = doubleArrayOf(1.02, 0.865, 0.785, 0.745, 0.745, 0.785, 0.865, 1.02).map { it * h }.toDoubleArray()
+            c.fillPoly(xo, yo, 8, ink)
+            c.fillPoly(xs, ys, 8, kit)
+            c.fillPoly(doubleArrayOf(w * 0.64, w * 0.8, w * 0.92, w * 0.96, w * 0.6), doubleArrayOf(h * 0.76, h * 0.8, h * 0.88, h * 1.02, h * 1.02), 5, 0x2A000000)  // shade
+            c.line(w * 0.2, h * 0.8, w * 0.17, h * 1.02, w * 0.012, shade(kit, 0.75)); c.line(w * 0.8, h * 0.8, w * 0.83, h * 1.02, w * 0.012, shade(kit, 0.75))  // seams
+            c.fillEllipse(w / 2, sy - h * 0.005, w * 0.13, h * 0.04, if (trim == -1) 0xFFFFFFFF.toInt() else trim)                                     // collar band
+            c.fillPoly(doubleArrayOf(w * 0.43, w * 0.57, w * 0.5), doubleArrayOf(sy - h * 0.01, sy - h * 0.01, sy + h * 0.08), 3, if (trim == -1) 0xFFFFFFFF.toInt() else trim)
             // neck
             c.line(w / 2, h * 0.6, w / 2, sy, w * 0.16 + ol * 2, ink); c.line(w / 2, h * 0.6, w / 2, sy, w * 0.16, shade(skin, 0.9))
             val r = w * 0.25; val cx = w / 2; val cy = h * 0.46
