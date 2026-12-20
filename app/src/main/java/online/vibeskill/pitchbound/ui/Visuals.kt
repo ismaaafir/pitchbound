@@ -41,9 +41,18 @@ fun clubColor(def: ClubDef?): Color = runCatching { Color(android.graphics.Color
 /** Original shield crest drawn in the club's colours with its three-letter code. */
 @Composable
 fun ClubCrest(engine: CareerEngine, clubId: String, size: Dp = 40.dp) {
-    if (clubId.startsWith("nat:")) { // national team: the country's flag
-        Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(Pb.Line), contentAlignment = Alignment.Center) {
-            Text(online.vibeskill.pitchbound.ui.screens.flagOf(clubId.removePrefix("nat:")).ifEmpty { clubId.removePrefix("nat:") }, fontSize = (size.value * 0.5f).sp)
+    if (clubId.startsWith("nat:")) { // national team: a round badge in the team's colour with its code (drawn, no emoji)
+        val code = clubId.removePrefix("nat:")
+        val c = runCatching { Color(android.graphics.Color.parseColor(online.vibeskill.pitchbound.ui.screens.nationKit(code))) }.getOrDefault(Pb.Line)
+        val light = (c.red * 0.299f + c.green * 0.587f + c.blue * 0.114f) > 0.62f
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val r = this.size.minDimension / 2
+                drawCircle(Brush.verticalGradient(listOf(lerp(c, Color.White, 0.15f), lerp(c, Color.Black, 0.35f))), r)
+                drawRect(Color.White.copy(alpha = 0.16f), topLeft = Offset(0f, this.size.height * 0.58f), size = Size(this.size.width, this.size.height * 0.1f))
+                drawCircle(Color.White.copy(alpha = 0.85f), r - r * 0.06f, style = Stroke(width = r * 0.1f))
+            }
+            Text(code.take(3), color = if (light) Color(0xFF1D2733) else Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = (size.value * 0.27f).sp)
         }
         return
     }
