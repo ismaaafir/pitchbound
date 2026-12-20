@@ -68,13 +68,15 @@ adb shell wm size reset; adb shell wm density reset
 # 4. Monkey: 4000 random events, looking for crashes / ANRs
 adb shell pm clear $APP > /dev/null
 adb logcat -c
-if adb shell monkey -p $APP --throttle 40 --pct-syskeys 0 --ignore-security-exceptions -v 4000 > $OUT/monkey.log 2>&1 && ! grep -q "CRASH\|ANR in" $OUT/monkey.log; then pass "Monkey: 4,000 random events, no crash or ANR"; else fail "Monkey found a crash or ANR (see monkey.log)"; fi
+if adb shell monkey -p $APP --throttle 40 --pct-syskeys 0 --ignore-security-exceptions -v 4000 > $OUT/monkey.log 2>&1 && ! grep -q "CRASH: $APP\|ANR in $APP" $OUT/monkey.log; then pass "Monkey: 4,000 random events, no crash or ANR in the app"; else fail "Monkey found a crash or ANR in the app (see monkey.log)"; fi
+# other processes (the emulator's launcher) can die under the monkey; they are logged, not counted against the app
+grep -E "CRASH: |ANR in " $OUT/monkey.log | grep -v "$APP" > $OUT/other-process-crashes.txt || true
 adb logcat -d -s AndroidRuntime:E PitchboundEvent:I > $OUT/logcat-monkey.txt
 
 
 echo "" >> $R
 adb logcat -d -s AndroidRuntime:E > $OUT/crashes.txt
-if [ -s $OUT/crashes.txt ] && grep -q "FATAL" $OUT/crashes.txt; then fail "Fatal exceptions in logcat (crashes.txt)"; fi
+if [ -s $OUT/crashes.txt ] && grep -A1 "FATAL EXCEPTION" $OUT/crashes.txt | grep -q "Process: $APP"; then fail "Fatal exceptions in the app (crashes.txt)"; fi
 echo "Not covered here: real AdMob test-ad display (tests run with ads disabled), consent form, physical devices." >> $R
 cat $R
 exit $FAIL
