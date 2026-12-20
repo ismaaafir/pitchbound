@@ -109,6 +109,8 @@ class GameFlowTest {
         val bmp: Bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
         val dir = File(rule.activity.filesDir, "shots/$set").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // the club kit at this moment, so the slide's drawn player wears the same shirt as the screen
+        runCatching { vm().ui.value.game?.let { g -> vm().engine.data.clubById[g.player.clubId]?.color?.let { File(dir, "$name.kit").writeText(it) } } }
     }
 
     /** Plays one week through the UI. Returns the phase reached afterwards. */
@@ -312,7 +314,7 @@ class GameFlowTest {
 
         // transfer offers at the end of the season
         advanceUntil { _, s -> s.phase == Phase.SEASON_END }
-        click("tab_WEEK"); scrollTo(if (game().offers.size > 2) "offer_2" else "offer_0"); shot("04-offer")
+        click("tab_WEEK"); scrollTo("offer_${game().offers.size - 1}"); scrollTo("offer_0"); shot("04-offer")   // from below: the offers start at the top
         click("offer_0"); waitPhase(Phase.TRAINING)
 
         // a few trophies in the cabinet, then the tables

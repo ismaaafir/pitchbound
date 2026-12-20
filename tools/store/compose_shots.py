@@ -142,9 +142,23 @@ def best_goal_frame(g, tag):
     return best if score > 20 else None
 
 
-def with_hero(img, pose, side):
+def hero_art(pose, kit):
+    """The drawn player in the club's kit (rendered once per kit by tools/store/HeroCutouts.kt), else the stock art."""
+    cp = os.environ.get('HERO_CP')
+    if kit and cp:
+        d = f'/tmp/cut-{kit.strip("#").lower()}'
+        if not os.path.exists(os.path.join(d, pose + '.png')):
+            import subprocess
+            subprocess.run(['java', '-cp', cp, 'HeroCutoutsKt', kit, d], capture_output=True)
+        f = os.path.join(d, pose + '.png')
+        if os.path.exists(f):
+            im = Image.open(f).convert('RGBA'); return im.crop(im.getbbox())
+    return Image.open(os.path.join(HERE, 'art', pose + '.png')).convert('RGBA')
+
+
+def with_hero(img, pose, side, kit=None):
     """The player (same look as the icon and the trailer) leaning out of the caption band onto the screen."""
-    art = Image.open(os.path.join(HERE, 'art', pose + '.png')).convert('RGBA')
+    art = hero_art(pose, kit)
     h = 350; art = art.resize((int(art.width * h / art.height), h), Image.LANCZOS)
     x = W - art.width - 20 if side == 'right' else 20
     img.paste(art, (x, 24), art)  # inside the caption band, clear of the screen
@@ -179,7 +193,10 @@ def main():
                 im = grid_slide(raw, cap[capi], BG[i], GRID_LABELS.get(lang(loc), GRID_LABELS['en']))
             else:
                 im = slide(raw, cap[capi], BG[i], big=(i == 7), moment=((0.06, 0.235) if i == 1 else (0.2, 0.26)) if i < 2 else None, hero_side=side)
-            if side: im = with_hero(im, ['plane', 'pump', 'arms', 'slide'][i - 3], side)
+            if side:
+                kf = os.path.splitext(raw)[0] + '.kit'
+                kit = open(kf).read().strip() if os.path.exists(kf) else None
+                im = with_hero(im, ['plane', 'pump', 'arms', 'slide'][i - 3], side, kit)
             im.save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')
 
