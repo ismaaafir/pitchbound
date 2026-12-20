@@ -171,7 +171,8 @@ object CoreTests {
         assertTrue(q.quality("free_kick", false, false, bent) > q.quality("free_kick", false, false, bent.copy(curve = 0.0)))
         // passes ignore aim, use weight; tackles ignore input
         assertEquals(q.quality("pass", true, false, corner), q.quality("pass", true, false, middle))
-        assertEquals(0.0, q.quality("tackle", false, true, corner))
+        assertEquals(0.0, q.quality("tackle", false, true, corner.copy(power = 0.5)))   // defending: timing 0.5 is neutral
+        assertTrue(q.quality("tackle", false, true, corner.copy(power = 1.0)) > 0.5 && q.quality("tackle", false, true, corner.copy(power = 0.0)) < -0.5)
         for (i in 0..2000) {
             val r = java.util.Random(i.toLong())
             val inp = online.vibeskill.pitchbound.core.scene.ShotInput(r.nextDouble() * 3 - 1.5, r.nextDouble() * 1.5, r.nextDouble(), r.nextDouble() * 2 - 1)

@@ -97,7 +97,8 @@ object ShotModel {
         (rawQuality(kind, assist, defensive, input, lean) - 0.4 * input.pressure).coerceIn(-1.0, 1.0)
 
     private fun rawQuality(kind: String, assist: Boolean, defensive: Boolean, input: ShotInput, lean: Double): Double {
-        if (defensive) return 0.0
+        // defending: the timing score (0..1) rides in power; a clean tap is worth +0.75, a lunge −0.75
+        if (defensive) return ((input.power - 0.5) * 1.5).coerceIn(-0.75, 0.75)
         val band = powerBand(kind, assist)
         val p = powerScore(input.power, band)
         if (!aims(kind, assist, defensive)) return (p * 0.8).coerceIn(-1.0, 1.0)

@@ -86,7 +86,8 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         if (i == null) MomentStill(sc.id, sc.kind, sc.defensive, colors, seed, fullScreen = true, lean = lean, zoom = 0.68)
         else {
             val o = km.options[i]
-            MomentAim(sc.id, sc.kind, i, o.assist, o.odds,
+            if (sc.defensive) TackleTiming(sc.id, sc.kind, i, colors, seed) { inp -> cb.takeKeyMoment(i, inp) }
+            else MomentAim(sc.id, sc.kind, i, o.assist, o.odds,
                 oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp, lean)) },
                 colors = colors, seed = seed, lean = lean, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
         }
@@ -125,7 +126,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                     km.options.forEachIndexed { idx, o ->
                         OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight(),
                             bonus = if (sc.defensive) null else engine.riskBonus(o.odds).let { (rt, rp) -> if (rp > 0) Tr.f("Goal: +{0} rating, +{1} rep", "%.1f".format(rt), rp) else null }) {
-                            if (sc.defensive) cb.takeKeyMoment(idx, null) else picked = idx
+                            picked = idx
                         }
                     }
                 }
@@ -133,8 +134,8 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 val o = km.options[i]
                 // small text links: the gesture on the pitch is the main control
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    LinkText("‹ " + Tr.t("Change shot"), "km_back") { picked = null }
-                    LinkText(if (o.assist) Tr.f("Play it without timing ({0})", pct(o.odds)) else Tr.f("Shoot without aiming ({0})", pct(o.odds)), "km_shoot") { cb.takeKeyMoment(i, null) }
+                    LinkText("‹ " + (if (sc.defensive) Tr.t("Change call") else Tr.t("Change shot")), "km_back") { picked = null }
+                    LinkText(if (sc.defensive) Tr.f("Go in without timing ({0})", pct(o.odds)) else if (o.assist) Tr.f("Play it without timing ({0})", pct(o.odds)) else Tr.f("Shoot without aiming ({0})", pct(o.odds)), "km_shoot") { cb.takeKeyMoment(i, null) }
                 }
             }
         }

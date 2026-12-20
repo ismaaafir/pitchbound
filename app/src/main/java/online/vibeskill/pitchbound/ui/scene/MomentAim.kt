@@ -236,3 +236,59 @@ fun MomentStill(scenarioId: String, kind: String, defensive: Boolean, colors: Sc
         renderer.draw(ComposeCanvas2D(this), t, zoom)
     }
 }
+
+/**
+ * Defending: a ring closes on the attacker; tap as it crosses the green band. A clean tap is worth up to
+ * +30 points, a lunge early or late costs as much. The timing score travels as ShotInput.power.
+ */
+@Composable
+fun TackleTiming(scenarioId: String, kind: String, optionIndex: Int, colors: SceneColors, seed: Long, modifier: Modifier = Modifier, onTap: (ShotInput) -> Unit) {
+    val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, false, true, true, ShotInput.NONE, seed, 0.0) }
+    val renderer = remember(scene, colors) { SceneRenderer(scene, colors, sceneLabels()) }
+    val haptics = LocalHapticFeedback.current
+    var ms by remember(scene) { mutableLongStateOf(0L) }
+    var done by remember(scene) { mutableStateOf<Double?>(null) }
+    LaunchedEffect(scene) {
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (done == null) withInfiniteAnimationFrameMillis { ms = it - start }
+    }
+    val period = 1500L
+    val u = ((ms % period) / period.toFloat())             // 0 → 1: the ring closes in
+    val ringFrac = 1f - u                                    // 1 → 0 of the start radius
+    val target = 0.3f; val band = 0.12f
+    fun scoreNow() = (1.0 - abs(ringFrac - target) / (band * 2)).coerceIn(0.0, 1.0)
+    Box(sceneBox(modifier, true).testTag("tackle_timing").pointerInput(scene) {
+        awaitEachGesture {
+            awaitFirstDown()
+            if (done != null) return@awaitEachGesture
+            val sc = scoreNow()
+            done = sc
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            onTap(ShotInput(0.0, 0.0, sc, 0.0))
+        }
+    }) {
+        Canvas(Modifier.fillMaxSize()) {
+            val t = (scene.tStrike - 0.2).coerceAtLeast(0.02) + 0.1 * u
+            renderer.draw(ComposeCanvas2D(this), t)
+            val w = size.width; val h = size.height
+            val cam = Camera.forBallDistance(scene.ballStart.y, (w / h).toDouble(), ballX = scene.ballStart.x)
+            val (bx, by, _) = cam.project(scene.ballStart)
+            val c = Offset((bx * w).toFloat(), (by * h).toFloat() - h * 0.04f)
+            val r0 = h * 0.28f
+            // the green band to hit, then the closing ring
+            drawCircle(Pb.Win.copy(alpha = 0.22f), r0 * (target + band), c)
+            drawCircle(Color.Black.copy(alpha = 0.25f), r0 * (target - band), c)
+            drawCircle(Pb.Win, r0 * (target + band), c, style = Stroke(3f))
+            drawCircle(Pb.Win, r0 * (target - band), c, style = Stroke(3f))
+            val fr = done?.let { target.toDouble() } ?: ringFrac.toDouble()
+            val col = if (scoreNow() > 0.5 || done != null) Pb.Amber else Color.White
+            drawCircle(col, (r0 * fr).toFloat().coerceAtLeast(6f), c, style = Stroke(8f))
+        }
+        Text(
+            done?.let { if (it >= 0.75) Tr.t("Perfect timing!") else if (it >= 0.35) Tr.t("Good timing") else Tr.t("Mistimed") } ?: Tr.t("Tap as the ring hits the green"),
+            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black,
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 172.dp).clip(RoundedCornerShape(12.dp))
+                .background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
