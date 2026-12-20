@@ -300,7 +300,7 @@ class GameFlowTest {
         // national team: the next match for your country (called up once good enough)
         // a national-team match where the player starts (not on the bench)
         advanceUntil { e, s -> s.phase == Phase.PRE_MATCH && e.matchContext(s)?.us?.startsWith("nat") == true &&
-            e.rules.overall(s.player) >= e.comps.strengthOf(s, "nat:" + s.nation) - 2 || s.player.age >= 30 }
+            (e.rules.overall(s.player) >= e.comps.strengthOf(s, "nat:" + s.nation) - 2 || s.player.age >= 27) || s.player.age >= 33 }
         if (phase() == Phase.PRE_MATCH) { click("tab_WEEK"); shot("05-national") }
 
         // transfer offers at the end of the season
