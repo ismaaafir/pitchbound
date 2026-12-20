@@ -495,6 +495,16 @@ private fun LazyListScope.retired(engine: CareerEngine, s: GameState, cb: WeekCa
             c.honours.forEach { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) { online.vibeskill.pitchbound.ui.MiniTrophy("cup"); Spacer(Modifier.width(8.dp)); Text(it) } }
         }
     }
+    item {
+        val l = engine.legacy(s.hall)
+        PbCard {
+            SectionLabel(Tr.t("Your legacy"), color = Pb.Amber)
+            if (l > 0) {
+                Text(Tr.f("Legacy {0}: your next player starts with +{0} reputation and +{1} to every skill.", l, l / 4), style = MaterialTheme.typography.titleMedium)
+                Text(Tr.t("Win more honours and score more goals to pass on more."), color = Pb.ChalkDim)
+            } else Text(Tr.t("Win honours, score 40+ goals or reach 85 overall to give your next player a head start."), color = Pb.ChalkDim)
+        }
+    }
     item { PrimaryButton(Tr.t("Start a new career"), tag = "new_career") { cb.newCareer() } }
 }
 

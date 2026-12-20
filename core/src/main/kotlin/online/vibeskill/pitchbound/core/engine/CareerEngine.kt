@@ -113,8 +113,21 @@ class CareerEngine(val data: GameData) {
         return s
     }
 
-    fun newCareerAfterRetirement(old: GameState, name: String, position: Position, clubId: String, seed: Long, quickStart: Boolean = false): GameState =
-        newCareer(name, position, clubId, seed, old.hall, quickStart)
+    fun newCareerAfterRetirement(old: GameState, name: String, position: Position, clubId: String, seed: Long, quickStart: Boolean = false): GameState {
+        val s = newCareer(name, position, clubId, seed, old.hall, quickStart)
+        // legacy: the next player arrives with a known name. Scouts and coaches give a head start that grows with past careers.
+        val l = legacy(old.hall)
+        if (l > 0) {
+            s.player.reputation = (s.player.reputation + l).coerceAtMost(100)
+            for (a in Attr.entries) s.player[a] = (s.player[a] + l / 4).coerceIn(1, t.attrMax)
+            s.peakOverall = rules.overall(s.player)
+        }
+        return s
+    }
+
+    /** Legacy points from retired careers: 2 per honour, 1 per 40 goals, 3 for a peak of 85+, capped at 12. */
+    fun legacy(hall: List<CareerSummary>): Int =
+        hall.sumOf { it.honours.size * 2 + it.goals / 40 + if (it.peakOverall >= 85) 3 else 0 }.coerceAtMost(12)
 
     /** The starting club that gives a new player the most minutes (weakest squad), for the one-tap start. */
     fun quickStartClub(seed: Long, countryId: String = data.countries.first().id): String =
