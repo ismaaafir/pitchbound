@@ -17,6 +17,16 @@ class PitchboundApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // weak phones get a lighter crowd so the moment stays smooth
+        runCatching {
+            val am = getSystemService(android.app.ActivityManager::class.java)
+            val mem = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+            online.vibeskill.pitchbound.core.scene.SceneRenderer.detail = when {
+                am.isLowRamDevice || mem.totalMem < 2_200_000_000L -> 0.6
+                mem.totalMem < 3_300_000_000L -> 0.8
+                else -> 1.0
+            }
+        }
         online.vibeskill.pitchbound.diag.Remote.start(this)
         // In-game language: Turkish, Portuguese, Spanish, Indonesian (0.3.0); French, Italian, German, Vietnamese (1.0.0). Others: English.
         Tr.load(resources.configuration.locales[0].language)

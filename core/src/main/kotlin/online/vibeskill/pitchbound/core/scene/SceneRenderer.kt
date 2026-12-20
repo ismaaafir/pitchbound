@@ -64,6 +64,7 @@ class SceneLabels(val verdicts: Map<Verdict, String>, val replay: String = "REPL
  * as animated figures, the ball and its trail, the aim marker and the verdict.
  */
 class SceneRenderer(private val scene: MomentScene, private val colors: SceneColors, private val labels: SceneLabels) {
+
     private val crowdSeed = scene.ballStart.x.toBits() xor 0x5EED
 
     fun draw(c: Canvas2D, t: Double, zoom: Double = 1.0, shake: Double = 0.0, replay: Boolean = false) {
@@ -91,7 +92,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         c.fillRect(0.0, 0.0, w, horizonY + 2, 0xFF0C1510.toInt())
         val rnd = java.util.Random(crowdSeed)
         val tierH = 0.36 * horizonY.coerceAtLeast(h * 0.2)
-        val fanR = 5.2 * px * zoom.coerceAtMost(1.3)
+        val fanR = 5.2 * px * zoom.coerceAtMost(1.3) / detail.coerceIn(0.5, 1.0)
         var y = horizonY - 16 * px * zoom - fanR
         var row = 0
         val swayT = t * 30
@@ -434,7 +435,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val rnd = java.util.Random(crowdSeed.toLong() * 31)
         val cols = intArrayOf(colors.ours, colors.oursTrim, 0xFFFFD54A.toInt(), 0xFFFFFFFF.toInt(), shade(colors.ours, 0.7))
         val secs = u * 2.4                                           // the rest of the film is about 2.4 s
-        repeat(160) { i ->
+        repeat((160 * detail).toInt()) { i ->
             // fired up from both lower corners, then falling and fluttering
             val left = i % 2 == 0
             val x0 = if (left) -w * 0.02 else w * 1.02
@@ -455,6 +456,8 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
     }
 
     companion object {
+        /** 1.0 full detail; lower on weak phones (bigger, fewer fans; less confetti). Set once by the app. */
+        @Volatile var detail: Double = 1.0
         val SKIN_COUNT get() = SKINS.size
         const val HAIR_COUNT = 6
 
