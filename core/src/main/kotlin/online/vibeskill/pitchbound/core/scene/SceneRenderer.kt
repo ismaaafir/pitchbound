@@ -402,19 +402,44 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         // facing the camera: opponents, the keeper and anyone celebrating
         val facing = a.team != Team.US || a.anim == Anim.CELEBRATE
 
-        // the hero, close to the camera, is drawn from illustrated poses when the canvas can show pictures
-        if (a.hero && s > 26) {
-            val key = when (a.anim) {
+        // everyone is drawn from illustrated poses when the canvas can show pictures; the code figure is the fallback
+        val key: String? = when {
+            a.hero -> when (a.anim) {
                 Anim.STRIKE -> if (a.phase < 0.32) "b_stance" else if (a.phase < 0.62) "b_strike" else "b_follow"
                 Anim.HEADER, Anim.JUMP -> "b_header"
                 Anim.TACKLE -> "b_slide"
                 Anim.CELEBRATE -> when (a.style) { 1 -> "f_armswide"; 2 -> "f_kneeslide"; 3 -> "f_fistpump"; else -> "f_sky" }
+                Anim.FALL -> null
                 else -> if (facing) "f_stand" else "b_stance"
             }
-            val lift = (pose.hip.second - 0.95).coerceAtLeast(0.0) * s * (if (key == "b_header") 1.0 else 0.0)
+            a.team == Team.KEEPER -> when (a.anim) {
+                Anim.DIVE -> if (a.phase < 0.22) "k_ready" else "k_dive"
+                Anim.FALL -> null
+                else -> "k_ready"
+            }
+            facing -> when (a.anim) {
+                Anim.IDLE -> if (a.style == 1 && a.team == Team.THEM) "f_despair" else "f_stand2"
+                Anim.RUN -> "f_run"; Anim.JUMP -> "f_jump"; Anim.HEADER -> "f_header"; Anim.TACKLE -> "b_slide"
+                Anim.CELEBRATE -> "f_armswide"; Anim.FALL -> "f_fall"
+                else -> null
+            }
+            else -> when (a.anim) {
+                Anim.RUN -> "b_run"; Anim.IDLE -> "b_stance"; Anim.FALL -> "f_fall"; Anim.HEADER, Anim.JUMP -> "b_header"; Anim.TACKLE -> "b_slide"
+                Anim.STRIKE -> if (a.phase < 0.32) "b_stance" else if (a.phase < 0.62) "b_strike" else "b_follow"
+                else -> null
+            }
+        }
+        if (key != null && s > 5) {
+            val h = Sprites.HEIGHT.getValue(key) * s
+            val airborne = key == "b_header" || key == "f_jump" || key == "f_header"
+            val lift = if (airborne) (pose.hip.second - 0.95).coerceAtLeast(0.0) * s else 0.0
             val bob = if (a.anim == Anim.RUN) 0.03 * s * kotlin.math.abs(sin(a.phase * 2 * PI)) else 0.0
-            if (c.sprite(key, base.first + pose.hip.first * s * 0.4, base.second - lift - bob, Sprites.HEIGHT.getValue(key) * s, a.mirror,
-                    kit, skin, hair)) return
+            val drawn = if (key == "k_dive") {
+                // a full-stretch body centred on the hip, flying towards the side he dives to
+                val hp = pt(pose.hip)
+                c.sprite(key, hp.first, hp.second + h * 0.55, h, a.mirror, kit, skin, hair)
+            } else c.sprite(key, base.first + pose.hip.first * s * 0.4, base.second - lift - bob, h, a.mirror, kit, skin, hair)
+            if (drawn) return
         }
 
         fun seg2(x1: Double, y1: Double, x2: Double, y2: Double, wd: Double, col: Int) {

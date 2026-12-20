@@ -10,6 +10,8 @@ object Sprites {
     val HEIGHT = mapOf(
         "b_stance" to 1.86, "b_strike" to 1.72, "b_follow" to 1.78, "b_header" to 2.05, "b_slide" to 1.0,
         "f_stand" to 1.86, "f_armswide" to 1.86, "f_kneeslide" to 1.42, "f_fistpump" to 2.15, "f_sky" to 2.05, "f_despair" to 1.86,
+        // the other players and the keeper
+        "f_stand2" to 1.86, "f_run" to 1.8, "f_jump" to 2.3, "f_header" to 1.72, "b_run" to 1.8, "k_ready" to 1.64, "k_dive" to 1.1, "f_fall" to 1.3,
     )
 
     /** Repaint the kit, skin and hair areas of ARGB pixels in place. */

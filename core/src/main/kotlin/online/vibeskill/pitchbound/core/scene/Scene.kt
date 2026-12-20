@@ -215,7 +215,7 @@ class MomentScene(
         }
         keeperReach = missKind == Verdict.SAVED
         keeperDiveTo = when {
-            missKind == Verdict.SAVED -> target.x * 0.95
+            missKind == Verdict.SAVED -> (target.x * 0.95).coerceIn(-(GOAL_HALF - 1.1), GOAL_HALF - 1.1)  // the body stays between the posts
             missKind == Verdict.GOAL || missKind == Verdict.ASSIST -> if (abs(target.x) < 1.2) -target.x.let { if (it == 0.0) side else it }.let { it / abs(it) } * 1.8 else target.x * 0.55
             missKind == Verdict.THEY_SCORE -> side * 2.4
             else -> target.x * 0.4
@@ -535,7 +535,7 @@ object Poses {
         val ph = a.phase
         val m = if (a.mirror) -1.0 else 1.0
         val raw = when (a.anim) {
-            Anim.IDLE -> if (a.style == 1 && a.team == Team.THEM) handsOnHead() else stand(0.04 * sin(ph * 2 * PI), 0.0)
+            Anim.IDLE -> if (a.style == 1 && a.team == Team.THEM) handsOnHead() else if (a.team == Team.KEEPER) keeperReady(0.02 * sin(ph * 2 * PI)) else stand(0.04 * sin(ph * 2 * PI), 0.0)
             Anim.RUN -> run(ph)
             Anim.STRIKE -> strike(ph)
             Anim.HEADER -> header(ph)
@@ -555,6 +555,13 @@ object Poses {
         val hy = 0.93
         return Pose(0.0 to hy, 0.0 to hy + 0.53, 0.02 to hy + 0.7, -0.1 to hy * 0.5, -0.13 to 0.0, 0.1 to hy * 0.5, 0.13 to 0.0,
             -0.3 to hy + 0.68, -0.07 to hy + 0.8, 0.3 to hy + 0.68, 0.09 to hy + 0.8)
+    }
+
+    /** The keeper set on his line: knees bent wide, weight forward, hands out and open at hip height. */
+    private fun keeperReady(bob: Double): Pose {
+        val hy = 0.78 + bob
+        return Pose(0.0 to hy, 0.04 to hy + 0.52, 0.06 to hy + 0.69, -0.26 to hy * 0.55, -0.3 to 0.0, 0.26 to hy * 0.55, 0.3 to 0.0,
+            -0.34 to hy + 0.26, -0.42 to hy + 0.02, 0.34 to hy + 0.26, 0.42 to hy + 0.02)
     }
 
     private fun stand(bob: Double, crouch: Double): Pose {

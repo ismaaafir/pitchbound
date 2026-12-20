@@ -56,7 +56,7 @@ internal fun drawBackdrop(c: android.graphics.Canvas, key: String, x: Double, y:
 }
 
 internal fun drawSprite(c: android.graphics.Canvas, key: String, cx: Double, bottom: Double, height: Double, flip: Boolean, kit: Int, skin: Int, hair: Int): Boolean {
-    val bmp = SpriteBank.get(key, kit, skin, hair) ?: return false
+    val bmp = SpriteBank.get(key, kit, skin, hair, small = height < 300) ?: return false
     val w = height * bmp.width / bmp.height
     val dst = android.graphics.RectF((cx - w / 2).toFloat(), (bottom - height).toFloat(), (cx + w / 2).toFloat(), bottom.toFloat())
     if (flip) { c.save(); c.scale(-1f, 1f, cx.toFloat(), 0f) }
