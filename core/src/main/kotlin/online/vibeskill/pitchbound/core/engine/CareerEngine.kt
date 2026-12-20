@@ -330,6 +330,8 @@ class CareerEngine(val data: GameData) {
             val keepAgainst = (1.0 - t.momentThinning * defensive).coerceAtLeast(0.35)
             gf = (0 until gf).count { rng.chance(keepFor) }
             ga = (0 until ga).count { rng.chance(keepAgainst) }
+            // the debut is a tight game: they score once, the team scores none without you, so your moments decide it
+            if (firstMoment) { gf = 0; ga = 1 }
 
             var goals = 0; var assists = 0
             if (played) repeat(gf) {

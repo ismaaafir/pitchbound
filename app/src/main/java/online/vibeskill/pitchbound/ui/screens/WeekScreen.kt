@@ -133,8 +133,8 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
                 Spacer(Modifier.width(10.dp))
                 Text(when (role) {
                     SquadRole.STARTER -> Tr.t("You start every match.")
-                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin - engine.rules.repEdge(s.player.reputation))
-                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin - engine.rules.repEdge(s.player.reputation))
+                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin - engine.rules.repEdge(s.player.reputation) - engine.rules.trustEdge(s.coachTrust))
+                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin - engine.rules.repEdge(s.player.reputation) - engine.rules.trustEdge(s.coachTrust))
                 }, style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             }
         }
