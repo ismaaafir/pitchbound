@@ -57,6 +57,8 @@ fun MomentAim(
     modifier: Modifier = Modifier,
     /** Edge to edge (the full-screen moment) instead of the card shape. */
     fullScreen: Boolean = false,
+    /** Training: a gold ring to hit, in goal-mouth coordinates (x -1..1, y 0..1), and no odds pill. */
+    ring: Offset? = null,
     onShot: (ShotInput) -> Unit,
 ) {
     val scene = remember(scenarioId, optionIndex, seed) { MomentScene(scenarioId, kind, optionIndex, assist, false, true, ShotInput.NONE, seed, lean) }
@@ -69,7 +71,15 @@ fun MomentAim(
     var curve by remember { mutableFloatStateOf(0f) }
     var fired by remember { mutableStateOf(false) }
     val power = powerAt(holdMs)
-    val input = ShotInput(target.x.toDouble(), target.y.toDouble(), if (holding || fired) power else 0.62, curve.toDouble())
+    // the clock runs while you aim: after 3 s the defenders close in and the chance drains away
+    var aimMs by remember(scene) { mutableLongStateOf(0L) }
+    var firedPressure by remember(scene) { mutableDoubleStateOf(0.0) }
+    LaunchedEffect(scene) {
+        val start = withInfiniteAnimationFrameMillis { it }
+        while (!fired) withInfiniteAnimationFrameMillis { aimMs = it - start }
+    }
+    val pressure = if (fired) firedPressure else ShotModel.pressureAt(kind, aimMs)
+    val input = ShotInput(target.x.toDouble(), target.y.toDouble(), if (holding || fired) power else 0.62, curve.toDouble(), pressure)
     val odds = oddsFor(input)
 
     // the power bar fills while the finger is down
@@ -109,9 +119,10 @@ fun MomentAim(
                         val old = recent.firstOrNull { now - it.first <= 120 }
                         val vx = if (old != null && now > old.first) (ch.position.x - old.second) / (now - old.first) else 0f
                         curve = (vx / (size.width / 900f)).coerceIn(-1f, 1f)
+                        firedPressure = ShotModel.pressureAt(kind, aimMs)
                         holding = false; fired = true
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onShot(ShotInput(target.x.toDouble(), target.y.toDouble(), powerAt(holdMs), curve.toDouble()))
+                        onShot(ShotInput(target.x.toDouble(), target.y.toDouble(), powerAt(holdMs), curve.toDouble(), firedPressure))
                         break
                     }
                     recent.addLast(ch.uptimeMillis to ch.position.x)
@@ -126,6 +137,11 @@ fun MomentAim(
             renderer.draw(ComposeCanvas2D(this), tStill)
             val w = size.width; val h = size.height
             val cam = Camera.forBallDistance(scene.ballStart.y, (w / h).toDouble(), ballX = scene.ballStart.x)
+            if (ring != null) {
+                val (rx, ry, rs) = cam.project(V3(ring.x.toDouble() * GOAL_HALF, 0.0, ring.y.toDouble() * GOAL_H))
+                val rc = Offset((rx * w).toFloat(), (ry * h).toFloat()); val rr = (0.95 * rs * h).toFloat().coerceAtLeast(22f)
+                drawCircle(Pb.Amber.copy(alpha = 0.28f), rr, rc); drawCircle(Pb.Amber, rr, rc, style = Stroke(6f))
+            }
             if (aims) {
                 // crosshair on the goal mouth
                 val (sx, sy, sc) = cam.project(V3(target.x.toDouble() * GOAL_HALF, 0.0, target.y.toDouble() * GOAL_H))
@@ -147,6 +163,13 @@ fun MomentAim(
                     prev = p
                 }
             }
+            // pressure: red closing in from the edges
+            if (pressure > 0) {
+                val a = (0.55 * pressure).toFloat()
+                val ew = w * (0.06f + 0.14f * pressure.toFloat())
+                drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFFFF3B30).copy(alpha = a), Color.Transparent), 0f, ew), Offset.Zero, Size(ew, h))
+                drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFF3B30).copy(alpha = a)), w - ew, w), Offset(w - ew, 0f), Size(ew, h))
+            }
             // power bar on the right
             val bw = w * 0.05f; val bh = h * 0.34f; val bxp = w * 0.91f; val byp = h * (if (fullScreen) 0.5f else 0.42f)
             drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(bxp, byp), Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(bw / 2))
@@ -157,7 +180,7 @@ fun MomentAim(
             drawRoundRect(if (input.power in band) Pb.Amber else Pb.Loss, Offset(bxp, byp + bh * (1 - pv)), Size(bw, bh * pv), androidx.compose.ui.geometry.CornerRadius(bw / 2))
         }
         // live odds
-        Column(Modifier.align(Alignment.TopCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 96.dp) else Modifier.padding(top = 10.dp))
+        if (ring == null) Column(Modifier.align(Alignment.TopCenter).then(if (fullScreen) Modifier.statusBarsPadding().padding(top = 96.dp) else Modifier.padding(top = 10.dp))
             .clip(RoundedCornerShape(16.dp)).background(Color(0xF00B140F)).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${(odds * 100).toInt()}%", fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 34.sp,
@@ -170,6 +193,7 @@ fun MomentAim(
         Text(
             when {
                 fired -> ""
+                pressure > 0.05 -> Tr.t("Closing down! Shoot now")
                 !aims -> Tr.t("Hold to weight the pass. Let go in the green.")
                 kind == "dribble" -> Tr.t("Drag to pick your gap, hold to burst past")
                 holding -> Tr.t("Let go in the green. Flick sideways to bend it.")

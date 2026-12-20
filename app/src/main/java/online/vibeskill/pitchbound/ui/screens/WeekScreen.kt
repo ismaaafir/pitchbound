@@ -85,7 +85,7 @@ fun WeekScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks, contentPad
     if (s.phase == Phase.POST_MATCH) LaunchedEffect(cb.replay == null) { listState.scrollToItem(0) }
     if (s.phase == Phase.TRAINING) cb.drilling?.let { a ->
         val done: (Int) -> Unit = { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) }
-        if (a == Attr.SHOOTING || a == Attr.PASSING) online.vibeskill.pitchbound.ui.ShotDrill(a.label, a == Attr.PASSING, done) else TimingDrill(a.label, done)
+        if (a == Attr.SHOOTING || a == Attr.PASSING) online.vibeskill.pitchbound.ui.ShotDrill(a.label, a == Attr.PASSING, sceneColorsFor(engine, s, engine.matchContext(s)?.let { c -> if (c.home == c.us) c.away else c.home } ?: engine.data.clubs.first { it.id != s.player.clubId }.id), done) else TimingDrill(a.label, done)
     }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -187,9 +187,6 @@ private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekC
     if (s.tutorialStep == 1) item { Tip(Tr.t("Matchday! Kick off. If the ball falls to you, you make the call that decides the moment.")) }
     if (s.cupTie?.startsWith("nations") == true) item { Tip(Tr.f("Called up by {0}! You play for your country this summer.", engine.comps.teamName("nat:" + s.nation))) }
     else if (s.cupTie != null) item { Tip(Tr.t("Cup night! A second match this week.")) }
-    if (s.lastTrainingNote.isNotBlank() && s.cupTie == null) item {
-        PbCard { SectionLabel(Tr.t("This week"), color = Pb.Amber); Spacer(Modifier.height(4.dp)); Text(s.lastTrainingNote, style = MaterialTheme.typography.titleLarge) }
-    }
     fixtureCard(engine, s)
     item {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -218,6 +215,10 @@ private fun LazyListScope.preMatch(engine: CareerEngine, s: GameState, cb: WeekC
         }
     }
     item { PrimaryButton(Tr.t("Kick off"), tag = "kickoff") { cb.act(Action.PlayMatch) } }
+    // what the week's training did, under the kick-off so match length and difficulty stay on screen
+    if (s.lastTrainingNote.isNotBlank() && s.cupTie == null) item {
+        PbCard { SectionLabel(Tr.t("This week"), color = Pb.Amber); Spacer(Modifier.height(4.dp)); Text(s.lastTrainingNote, style = MaterialTheme.typography.titleLarge) }
+    }
 }
 
 private fun LazyListScope.keyMoment(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {

@@ -10,7 +10,9 @@ import kotlin.math.min
  * [targetY] height: 0 = on the ground, 1 = under the bar (above 1 = over).
  * [power] 0..1 from holding; [curve] -1..1 from the sideways flick at release.
  */
-data class ShotInput(val targetX: Double, val targetY: Double, val power: Double, val curve: Double) {
+data class ShotInput(val targetX: Double, val targetY: Double, val power: Double, val curve: Double,
+    /** 0..1: how far the defenders have closed in while the player aimed (open play only). */
+    val pressure: Double = 0.0) {
     companion object {
         /** No input at all (the player tapped "shoot without aiming"). */
         val NONE = ShotInput(0.0, 0.35, 0.6, 0.0)
@@ -85,7 +87,16 @@ object ShotModel {
     }
 
     /** Quality -1..1 for the input. Defensive moments are decided by the call alone (0). */
-    fun quality(kind: String, assist: Boolean, defensive: Boolean, input: ShotInput, lean: Double = 0.0): Double {
+    /** Set pieces give you time; everything else is closed down if you wait. */
+    fun pressured(kind: String) = kind != "penalty" && kind != "free_kick"
+
+    /** Pressure after [ms] of aiming: none for the first 3 s, full at 7 s. */
+    fun pressureAt(kind: String, ms: Long): Double = if (!pressured(kind)) 0.0 else ((ms - 3000) / 4000.0).coerceIn(0.0, 1.0)
+
+    fun quality(kind: String, assist: Boolean, defensive: Boolean, input: ShotInput, lean: Double = 0.0): Double =
+        (rawQuality(kind, assist, defensive, input, lean) - 0.4 * input.pressure).coerceIn(-1.0, 1.0)
+
+    private fun rawQuality(kind: String, assist: Boolean, defensive: Boolean, input: ShotInput, lean: Double): Double {
         if (defensive) return 0.0
         val band = powerBand(kind, assist)
         val p = powerScore(input.power, band)

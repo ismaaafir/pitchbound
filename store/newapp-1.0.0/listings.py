@@ -11,7 +11,7 @@ L = {}
 L['en-GB'] = dict(title="Football Career: Pitchbound",
 short="Football career sim: start at 17, play the key moments, become a legend. Offline",
 whatsnew="First release of Football Career: Pitchbound. 12 match moments you play yourself, 12 countries, cups, your national team, contracts, awards and a career that is free from start to finish.",
-full="""Start at 17 with a small club and play your whole football career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, nothing to buy. Contains ads. All clubs and players are invented.
+full="""Start at 17 with a small club and play your whole football career. You take the key moments of every match yourself: aim, power, curl. Earn transfers to bigger clubs, a national team call-up, awards and a trophy cabinet. Buy homes, cars and businesses with your wages. Free, offline, no energy, no wait timers, no pay-to-win. Contains ads. All clubs and players are invented.
 
 ⚽ YOU TAKE THE SHOT
 Matches stop at the moments that matter: 3 in a quick match, 5 in a full one. Drag to aim, hold for power and flick sideways to bend it. Your chance updates as you aim, and the odds you see are the true odds.

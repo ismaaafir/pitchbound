@@ -90,7 +90,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp, lean)) },
                 colors = colors, seed = seed, lean = lean, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
         }
-        TopBand(engine, s, r, km.minute, after = false, defensive = sc.defensive, pass = sc.kind in setOf("pass", "two_v_one"))
+        TopBand(engine, s, r, km.minute, after = false, defensive = sc.defensive, pass = if (i != null) km.options[i].assist else sc.kind == "pass")
         // choices along the bottom
         // choices on a solid sheet along the bottom: nothing is drawn over the player or the goal
         Column(

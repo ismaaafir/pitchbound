@@ -11,7 +11,7 @@
     "STRIKER",
     "WINGER"
    ],
-   "text": "Through on goal against {opponent}. The keeper rushes out.",
+   "text": "Through on goal against {opponent}. Only the keeper to beat.",
    "options": [
     {
      "id": "power",
