@@ -30,6 +30,7 @@ import online.vibeskill.pitchbound.ui.pct
 import online.vibeskill.pitchbound.ui.scene.MomentAim
 import online.vibeskill.pitchbound.ui.scene.MomentFilm
 import online.vibeskill.pitchbound.ui.scene.MomentStill
+import online.vibeskill.pitchbound.ui.scene.TackleTiming
 import online.vibeskill.pitchbound.ui.theme.Numbers
 import online.vibeskill.pitchbound.ui.theme.Pb
 
