@@ -362,8 +362,14 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             seg2(h.first, h.second, k.first, k.second, limb * 1.1, sk)
             val sx = k.first + (ft.first - k.first) * 0.12; val sy = k.second + (ft.second - k.second) * 0.12
             seg2(sx, sy, ft.first, ft.second, limb * 0.95, if (near) kit else shade(kit, 0.85))
+            if (detail) { // a trim band at the top of the sock
+                val tx = sx + (ft.first - sx) * 0.08; val ty = sy + (ft.second - sy) * 0.08
+                val ux = sx + (ft.first - sx) * 0.22; val uy = sy + (ft.second - sy) * 0.22
+                c.line(tx, ty, ux, uy, limb * 0.95, if (near) trim else shade(trim, 0.85))
+            }
             if (ol > 0) c.fillEllipse(ft.first, ft.second, limb * 0.78 + ol, limb * 0.5 + ol, ink)
             c.fillEllipse(ft.first, ft.second, limb * 0.78, limb * 0.5, boots)
+            if (detail) c.fillEllipse(ft.first + limb * 0.18, ft.second - limb * 0.12, limb * 0.32, limb * 0.14, 0x40FFFFFF) // shine
             // shorts leg over the top of the thigh: a flat-ended block, not a rounded pill
             val mx = h.first + (k.first - h.first) * 0.45; val my = h.second + (k.second - h.second) * 0.45
             val dx = mx - h.first; val dy = my - h.second; val dl = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001)
@@ -387,7 +393,13 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 val sk = if (near) skin else shade(skin, 0.88)
                 seg2(sh.first, sh.second, el.first, el.second, limb * 0.78, sk)
                 seg2(el.first, el.second, hd.first, hd.second, limb * 0.7, sk)
+                if (ol > 0) c.fillEllipse(hd.first, hd.second, limb * 0.5 + ol, limb * 0.5 + ol, ink)
+                c.fillEllipse(hd.first, hd.second, limb * 0.5, limb * 0.5, sk)          // hand
                 seg2(sh.first, sh.second, mx, my, limb * 1.08, sleeve)
+                if (detail) { // cuff in the trim colour
+                    val cx = sh.first + (el.first - sh.first) * 0.47; val cy = sh.second + (el.second - sh.second) * 0.47
+                    c.line(cx, cy, mx, my, limb * 1.08, if (near) trim else shade(trim, 0.85))
+                }
             }
         }
         // far side first
@@ -398,7 +410,11 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val xs = doubleArrayOf(n.first - tw, n.first + tw, hp.first + bw, hp.first - bw)
         val ys = doubleArrayOf(n.second, n.second, hp.second, hp.second)
         if (ol > 0) c.fillPoly(doubleArrayOf(xs[0] - ol, xs[1] + ol, xs[2] + ol, xs[3] - ol), doubleArrayOf(ys[0] - ol, ys[1] - ol, ys[2] + ol, ys[3] + ol), 4, ink)
+        if (detail) for (sx in listOf(xs[0], xs[1])) { // rounded shoulders
+            c.fillEllipse(sx, ys[0] + tw * 0.28, tw * 0.36 + ol, tw * 0.34 + ol, ink)
+        }
         c.fillPoly(xs, ys, 4, kit)
+        if (detail) for (sx in listOf(xs[0], xs[1])) c.fillEllipse(sx, ys[0] + tw * 0.28, tw * 0.36, tw * 0.34, kit)
         fun at(u: Double, v: Double): Pair<Double, Double> { // u across 0..1, v down 0..1 inside the torso quad
             val tx = xs[0] + (xs[1] - xs[0]) * u; val bx = xs[3] + (xs[2] - xs[3]) * u
             return (tx + (bx - tx) * v) to (ys[0] + (ys[3] - ys[0]) * v)
@@ -418,6 +434,11 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         val sw = bw * 1.05
         c.fillPoly(doubleArrayOf(hp.first - sw, hp.first + sw, hp.first + sw * 0.95, hp.first - sw * 0.95),
             doubleArrayOf(hp.second - s * 0.02, hp.second - s * 0.02, hp.second + s * 0.12, hp.second + s * 0.12), 4, shorts)
+        if (detail && facing && a.team != Team.KEEPER) { // crest on the left chest, number in the middle
+            val cr = at(0.7, 0.2)
+            c.fillEllipse(cr.first, cr.second, tw * 0.13, tw * 0.15, trim)
+            if (a.hero) { val m = at(0.5, 0.5); c.text("10", m.first, m.second + s * 0.04, 0.16 * s, trim) }
+        }
         if (a.hero && !facing) { // number on the back
             val nx = (n.first + hp.first) / 2; val ny = (n.second + hp.second) / 2 + s * 0.02
             if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0, -0.7 to -0.7, 0.7 to 0.7, -0.7 to 0.7, 0.7 to -0.7)) c.text("10", nx + dx * ol * 1.8, ny + dy * ol * 1.8, 0.24 * s, if (SceneColors.luma(trim) > 140) ink else 0xFFFFFFFF.toInt())
