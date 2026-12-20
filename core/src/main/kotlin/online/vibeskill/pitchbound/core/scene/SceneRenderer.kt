@@ -122,7 +122,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             }
             c.fillRect(0.0, standTop - 4 * px, w, 5 * px, 0xFF1C2620.toInt())   // the back wall of the stand
         }
-        val fanR = 5.2 * px * zoom.coerceAtMost(1.3) / detail.coerceIn(0.5, 1.0)
+        val fanR = 3.6 * px * zoom.coerceAtMost(1.3) / detail.coerceIn(0.5, 1.0)       // small heads: the crowd is a backdrop, not the subject
         var y = horizonY - 16 * px * zoom - fanR
         var row = 0
         val swayT = t * 30
@@ -130,11 +130,12 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         while (y > -fanR * 2) {
             val tier = ((horizonY - y) / tierH).toInt()
             if (tier >= maxTiers) break
+            if (horizonY - y > h * 0.24) break                       // the stands stop at about a quarter of the screen: roof and lights above
             if (row > 0 && ((horizonY - y) % tierH) < fanR * 2.6 && tier >= 1) {
                 // concrete band between tiers
                 c.fillRect(0.0, y - fanR * 0.4, w, fanR * 1.6, 0xFF1C2620.toInt()); y -= fanR * 2.0; row++; continue
             }
-            val dim = (1.0 - tier * 0.22 - row * 0.008).coerceAtLeast(0.32)
+            val dim = (0.82 - tier * 0.2 - row * 0.008).coerceAtLeast(0.3)
             var x = -fanR + (row % 2) * fanR * 1.1
             while (x < w + fanR) {
                 val pick = rnd.nextInt(10); val away = pick == 7
@@ -516,7 +517,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             val nx = (n.first + hp.first) / 2; val ny = (n.second + hp.second) / 2 + s * 0.02
             if (detail) for ((dx, dy) in listOf(-1.0 to 0.0, 1.0 to 0.0, 0.0 to -1.0, 0.0 to 1.0)) c.text("10", nx + dx * ol * 0.9, ny + dy * ol * 0.9, 0.24 * s, if (SceneColors.luma(trim) > 140) shade(kit, 0.55) else 0xFFFFFFFF.toInt())
             c.text("10", nx, ny, 0.24 * s, trim)
-            if (detail && colors.heroName.isNotEmpty()) c.text(colors.heroName.take(9), nx, ny - 0.165 * s, (0.075 * s * (6.0 / colors.heroName.take(9).length.coerceAtLeast(6))), trim)
+            if (detail && colors.heroName.isNotEmpty()) c.text(colors.heroName.take(9), nx, ny - 0.165 * s, (0.062 * s * (6.0 / colors.heroName.take(9).length.coerceAtLeast(6))), trim)
         }
         leg(pose.kneeR, pose.footR, true, 1.0)
         arm(pose.elbowR, pose.handR, true, 1.0)

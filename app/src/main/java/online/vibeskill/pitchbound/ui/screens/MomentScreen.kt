@@ -97,7 +97,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
         // choices on a solid sheet along the bottom: nothing is drawn over the player or the goal
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .then(if (i == null) Modifier.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Pb.Night.copy(alpha = 0.96f))
+                .then(if (i == null) Modifier.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Pb.Night)
                       else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
                 .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = if (i == null) 14.dp else 28.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

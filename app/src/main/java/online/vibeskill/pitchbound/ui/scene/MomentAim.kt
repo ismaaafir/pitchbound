@@ -171,7 +171,7 @@ fun MomentAim(
                 drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFF3B30).copy(alpha = a)), w - ew, w), Offset(w - ew, 0f), Size(ew, h))
             }
             // power bar on the right
-            val bw = w * 0.05f; val bh = h * 0.34f; val bxp = w * 0.91f; val byp = h * (if (fullScreen) 0.5f else 0.42f)
+            val bw = w * 0.035f; val bh = h * 0.26f; val bxp = w * 0.95f; val byp = h * (if (fullScreen) 0.6f else 0.5f)
             drawRoundRect(Color.Black.copy(alpha = 0.45f), Offset(bxp, byp), Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(bw / 2))
             val band = ShotModel.powerBand(kind, assist)
             val by0 = byp + bh * (1 - band.endInclusive.toFloat()); val by1 = byp + bh * (1 - band.start.toFloat())
@@ -196,6 +196,7 @@ fun MomentAim(
                 pressure > 0.05 -> Tr.t("Closing down! Shoot now")
                 !aims -> Tr.t("Hold to weight the pass. Let go in the green.")
                 kind == "dribble" -> Tr.t("Drag to pick your gap, hold to burst past")
+                kind == "header" -> Tr.t("Drag to aim the header, hold for power")
                 holding -> Tr.t("Let go in the green. Flick sideways to bend it.")
                 lean > 0.3 -> Tr.t("The keeper leans right. Beat him to the left.")
                 lean < -0.3 -> Tr.t("The keeper leans left. Beat him to the right.")

@@ -112,7 +112,7 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
     val opp = if (home) ctx.away else ctx.home
     val own = engine.comps.strengthOf(s, ctx.us)
     val oppStr = engine.comps.strengthOf(s, opp)
-    val role = engine.rules.roleFor(engine.rules.overall(s.player) + engine.rules.repEdge(s.player.reputation), own)
+    val role = engine.rules.roleFor(engine.rules.overall(s.player) + engine.rules.repEdge(s.player.reputation) + (if (ctx.us.startsWith("nat:")) 0 else engine.rules.trustEdge(s.coachTrust)), own)
     val tablePos = if (ctx.comp == "league") engine.table(s).indexOfFirst { it.clubId == opp } + 1 else 0
     item {
         PbCard(highlight = ctx.comp != "league") {
@@ -134,8 +134,8 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
                 Spacer(Modifier.width(10.dp))
                 Text(when (role) {
                     SquadRole.STARTER -> Tr.t("You start every match.")
-                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin - engine.rules.repEdge(s.player.reputation) - engine.rules.trustEdge(s.coachTrust))
-                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin - engine.rules.repEdge(s.player.reputation) - engine.rules.trustEdge(s.coachTrust))
+                    SquadRole.ROTATION -> Tr.f("You play some matches. Reach {0} overall to start.", own + engine.data.tuning.starterMargin - engine.rules.repEdge(s.player.reputation) - (if (ctx.us.startsWith("nat:")) 0 else engine.rules.trustEdge(s.coachTrust)))
+                    SquadRole.BENCH -> Tr.f("Mostly on the bench. Reach {0} overall for more minutes.", own + engine.data.tuning.rotationMargin - engine.rules.repEdge(s.player.reputation) - (if (ctx.us.startsWith("nat:")) 0 else engine.rules.trustEdge(s.coachTrust)))
                 }, style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim)
             }
         }
@@ -447,7 +447,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val terms = buildString {
                 append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
-                append(" · ").append(o.role.label).append(" · ").append((if (o.wage == s.player.wage) Tr.f("{0}/wk", "%,d".format(o.wage)) else Tr.f("{0}/wk ({1})", "%,d".format(o.wage), signed(o.wage - s.player.wage))).replace("/", "/\u2060").replace(" (", "\u00A0("))
+                append(" · ").append(o.role.label).append("\n").append((if (o.wage == s.player.wage) Tr.f("{0}/wk", "%,d".format(o.wage)) else Tr.f("{0}/wk ({1})", "%,d".format(o.wage), signed(o.wage - s.player.wage))).replace("/", "/\u2060").replace(" (", "\u00A0("))
                 if (!o.stay) append(" · ").append(if (o.years == 1) Tr.t("1 season") else Tr.f("{0} seasons", o.years))
                 if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", "%,d".format(o.goalBonus)))
                 if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", "%,d".format(o.signingBonus)))
