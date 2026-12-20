@@ -148,7 +148,7 @@ fun CareerScreen(
                 SectionLabel(Tr.t("Contract"), color = Pb.Amber)
                 Spacer(Modifier.height(6.dp))
                 val status = if (s.captain) Tr.t("Captain") else rules.role(s).label
-                Text(Tr.f("{0} · {1} a week · {2} seasons left", status, p.wage, s.contractYears), style = MaterialTheme.typography.titleMedium)
+                Text(if (s.contractYears == 1) Tr.f("{0} · {1} a week · last season", status, p.wage) else Tr.f("{0} · {1} a week · {2} seasons left", status, p.wage, s.contractYears), style = MaterialTheme.typography.titleMedium)
                 if (s.goalBonus > 0) Text(Tr.f("Goal bonus: {0} coins", s.goalBonus), color = Pb.ChalkDim)
                 s.loanFrom?.let { Text(Tr.f("On loan from {0}", rules.clubName(it)), color = Pb.Amber) }
                 Text(Tr.f("Market value: {0}", online.vibeskill.pitchbound.core.engine.Career.money(engine.marketValue(s))), color = Pb.Amber, fontWeight = FontWeight.Bold)
@@ -174,7 +174,8 @@ fun CareerScreen(
                 s.trophies.filter { it.kind == "award" }.groupBy { it.name }.entries
                     .sortedWith(compareByDescending<Map.Entry<String, List<Trophy>>> { it.value.size }.thenByDescending { e -> e.value.maxOf { it.year } })
                     .forEach { (name, list) ->
-                        val years = if (list.size == 1) "${list[0].year}" else "×${list.size} · ${list.minOf { it.year }}–${list.maxOf { it.year }}"
+                        val y0 = list.minOf { it.year }; val y1 = list.maxOf { it.year }
+                        val years = if (list.size == 1) "$y0" else "×${list.size} · " + (if (y0 == y1) "$y0" else "$y0–$y1")
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
                             online.vibeskill.pitchbound.ui.MiniTrophy("award"); Spacer(Modifier.width(8.dp))
                             Text("$name · $years", color = Pb.Chalk)

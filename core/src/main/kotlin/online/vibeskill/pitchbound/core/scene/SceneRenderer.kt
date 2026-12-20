@@ -397,8 +397,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
         }
         leg(pose.kneeR, pose.footR, true, 1.0)
         arm(pose.elbowR, pose.handR, true, 1.0)
-        // rounded shoulders over the arm joints
-        for (sd in listOf(-1.0, 1.0)) c.fillEllipse(n.first + sd * tw * 0.8, n.second + s * 0.03, limb * 0.62, limb * 0.55, if (sd < 0) shade(kit, 0.9) else kit)
+
         // head: outline, ears, face (when facing us) and hair
         val hd0 = pt(pose.head); val hr = 0.125 * s * headScale
         val hd = hd0.first to (hd0.second - (headScale - 1) * 0.125 * s * 0.8)

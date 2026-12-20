@@ -62,10 +62,13 @@ private fun DrawScope.trophy(kind: String) {
     // plinth
     drawRoundRect(Color(0xFF2B2B2B), Offset(w * 0.25f, h * 0.84f), Size(w * 0.5f, h * 0.16f), CornerRadius(4f))
     when (kind) {
-        "league" -> { // a shield on a stand
-            val p = Path().apply { moveTo(w * 0.2f, h * 0.08f); lineTo(w * 0.8f, h * 0.08f); lineTo(w * 0.8f, h * 0.45f); quadraticTo(w * 0.8f, h * 0.7f, w * 0.5f, h * 0.8f); quadraticTo(w * 0.2f, h * 0.7f, w * 0.2f, h * 0.45f); close() }
-            drawPath(p, Brush.linearGradient(listOf(SILVER, Color.White, SILVER)))
-            drawCircle(GOLD, w * 0.12f, Offset(w * 0.5f, h * 0.38f))
+        "league" -> { // the champions' plate on a stand: silver rings around a gold centre
+            drawLine(GOLD_DARK, Offset(w * 0.5f, h * 0.7f), Offset(w * 0.5f, h * 0.86f), w * 0.1f)
+            val c = Offset(w * 0.5f, h * 0.4f)
+            drawCircle(Brush.linearGradient(listOf(Color(0xFF9EA7AB), Color.White, Color(0xFF9EA7AB))), w * 0.42f, c)
+            drawCircle(Color(0xFF7D868A), w * 0.42f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.03f))
+            drawCircle(Color(0xFFB0B8BC), w * 0.3f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.025f))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF1B8), GOLD, GOLD_DARK), c, w * 0.18f), w * 0.17f, c)
         }
         "nations" -> { // a globe held up
             drawLine(GOLD_DARK, Offset(w * 0.5f, h * 0.55f), Offset(w * 0.5f, h * 0.84f), w * 0.1f)

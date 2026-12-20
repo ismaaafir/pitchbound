@@ -379,6 +379,9 @@ class MomentScene(
         return V3(p.x + bend, p.y, p.z + sin(PI * u) * loft)
     }
 
+    /** Goals and assists hold the word back a beat, so the ball can be seen hitting the net first. */
+    val verdictAt: Double get() = if (verdict == Verdict.GOAL || verdict == Verdict.ASSIST) tArrive + (if (verdict == Verdict.ASSIST) 0.2 else 0.1) else tArrive
+
     /** The full frame at time t (0..1). */
     fun frame(t: Double): Frame {
         val actors = ArrayList<Actor>()
@@ -446,7 +449,7 @@ class MomentScene(
         val trail = if (t > tStrike && t < tArrive + 0.05) (1..5).map { ballAt(t - it * 0.012) }.reversed() else emptyList()
         val aimMark = if (!defensive && !assist && kind != "dribble") V3(input.targetX.coerceIn(-1.3, 1.3) * GOAL_HALF, -0.05, input.targetY.coerceIn(0.0, 1.2) * GOAL_H) else null
         return Frame(actors, ball, t * 14, net, if (net > 0) target else null,
-            if (t > tArrive) verdict else Verdict.NONE, seg(t, tArrive, tArrive + 0.08), trail, aimMark)
+            if (t > verdictAt) verdict else Verdict.NONE, seg(t, verdictAt, verdictAt + 0.08), trail, aimMark)
     }
 
     private fun keeperFrame(t: Double, ball: V3): Actor {

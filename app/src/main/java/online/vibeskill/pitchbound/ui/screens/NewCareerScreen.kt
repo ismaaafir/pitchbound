@@ -152,7 +152,8 @@ private fun CountryPicker(engine: CareerEngine, selected: String, onPick: (Strin
             val c = engine.data.countries[i]
             FilterChip(
                 selected = c.id == selected, onClick = { onPick(c.id) },
-                label = { Text(flagOf(c.id) + "  " + c.name, fontWeight = if (c.id == selected) FontWeight.Bold else FontWeight.Normal) },
+                leadingIcon = { online.vibeskill.pitchbound.ui.ClubCrest(engine, "nat:${c.id}", 22.dp) },
+                label = { Text(c.name, fontWeight = if (c.id == selected) FontWeight.Bold else FontWeight.Normal) },
                 modifier = Modifier.heightIn(min = 44.dp).testTag("country_${c.id}"),
             )
         }

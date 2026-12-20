@@ -254,6 +254,8 @@ class GameFlowTest {
         passAgeGate()
         if (vm().ui.value.game == null || vm().ui.value.creating) {
             rule.onNodeWithTag("name").performScrollTo().performTextReplacement(args.getString("player")?.replace('_', ' ') ?: "Sam Okafor")
+            // the same hero as the icon, recording and trailer
+            if (exists("skin_3")) clickRaw("skin_3"); if (exists("hair_0")) clickRaw("hair_0")
             click("pos_STRIKER"); click("start_career"); waitPhase(Phase.PRE_MATCH)
         }
         advanceUntil { _, s -> s.player.age >= 21 && s.phase == Phase.TRAINING }
@@ -280,7 +282,7 @@ class GameFlowTest {
                     rule.mainClock.autoAdvance = false
                     rule.onNodeWithTag("km_shoot").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
                     val scored = game().lastReport!!.moments.size > before && game().lastReport!!.moments.last().scored
-                    if (scored) {
+                    if (scored && (filmKinds.isNotEmpty() || !km.options.first { it.id == best.id }.assist)) {
                         val tagFilm = if (filmKinds.isEmpty()) "goal" else "goalb"
                         filmKinds += sc.kind
                         var t = 0L

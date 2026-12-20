@@ -94,7 +94,7 @@ def main():
         missing = []
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
-            slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if (i == 0 or (i == 2 and goalb)) else (0.185, 0.315)) if i < 3 else None).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
+            slide(raw, cap[i], BG[i], big=(i == 7), moment=((0.065, 0.215) if (i == 0 or (i == 2 and goalb)) else (0.165, 0.245)) if i < 3 else None).save(os.path.join(out_root, loc, f'{i + 1:02d}.png'))
         print(loc, 'missing slides:', missing or 'none')
 
 if __name__ == '__main__':

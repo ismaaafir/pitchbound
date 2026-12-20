@@ -703,6 +703,7 @@
  "{0} · age {1}": "{0} · {1} ans",
  "{0} · strength {1} vs your {2}": "{0} · force {1} contre ta {2}",
  "{0} · team strength {1} vs {2}": "{0} · force de l'équipe {1} contre {2}",
+ "{0} · {1} a week · last season": "{0} · {1} par semaine · dernière saison",
  "{0} · {1} a week · {2} seasons left": "{0} · {1} par semaine · encore {2} saisons",
  "{0} · {1} · age {2}": "{0} · {1} · {2} ans",
  "{0} · {1} · {2}/wk ({3}) · +{4} to sign": "{0} · {1} · {2}/sem. ({3}) · +{4} à la signature",

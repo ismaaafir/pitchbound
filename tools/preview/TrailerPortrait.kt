@@ -54,7 +54,7 @@ fun main(args: Array<String>) {
         val kind = MomentScene.kindOf(id)
         val assist = id == "two_v_one" && opt == 1 || id == "through_ball"
         val scene = MomentScene(id, kind, opt, assist, id == "last_ditch", ok, input, seed)
-        val r = SceneRenderer(scene, colors, labels.withScorer("Sam Okafor · 89'"))
+        val r = SceneRenderer(scene, colors, labels.withScorer("Sam Okafor · ${(seed * 7 + 11) % 80 + 9}'"))
         val n = (seconds * FPS).toInt()
         val from = (scene.tStrike - startBefore).coerceAtLeast(0.0)
         val to = if (slow) minOf(1.0, scene.tArrive + 0.14) else 1.0
