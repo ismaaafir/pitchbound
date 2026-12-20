@@ -219,7 +219,8 @@ class GameFlowTest {
                         Phase.POST_MATCH -> Action.ContinueAfterMatch
                         Phase.EVENT -> Action.EventChoice(s.activeEvent!!.choices.first().id)
                         Phase.EVENT_OUTCOME -> Action.ContinueAfterEvent
-                        Phase.SEASON_END -> Action.AcceptOffer(s.offers.minWith(compareBy<TransferOffer>({ it.tier }, { -it.wage })).id)
+                        // the strongest club that will have him: titles for the trophy cabinet
+                        Phase.SEASON_END -> Action.AcceptOffer(s.offers.maxBy { s.clubStrength[it.clubId] ?: 0 }.id)
                         Phase.RETIRED -> break
                     }
                     e.apply(s, a)

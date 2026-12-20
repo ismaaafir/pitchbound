@@ -398,7 +398,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
             }
             Spacer(Modifier.height(12.dp))
             Text(Tr.f("Reputation {0} → {1}", signed(se.reputationChange), s.player.reputation), color = Pb.Amber, style = MaterialTheme.typography.titleMedium)
-            r.honours.forEach { Text("🏆 $it", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
+            r.honours.forEach { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) { online.vibeskill.pitchbound.ui.MiniTrophy("cup"); Spacer(Modifier.width(8.dp)); Text(it, style = MaterialTheme.typography.titleMedium) } }
             if (s.player.clubId in se.promoted) Text(Tr.f("{0} are promoted!", engine.rules.clubName(s.player.clubId)), color = Pb.Win, style = MaterialTheme.typography.titleMedium)
             if (s.player.clubId in se.relegated) Text(Tr.f("{0} are relegated.", engine.rules.clubName(s.player.clubId)), color = Pb.Loss, style = MaterialTheme.typography.titleMedium)
         }
@@ -454,7 +454,7 @@ private fun LazyListScope.retired(engine: CareerEngine, s: GameState, cb: WeekCa
             }
             Spacer(Modifier.height(8.dp))
             Text(Tr.t("Clubs: ") + c.clubs.joinToString(" → "), color = Pb.ChalkDim)
-            c.honours.forEach { Text("🏆 $it", modifier = Modifier.padding(top = 4.dp)) }
+            c.honours.forEach { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) { online.vibeskill.pitchbound.ui.MiniTrophy("cup"); Spacer(Modifier.width(8.dp)); Text(it) } }
         }
     }
     item { PrimaryButton(Tr.t("Start a new career"), tag = "new_career") { cb.newCareer() } }

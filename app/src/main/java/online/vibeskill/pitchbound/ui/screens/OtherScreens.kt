@@ -207,7 +207,7 @@ fun CareerScreen(
                     }
                     Text(Tr.f("{0} apps  {1} g  {2} a  {3}", r.apps, r.goals, r.assists, "%.2f".format(r.avgRating)), fontFamily = Numbers, color = Pb.Chalk)
                 }
-                r.honours.forEach { Text("🏆 $it", color = Pb.Amber, modifier = Modifier.padding(top = 4.dp)) }
+                r.honours.forEach { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) { online.vibeskill.pitchbound.ui.MiniTrophy("cup"); Spacer(Modifier.width(8.dp)); Text(it, color = Pb.Amber) } }
             }
         }
         if (s.hall.isNotEmpty()) {

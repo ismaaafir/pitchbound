@@ -149,7 +149,7 @@ object Extras {
         val before = legendRankCache[s.careerId]
         for (a in ACHIEVEMENTS) if (a.id !in s.achievements && runCatching { a.test(s) }.getOrDefault(false)) {
             s.achievements += a.id
-            engine.phone(s, Tr.t("Achievement"), "🏅 " + a.name + " · " + a.desc)
+            engine.phone(s, Tr.t("Achievement"), a.name + " · " + a.desc)
         }
         val now = legendRank(s)
         if (before != null && now < before && now <= LEGENDS.size) {
