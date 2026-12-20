@@ -1,102 +1,12 @@
 {
- "en": [
-  "You take the shot",
-  "Aim, power, curl",
-  "12 match moments",
-  "Sign your next contract",
-  "Play for your country",
-  "Fill your trophy cabinet",
-  "Live the life: homes, cars, business",
-  "Full career free.\nPlays offline."
- ],
- "pt": [
-  "Você decide o lance",
-  "Mire, segure, chute",
-  "12 tipos de lance",
-  "Assine seu próximo contrato",
-  "Jogue pela seleção",
-  "Encha sua sala de troféus",
-  "Viva a vida: casas, carros, negócios",
-  "Carreira completa grátis.\nJoga offline."
- ],
- "es": [
-  "Tú decides la jugada",
-  "Apunta, carga y dispara",
-  "12 tipos de jugada",
-  "Firma tu próximo contrato",
-  "Juega con tu selección",
-  "Llena tu vitrina de trofeos",
-  "Vive la vida: casas, coches, negocios",
-  "Carrera completa gratis.\nSe juega sin conexión."
- ],
- "tr": [
-  "Şutu sen atıyorsun",
-  "Nişan al, güç ver, vur",
-  "12 maç anı",
-  "Yeni sözleşmeni imzala",
-  "Milli takımda oyna",
-  "Kupa dolabını doldur",
-  "Hayatın tadını çıkar: ev, araba, iş",
-  "Kariyerin tamamı ücretsiz.\nİnternetsiz oynanır."
- ],
- "id": [
-  "Kamu yang menendang",
-  "Bidik, tahan, tendang",
-  "12 jenis momen laga",
-  "Teken kontrak berikutnya",
-  "Bela tim nasionalmu",
-  "Penuhi lemari trofimu",
-  "Nikmati hidup: rumah, mobil, bisnis",
-  "Seluruh karier gratis.\nBisa dimainkan offline."
- ],
- "fr": [
-  "C'est toi qui tires",
-  "Vise, charge, tire",
-  "12 types d'actions",
-  "Signe ton prochain contrat",
-  "Joue pour ta sélection",
-  "Remplis ton armoire à trophées",
-  "Vis la vie : maisons, voitures, affaires",
-  "Carrière complète gratuite.\nSe joue hors ligne."
- ],
- "it": [
-  "Il tiro è tuo",
-  "Mira, carica, tira",
-  "12 tipi di momenti",
-  "Firma il prossimo contratto",
-  "Gioca per la tua nazionale",
-  "Riempi la tua bacheca",
-  "Vivi la vita: case, auto, affari",
-  "Carriera completa gratis.\nSi gioca offline."
- ],
- "de": [
-  "Du nimmst den Schuss",
-  "Zielen, aufladen, schießen",
-  "12 Spielszenen",
-  "Unterschreib deinen nächsten Vertrag",
-  "Spiel für dein Land",
-  "Füll deinen Trophäenschrank",
-  "Lebe das Leben: Häuser, Autos, Business",
-  "Ganze Karriere kostenlos.\nOffline spielbar."
- ],
- "vi": [
-  "Bạn là người dứt điểm",
-  "Ngắm, giữ lực, sút",
-  "12 loại tình huống",
-  "Ký hợp đồng tiếp theo",
-  "Khoác áo đội tuyển",
-  "Lấp đầy tủ danh hiệu",
-  "Sống chất: nhà, xe, kinh doanh",
-  "Toàn bộ sự nghiệp miễn phí.\nChơi offline."
- ],
- "ru": [
-  "Бьёшь ты",
-  "Целься, заряжай, бей",
-  "12 типов эпизодов",
-  "Подпиши новый контракт",
-  "Играй за сборную",
-  "Заполни витрину трофеев",
-  "Живи красиво: дома, авто, бизнес",
-  "Вся карьера бесплатна.\nИграй без интернета."
- ]
+ "en": ["You take the shot", "Aim, power, curl", "12 match moments", "Sign your next contract", "Play for your country", "Fill your trophy cabinet", "12 countries, 288 clubs", "Full career free.\nPlays offline."],
+ "pt": ["Você decide o lance", "Mire, segure, chute", "12 tipos de lance", "Assine seu próximo contrato", "Jogue pela seleção", "Encha sua sala de troféus", "12 países, 288 clubes", "Carreira completa grátis.\nJoga offline."],
+ "es": ["Tú decides la jugada", "Apunta, carga y dispara", "12 tipos de jugada", "Firma tu próximo contrato", "Juega con tu selección", "Llena tu vitrina de trofeos", "12 países, 288 clubes", "Carrera completa gratis.\nSe juega sin conexión."],
+ "tr": ["Şutu sen atıyorsun", "Nişan al, güç ver, vur", "12 maç anı", "Yeni sözleşmeni imzala", "Milli takımda oyna", "Kupa dolabını doldur", "12 ülke, 288 kulüp", "Kariyerin tamamı ücretsiz.\nİnternetsiz oynanır."],
+ "id": ["Kamu yang menendang", "Bidik, tahan, tendang", "12 jenis momen laga", "Teken kontrak berikutnya", "Bela tim nasionalmu", "Penuhi lemari trofimu", "12 negara, 288 klub", "Seluruh karier gratis.\nBisa dimainkan offline."],
+ "fr": ["C'est toi qui tires", "Vise, charge, tire", "12 types d'actions", "Signe ton prochain contrat", "Joue pour ta sélection", "Remplis ton armoire à trophées", "12 pays, 288 clubs", "Carrière complète gratuite.\nSe joue hors ligne."],
+ "it": ["Il tiro è tuo", "Mira, carica, tira", "12 tipi di momenti", "Firma il prossimo contratto", "Gioca per la tua nazionale", "Riempi la tua bacheca", "12 paesi, 288 squadre", "Carriera completa gratis.\nSi gioca offline."],
+ "de": ["Du nimmst den Schuss", "Zielen, aufladen, schießen", "12 Spielszenen", "Unterschreib deinen nächsten Vertrag", "Spiel für dein Land", "Füll deinen Trophäenschrank", "12 Länder, 288 Vereine", "Ganze Karriere kostenlos.\nOffline spielbar."],
+ "vi": ["Bạn là người dứt điểm", "Ngắm, giữ lực, sút", "12 loại tình huống", "Ký hợp đồng tiếp theo", "Khoác áo đội tuyển", "Lấp đầy tủ danh hiệu", "12 quốc gia, 288 CLB", "Toàn bộ sự nghiệp miễn phí.\nChơi offline."],
+ "ru": ["Бьёшь ты", "Целься, заряжай, бей", "12 типов эпизодов", "Подпиши новый контракт", "Играй за сборную", "Заполни витрину трофеев", "12 стран, 288 клубов", "Вся карьера бесплатна.\nИграй без интернета."]
 }

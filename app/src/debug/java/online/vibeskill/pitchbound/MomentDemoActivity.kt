@@ -70,11 +70,19 @@ class MomentDemoActivity : ComponentActivity() {
                             colors, onDone = { i++ }, showSkipHint = false, shareable = false, fullScreen = true,
                         )
                     }
+                    // the score band, as in the game
+                    val minute = 12 + (i * 17) % 78
+                    androidx.compose.foundation.layout.Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.9f), androidx.compose.ui.graphics.Color.Transparent)))
+                        .padding(top = 10.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Kingsport  ${i % 2}–${(i + 1) % 2}  Valemont", color = online.vibeskill.pitchbound.ui.theme.Pb.Amber, style = MaterialTheme.typography.titleMedium)
+                        Text("$minute'  ·  " + (if (i % 2 == 0) Tr.t("Score to take the lead") else Tr.t("Score to level it")), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
                     // the situation is read before the strike and gone once the ball is struck, as in the game
                     var showText by remember(i) { mutableStateOf(true) }
                     LaunchedEffect(i) { kotlinx.coroutines.delay(1100); showText = false }
                     if (showText) Text(Tr.t(sc.text).replace("{opponent}", "Valemont"), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(16.dp)
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 70.dp, start = 16.dp, end = 16.dp)
                             .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp))
                 }
             }

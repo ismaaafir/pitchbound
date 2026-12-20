@@ -419,8 +419,8 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val terms = buildString {
                 append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
-                append(" · ").append(o.role.label).append(" · ").append(if (o.wage == s.player.wage) Tr.f("{0}/wk", o.wage) else Tr.f("{0}/wk ({1})", o.wage, signed(o.wage - s.player.wage)))
-                if (!o.stay) append(" · ").append(Tr.f("{0} seasons", o.years))
+                append(" · ").append(o.role.label).append(" · ").append((if (o.wage == s.player.wage) Tr.f("{0}/wk", o.wage) else Tr.f("{0}/wk ({1})", o.wage, signed(o.wage - s.player.wage))).replace("/", "/\u2060").replace(" (", "\u00A0("))
+                if (!o.stay) append(" · ").append(if (o.years == 1) Tr.t("1 season") else Tr.f("{0} seasons", o.years))
                 if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", o.goalBonus))
                 if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", o.signingBonus))
                 if (o.fee > 0) append(" · ").append(Tr.f("fee {0}", online.vibeskill.pitchbound.core.engine.Career.money(o.fee)))
@@ -491,8 +491,9 @@ private fun closeColors(a: androidx.compose.ui.graphics.Color, b: androidx.compo
 fun sceneColorsFor(engine: CareerEngine, s: GameState, opponentId: String): online.vibeskill.pitchbound.core.scene.SceneColors {
     val boots = online.vibeskill.pitchbound.core.engine.Career.BOOTS.firstOrNull { it.id == s.bootsOn }?.color ?: 0xFF111111.toInt()
     val look = s.player.look
-    return if (opponentId.startsWith("nat:")) matchColors(nationKit(s.nation), nationKit(opponentId.removePrefix("nat:")), (s.nation + opponentId).hashCode(), boots, look.skin, look.hair)
+    val c = if (opponentId.startsWith("nat:")) matchColors(nationKit(s.nation), nationKit(opponentId.removePrefix("nat:")), (s.nation + opponentId).hashCode(), boots, look.skin, look.hair)
     else matchColors(engine.data.clubById[s.player.clubId]?.color, engine.data.clubById[opponentId]?.color, (s.player.clubId + opponentId).hashCode(), boots, look.skin, look.hair)
+    return c.apply { homeCrowd = s.lastReport?.home ?: true }
 }
 
 /** A kit colour per nation (invented, from a fixed palette). */

@@ -317,9 +317,7 @@ class GameFlowTest {
 
         // a few trophies in the cabinet, then the tables
         advanceUntil { _, s -> (s.trophies.count { it.onShelf } >= 4 && s.trophies.size >= 6 || s.player.age >= 32) && s.phase == Phase.TRAINING && s.week in 5..9 }
-        click("tab_CAREER"); scrollTo("trophy_shelves")
-        // bring the shelves up to the top of the screen (a slow drag, no fling)
-        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.62f, durationMillis = 1200) } }
+        click("tab_CAREER"); scrollTo("trophy_list"); scrollTo("trophy_shelves")   // coming back up puts the shelves at the top
         rule.waitForIdle(); shot("06-trophies")
         click("tab_LEAGUE"); shot("09-league")
         // life off the pitch: spend what the career earned on what it can afford, then show the gallery
@@ -328,8 +326,8 @@ class GameFlowTest {
             scrollTo("life_gallery")
             runCatching { rule.onNodeWithTag("life_$id").assertIsEnabled().performClick(); rule.waitForIdle() }
         }
-        scrollTo("life_gallery")
-        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.7f, durationMillis = 1200) } }
+        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.1f, durationMillis = 300) } }
+        rule.waitForIdle(); scrollTo("life_gallery")   // from below, so the gallery lands at the top
         rule.waitForIdle(); shot("07-life")
         click("tab_WEEK"); shot("08-week")
     }

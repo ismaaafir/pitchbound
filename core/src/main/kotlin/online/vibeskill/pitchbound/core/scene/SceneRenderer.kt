@@ -31,6 +31,12 @@ class SceneColors(
     /** The player's own look: skin 0..5, hair style 0..5 (-1 = from the seed), and his boots. */
     val heroSkin: Int = -1, val heroHair: Int = -1, val heroBoots: Int = 0xFF111111.toInt(),
 ) {
+    /** Whose stadium it is: the home side fills the stands, the away fans are the few in the other colour. */
+    var homeCrowd: Boolean = true
+    val crowdMain: Int get() = if (homeCrowd) ours else theirs
+    val crowdTrim: Int get() = if (homeCrowd) oursTrim else theirsTrim
+    val crowdAway: Int get() = if (homeCrowd) theirs else ours
+
     companion object {
         private const val GRASS = 0xFF2E7D3F.toInt()
         private fun ch(c: Int, sh: Int) = (c shr sh) and 0xFF
@@ -107,11 +113,12 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             var x = -fanR + (row % 2) * fanR * 1.1
             while (x < w + fanR) {
                 val pick = rnd.nextInt(10); val away = pick == 7
-                val shirt = shade(when (pick) { 0, 1, 2, 3 -> colors.ours; 4 -> colors.oursTrim; 5 -> shade(colors.ours, 0.7); 6 -> 0xFF39443E.toInt(); 7 -> colors.theirs; else -> shade(colors.ours, 0.85) }, dim)
+                val oursFan = if (colors.homeCrowd) !away else away   // the fans in our colours
+                val shirt = shade(when (pick) { 0, 1, 2, 3 -> colors.crowdMain; 4 -> colors.crowdTrim; 5 -> shade(colors.crowdMain, 0.7); 6 -> 0xFF39443E.toInt(); 7 -> colors.crowdAway; else -> shade(colors.crowdMain, 0.85) }, dim)
                 val skin = shade(CROWD_SKIN[rnd.nextInt(4)], dim)
                 val jump = when {
-                    cheering && !away -> abs(sin(swayT + x * 0.05 + row)) * 7 * px
-                    gloom && away -> abs(sin(swayT + x * 0.05)) * 6 * px
+                    cheering && oursFan -> abs(sin(swayT + x * 0.05 + row)) * 7 * px
+                    gloom && !oursFan -> abs(sin(swayT + x * 0.05)) * 6 * px
                     else -> abs(sin(t * 6 + x * 0.3 + row)) * 0.8 * px      // a crowd is never perfectly still
                 } * (if (cheering || gloom) f.verdictIn else 1.0)
                 // a Mexican wave rolls along the stands while the play builds
@@ -120,14 +127,14 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
                 c.fillEllipse(x, fy + fanR * 1.05, fanR * 1.05, fanR * 0.95, shirt)
                 c.fillEllipse(x, fy - fanR * 0.2, fanR * 0.62, fanR * 0.7, skin)
                 val roll = rnd.nextInt(9)
-                if ((cheering && !away && roll < 3) || inWave) { // arms up
+                if ((cheering && oursFan && roll < 3) || inWave) { // arms up
                     c.line(x - fanR * 0.7, fy + fanR * 0.5, x - fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
                     c.line(x + fanR * 0.7, fy + fanR * 0.5, x + fanR * 1.0, fy - fanR * 1.2, fanR * 0.35, skin)
-                } else if (cheering && !away && roll == 3) { // scarf held high over the head
+                } else if (cheering && oursFan && roll == 3) { // scarf held high over the head
                     c.line(x - fanR * 0.6, fy + fanR * 0.5, x - fanR * 1.1, fy - fanR * 1.1, fanR * 0.32, skin)
                     c.line(x + fanR * 0.6, fy + fanR * 0.5, x + fanR * 1.1, fy - fanR * 1.1, fanR * 0.32, skin)
-                    c.fillRect(x - fanR * 1.5, fy - fanR * 1.45, fanR * 3.0, fanR * 0.45, shade(colors.oursTrim, dim))
-                } else if (roll == 4) c.fillRect(x - fanR * 0.9, fy + fanR * 0.6, fanR * 1.8, fanR * 0.35, shade(colors.oursTrim, dim)) // scarf
+                    c.fillRect(x - fanR * 1.5, fy - fanR * 1.45, fanR * 3.0, fanR * 0.45, shade(colors.crowdTrim, dim))
+                } else if (roll == 4) c.fillRect(x - fanR * 0.9, fy + fanR * 0.6, fanR * 1.8, fanR * 0.35, shade(colors.crowdTrim, dim)) // scarf
                 x += fanR * 2.1 + rnd.nextInt(3) * px
             }
             y -= fanR * 2.05; row++

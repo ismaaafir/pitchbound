@@ -59,7 +59,7 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
     img = Image.new('RGB', (W, H), bg)
     shot = Image.open(raw).convert('RGB')
     sw, sh = shot.size
-    shot = shot.crop((0, 0 if moment else int(sh * 0.035), sw, sh))  # match screens hide the status bar already
+    shot = shot.crop((0, 0 if moment else int(sh * 0.042), sw, sh))  # match screens hide the status bar already
     shot = shot.resize((W, int(shot.height * W / sw)), Image.LANCZOS)
     if moment:
         # the crowd between the score band and the action is cut out (a seamless strip of fans), so the
@@ -70,7 +70,7 @@ def slide(raw, caption, bg, big=False, moment=False, hero_side=None):
         cut.paste(shot.crop((0, 0, W, s0)), (0, 0)); cut.paste(shot.crop((0, s1, W, shot.height)), (0, s0))
         shot = cut
     band = 520 if big else 400
-    img.paste(shot, (0, band - 70))
+    img.paste(shot, (0, band - (12 if moment else 70)))  # match screens start below the slant so the team names stay whole
     mask = Image.new('L', (W, band), 0); ImageDraw.Draw(mask).polygon([(0, 0), (W, 0), (W, band - 70), (0, band)], fill=255)
     img.paste(band_img(bg, band), (0, 0), mask)
     ImageDraw.Draw(img).line([(0, band), (W, band - 70)], fill=(255, 255, 255), width=6)
@@ -147,7 +147,7 @@ def main():
             if x and x not in grid: grid.append(x)
         grid = grid[:4] if len(grid) >= 4 else []
         order = [aim, goal or (moments[2] if len(moments) > 2 else None), grid or None]
-        order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), (g('07-life.png') or g('07-league.png')), g('08-week.png')]
+        order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), (g('09-league.png') or g('07-league.png')), (g('07-life.png') or g('08-week.png'))]  # brief: league rankings 7th; the life gallery backs the last slide
         os.makedirs(os.path.join(out_root, loc), exist_ok=True)
         missing = []
         for i, raw in enumerate(order):

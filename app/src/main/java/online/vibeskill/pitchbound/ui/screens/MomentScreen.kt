@@ -83,19 +83,14 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 oddsFor = { inp -> engine.aimedOdds(o.odds, ShotModel.quality(sc.kind, o.assist, false, inp, lean)) },
                 colors = colors, seed = seed, lean = lean, fullScreen = true) { inp -> cb.takeKeyMoment(i, inp) }
         }
-        TopBand(engine, s, r, km.minute, after = false, defensive = sc.defensive)
-        // the situation, under the score; gone once an option is picked so the aim is clear
-        AnimatedVisibility(i == null, Modifier.align(Alignment.Center).offset(y = (-36).dp), enter = fadeIn(), exit = fadeOut()) {
-            Text(km.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 25.sp,
-                maxLines = 3, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.5f))
-                    .padding(horizontal = 14.dp, vertical = 10.dp).testTag("moment_text"))
-        }
+        TopBand(engine, s, r, km.minute, after = false, defensive = sc.defensive, pass = sc.kind in setOf("pass", "two_v_one"))
         // choices along the bottom
+        // choices on a solid sheet along the bottom: nothing is drawn over the player or the goal
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
-                .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
+                .then(if (i == null) Modifier.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Pb.Night.copy(alpha = 0.96f))
+                      else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
+                .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = if (i == null) 14.dp else 28.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (i == null) engine.retakeAvailable(s)?.let { tok ->
@@ -103,8 +98,11 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                 if (odds != null) RewardButton(Tr.f("WATCH A VIDEO: RETAKE THE MISSED SHOT ({0})", pct(odds)), cb.rewardedReady, "rw_retake") { cb.watchRewarded(tok) }
             }
             if (i == null) {
+                // the situation, then the call
+                Text(km.text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 22.sp,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("moment_text"))
                 Text(if (sc.defensive) Tr.t("Your odds come from your skills. Make your call.") else Tr.t("Your odds come from your skills. Pick your shot, then aim it."),
-                    color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     km.options.forEachIndexed { idx, o ->
                         OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight()) {
@@ -126,7 +124,7 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
 
 /** Score, minute and moment count over the top of the pitch. */
 @Composable
-private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int, after: Boolean, defensive: Boolean = false) {
+private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport, minute: Int, after: Boolean, defensive: Boolean = false, pass: Boolean = false) {
     val (f, a) = r.scoreBefore(if (after) minute + 1 else minute)
     val us = engine.comps.teamName(engine.matchContext(s)?.us ?: s.player.clubId); val them = engine.comps.teamName(r.opponentId)
     Column(
@@ -136,12 +134,12 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (r.home) us else them, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(if (r.home) us else them, color = if (r.home) Pb.Amber else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             Text(if (r.home) "$f – $a" else "$a – $f", color = Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black, fontSize = 26.sp,
                 modifier = Modifier.padding(horizontal = 12.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.5f))
                     .padding(horizontal = 10.dp, vertical = 2.dp).testTag("ticker"))
-            Text(if (r.home) them else us, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(if (r.home) them else us, color = if (r.home) Color.White else Pb.Amber, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(4.dp))
@@ -154,6 +152,7 @@ private fun BoxScope.TopBand(engine: CareerEngine, s: GameState, r: MatchReport,
             val stakes = when {
                 defensive -> if (diff > 0) Tr.t("Stop this to keep the lead") else Tr.t("Stop this one")
                 minute > 120 -> Tr.t("Score and you keep the shoot-out alive")
+                pass -> if (diff < 0) Tr.t("Set up the equaliser") else Tr.t("Make the chance for a goal")
                 diff == 0 && minute >= 75 -> Tr.t("Score now to win it")
                 diff == 0 -> Tr.t("Score to take the lead")
                 diff == -1 -> Tr.t("Score to level it")
