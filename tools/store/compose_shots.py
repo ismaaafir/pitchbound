@@ -193,7 +193,7 @@ def main():
         for i, raw in enumerate(order):
             if raw is None: missing.append(i + 1); continue
             side = ('right' if i % 2 else 'left') if 3 <= i <= 6 else None
-            capi = [1, 0, 2][i] if i < 3 else i    # "Aim, power, curl" over the aim, "You take the shot" over the goal
+            capi = [0, 8, 2][i] if i < 3 else i    # "You take the shot" over the aim, "Score. Replay. Share." over the goal
             if i == 2:
                 im = grid_slide(raw, cap[capi], BG[i], GRID_LABELS.get(lang(loc), GRID_LABELS['en']))
             else:

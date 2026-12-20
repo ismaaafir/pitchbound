@@ -28,8 +28,8 @@ class Rules(val data: GameData) {
         else -> SquadRole.BENCH
     }
 
-    /** A name earns minutes: from reputation 55 up, a coach picks you as if you were up to 3 points better. */
-    fun repEdge(reputation: Int): Int = ((reputation - 55) / 15).coerceIn(0, 3)
+    /** A name earns minutes: from reputation 50 up, a coach picks you as if you were up to 4 points better. */
+    fun repEdge(reputation: Int): Int = ((reputation - 50) / 12).coerceIn(0, 4)
 
     fun role(s: GameState): SquadRole = roleFor(overall(s.player) + repEdge(s.player.reputation), s.clubStrength.getValue(s.player.clubId))
 

@@ -429,7 +429,7 @@
    "options": [
     {
      "id": "shoot",
-     "label": "Shoot yourself",
+     "label": "Go for goal yourself",
      "attrs": [
       "SHOOTING",
       "PACE"

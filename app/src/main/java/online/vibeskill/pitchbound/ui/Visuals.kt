@@ -68,8 +68,18 @@ fun ClubCrest(engine: CareerEngine, clubId: String, size: Dp = 40.dp) {
                 lineTo(0f, h * 0.12f); close()
             }
             drawPath(shield, Brush.verticalGradient(listOf(lerp(c, Color.White, 0.12f), dark)))
-            // diagonal sash for a bit of character
-            clipPath(shield) { drawRect(Color.White.copy(alpha = 0.10f), topLeft = Offset(w * 0.55f, 0f), size = Size(w * 0.18f, h)) }
+            // each club's own pattern, from its id: sash, halves, hoops, chevron or a star
+            val pat = ((def?.id ?: "").hashCode() and 0x7fffffff) % 5
+            val light = Color.White.copy(alpha = 0.22f)
+            clipPath(shield) {
+                when (pat) {
+                    0 -> drawPath(Path().apply { moveTo(w * 0.35f, 0f); lineTo(w * 0.6f, 0f); lineTo(w * 0.65f, h); lineTo(w * 0.4f, h); close() }, light)
+                    1 -> drawRect(dark, topLeft = Offset(w * 0.5f, 0f), size = Size(w * 0.5f, h))
+                    2 -> for (k in 0..2) drawRect(light, topLeft = Offset(0f, h * (0.22f + k * 0.24f)), size = Size(w, h * 0.1f))
+                    3 -> drawPath(Path().apply { moveTo(0f, h * 0.45f); lineTo(w * 0.5f, h * 0.72f); lineTo(w, h * 0.45f); lineTo(w, h * 0.6f); lineTo(w * 0.5f, h * 0.87f); lineTo(0f, h * 0.6f); close() }, light)
+                    else -> drawCircle(light, w * 0.2f, Offset(w * 0.5f, h * 0.78f))
+                }
+            }
             drawPath(shield, Color.White.copy(alpha = 0.85f), style = Stroke(width = w * 0.05f))
         }
         Text(def?.short ?: "?", color = Color.White, fontFamily = Numbers, fontWeight = FontWeight.Black,

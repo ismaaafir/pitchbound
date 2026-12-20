@@ -120,7 +120,7 @@ private fun LazyListScope.fixtureCard(engine: CareerEngine, s: GameState) {
             Spacer(Modifier.height(10.dp))
             val usName = engine.comps.teamName(ctx.us)
             Text((if (tablePos > 0) Tr.f("{0}: {1} in the table", engine.comps.teamName(opp), ordinal(tablePos)) + "\n" else "") +
-                Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player)).replace(" · ", "\u00A0·\u00A0"),
+                Tr.f("Strength: {0} {1} · {2} {3} · you {4}", engine.comps.teamName(opp), oppStr, usName, own, engine.rules.overall(s.player)).let { t -> t.substringBeforeLast(" · ") + "\n" + t.substringAfterLast(" · ") },
                 style = MaterialTheme.typography.bodyMedium, color = Pb.ChalkDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (ctx.knockout) Text(Tr.t("Knockout: a draw goes to penalties."), style = MaterialTheme.typography.bodyMedium, color = Pb.Amber, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
@@ -340,6 +340,11 @@ private fun LazyListScope.postMatch(engine: CareerEngine, s: GameState, cb: Week
             Spacer(Modifier.height(8.dp))
             Text("+${r.wage} " + Tr.t("Wage") + (if (r.bonus > 0) "   ·   +${r.bonus} " + Tr.t("Match bonus") else ""), color = Pb.Amber, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // what to chase next week
+            s.objectives.firstOrNull { !it.done }?.let { o ->
+                Text(Tr.f("Season goal: {0}", o.label) + " · " + online.vibeskill.pitchbound.core.engine.Extras.progressText(s, o),
+                    color = Pb.Chalk, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            }
         }
     }
     // the way on comes first; the tip and the optional videos sit quietly below it
@@ -510,7 +515,7 @@ fun nationKit(id: String): String = NATION_KITS[id] ?: listOf("#F2F2F2", "#1F3A9
 private val NATION_KITS = mapOf(
     "ENG" to "#F2F2F2", "ESP" to "#C62828", "ITA" to "#1F5FBF", "GER" to "#1A1A1A", "FRA" to "#1F3A93", "BRA" to "#F2C230",
     "ARG" to "#6CB4EE", "TUR" to "#E53935", "MEX" to "#1B8A3A", "USA" to "#0B2A5B", "IDN" to "#B71C1C", "VNM" to "#D84315",
-    "NED" to "#FF7A1A", "POR" to "#7A0A1A", "BEL" to "#8E1B1B", "CRO" to "#E0E0E0", "SUI" to "#D50000", "DEN" to "#AD1457",
+    "NED" to "#FF7A1A", "POR" to "#7A0A1A", "BEL" to "#8E1B1B", "CRO" to "#D32F2F", "SUI" to "#D50000", "DEN" to "#AD1457",
     "POL" to "#FAFAFA", "SRB" to "#9E1B32", "URU" to "#7FB7E8", "COL" to "#FFD600", "ECU" to "#F9A825", "CHI" to "#C2185B",
     "JPN" to "#1A237E", "KOR" to "#D32F2F", "AUS" to "#FBC02D", "KSA" to "#2E7D32", "THA" to "#283593", "MAS" to "#FFEB3B",
     "MAR" to "#B71C1C", "SEN" to "#00897B", "NGA" to "#43A047", "EGY" to "#C62828",

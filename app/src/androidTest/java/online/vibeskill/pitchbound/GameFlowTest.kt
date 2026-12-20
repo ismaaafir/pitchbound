@@ -266,7 +266,7 @@ class GameFlowTest {
         val kinds = mutableSetOf<String>(); var goalFilm = false; var weeks = 0
         val filmKinds = mutableListOf<String>()
         while ((kinds.size < 3 || filmKinds.size < 2) && weeks++ < 24) {
-            if (phase() == Phase.TRAINING) { click(if (game().player.fitness < 50) "rest" else "train_SHOOTING"); waitPhase(Phase.PRE_MATCH) }
+            if (phase() == Phase.TRAINING) { click(if (game().player.fitness < 70) "rest" else "train_SHOOTING"); waitPhase(Phase.PRE_MATCH) }
             if (phase() != Phase.PRE_MATCH) { advanceUntil { _, s -> s.phase == Phase.PRE_MATCH }; continue }
             click("kickoff")
             waitPhase(Phase.KEY_MOMENT, Phase.POST_MATCH)

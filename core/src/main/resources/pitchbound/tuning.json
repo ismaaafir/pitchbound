@@ -67,8 +67,8 @@
   "ads": {
     "interstitialEveryWeeks": 3,
     "interstitialMinSeconds": 100,
-    "interstitialGraceWeeks": 2,
-    "interstitialFirstSessionGraceSeconds": 120,
+    "interstitialGraceWeeks": 3,
+    "interstitialFirstSessionGraceSeconds": 300,
     "interstitialAfterRewardedSeconds": 30,
     "interstitialMaxPerSession": 5,
     "rewardedMaxBonus": 6000

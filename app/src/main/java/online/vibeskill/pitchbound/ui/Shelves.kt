@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.FileProvider
 import online.vibeskill.pitchbound.core.engine.CareerEngine
 import online.vibeskill.pitchbound.core.engine.Extras
@@ -39,14 +40,16 @@ import java.io.File
 @Composable
 fun TrophyShelves(trophies: List<Trophy>) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (row in trophies.reversed().chunked(4)) {
+        // the same honour won again stacks: one piece with "×N" and the years
+        val stacked = trophies.reversed().groupBy { it.kind to it.name }.values.map { g -> g.first() to g }
+        for (row in stacked.chunked(4)) {
             Row(Modifier.fillMaxWidth().height(118.dp)) {
-                for (t in row) Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                for ((t, all) in row) Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                     // titles stand tall; individual honours are smaller pieces on the same shelf
                     if (t.isTitle) Canvas(Modifier.size(64.dp, 76.dp)) { trophy(t.kind) }
                     else Box(Modifier.size(64.dp, 76.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) { Canvas(Modifier.size(46.dp, 56.dp)) { trophy(t.kind) } }
                     Text(t.name, color = Pb.Chalk, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp))
-                    Text("${t.year}", color = Pb.Amber, fontSize = 10.sp)
+                    Text(if (all.size > 1) "×${all.size} · ${all.minOf { it.year }}–${all.maxOf { it.year }}" else "${t.year}", color = Pb.Amber, fontSize = 10.sp, fontWeight = if (all.size > 1) FontWeight.Bold else FontWeight.Normal)
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }

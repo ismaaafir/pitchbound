@@ -313,8 +313,8 @@ object CoreTests {
         assertEquals(5, data.tuning.interstitialMaxPerSession)
         p.onSessionStart(0, firstEverSession = true)
         assertFalse(p.mayLoad(10_000), "nothing preloaded in a new player's first minute")
-        assertTrue(p.mayLoad(100_000))
-        var now = 200_000L; var shown = 0
+        assertTrue(p.mayLoad(280_000))  // the first-session grace is 300 s; loading starts shortly before it ends
+        var now = 320_000L; var shown = 0
         for (w in 1..200) {
             now += 30_000
             if (p.onWeekCompleted(w, now, adsRemoved = false)) { p.onInterstitialShown(now); shown++ }
