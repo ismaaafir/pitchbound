@@ -89,6 +89,31 @@ object Career {
         return Triple(rivalOf(s), club, goals)
     }
 
+    /** One teammate: invented, stable for this club and season. [pos] is "GK" or a Position.short. */
+    class Mate(val name: String, val pos: String, val overall: Int, val age: Int, val you: Boolean = false)
+
+    /**
+     * The player's club squad (16): two keepers and a spread of outfield players around the squad level, the
+     * player among them. Names stay the same all season; overalls move a little each season.
+     */
+    fun squad(engine: CareerEngine, s: GameState): List<Mate> {
+        val club = s.player.clubId
+        val str = s.clubStrength[club] ?: 60
+        val r = java.util.Random((s.careerId + club).hashCode().toLong() * 31 + s.season.number)
+        val names = java.util.Random((s.careerId + club).hashCode().toLong())   // names stable across seasons
+        val slots = listOf("GK", "GK", "DEF", "DEF", "DEF", "DEF", "DEF", "MID", "MID", "MID", "MID", "W", "W", "ST", "ST")
+        val mates = slots.map { pos ->
+            Mate(FIRST[names.nextInt(FIRST.size)] + " " + LAST[names.nextInt(LAST.size)], pos, (str + r.nextInt(11) - 6).coerceIn(30, 95), 18 + r.nextInt(17))
+        }.toMutableList()
+        mates += Mate(s.player.name, s.player.position.short, engine.rules.overall(s.player), s.player.age, you = true)
+        val order = listOf("GK", "DEF", "MID", "W", "ST")
+        return mates.sortedWith(compareBy<Mate> { order.indexOf(it.pos) }.thenByDescending { it.overall })
+    }
+
+    /** The teammate the player competes with for a starting place: the best other player in his position. */
+    fun shirtRival(engine: CareerEngine, s: GameState): Mate? =
+        squad(engine, s).filter { !it.you && it.pos == s.player.position.short }.maxByOrNull { it.overall }
+
     fun rivalName(seed: Long): String {
         val r = java.util.Random(seed)
         return FIRST[r.nextInt(FIRST.size)] + " " + LAST[r.nextInt(LAST.size)]

@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -136,6 +137,28 @@ fun CareerScreen(
                     }
                 }
                 Text(Tr.t("Trust gets you picked. Bond makes your passes land. Fans lift you at home."), color = Pb.ChalkDim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        // the squad: named teammates and the one you compete with for a shirt
+        item {
+            var open by remember { mutableStateOf(false) }
+            val squad = remember(s.season.number, s.player.clubId, s.week) { online.vibeskill.pitchbound.core.engine.Career.squad(engine, s) }
+            val rival = squad.filter { !it.you && it.pos == p.position.short }.maxByOrNull { it.overall }
+            val me = squad.first { it.you }
+            PbCard(Modifier.testTag("squad")) {
+                SectionLabel(Tr.f("{0} squad", rules.clubName(p.clubId)))
+                if (rival != null) Text(Tr.f("Rival for your shirt: {0}, {1}, overall {2} (you {3})", rival.name, rival.age, rival.overall, me.overall),
+                    style = MaterialTheme.typography.titleMedium, color = if (me.overall >= rival.overall) Pb.Win else Pb.Chalk)
+                if (open) squad.forEach { m ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(m.pos, Modifier.width(44.dp), color = Pb.ChalkDim, fontFamily = Numbers)
+                        Text(m.name, Modifier.weight(1f), color = if (m.you) Pb.Amber else Pb.Chalk, fontWeight = if (m.you) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${m.age}", Modifier.width(36.dp), color = Pb.ChalkDim, fontFamily = Numbers)
+                        Text("${m.overall}", Modifier.width(36.dp), color = if (m.you) Pb.Amber else Pb.Chalk, fontFamily = Numbers, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                }
+                Text(if (open) Tr.t("Hide squad") else Tr.t("Show the whole squad"), color = Pb.Amber, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(top = 6.dp).testTag("squad_toggle"))
             }
         }
         // what the next level of clubs wants, so a move up is something to chase, not luck
