@@ -106,12 +106,13 @@ fun main(args: Array<String>) {
     phone("04-offer.png", 1.3, "Sign your\nnext contract", "Wage, length, role, bonus")
     moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.8, 0.4, "Bend it\ninto the corner", "Flick to curl", showFinger = true)
     phone("06-trophies.png", 1.2, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
-    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.9, 0.4, "Rise for\nthe header", "12 kinds of moment")
-    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.7, 0.3, "Pick\nthe pass", "Assists count")
+    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.6, 0.4, "Rise for\nthe header", "12 kinds of moment")
+    moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.4, 0.3, "Pick\nthe pass", "Assists count")
     moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.6, 0.3, "Stop their\nstriker", "Last-ditch tackles")
-    moment("volley", 0, true, ShotInput(-0.7, 0.3, 0.6, 0.0), 51L, 1.7, 0.25, "Hit it\nfirst time", "Volleys")
+    moment("volley", 0, true, ShotInput(-0.7, 0.3, 0.6, 0.0), 51L, 1.4, 0.25, "Hit it\nfirst time", "Volleys")
     moment("long_shot", 0, true, ShotInput(0.8, 0.85, 0.75, 0.0), 61L, 2.8, 0.12, "Every goal\nin slow motion", "Share it as a clip", slow = true)
     phone("05-national.png", 1.2, "Play for\nyour country", "Groups, knockouts, penalties")
+    phone("11-relationships.png", 1.1, "Win over\nthe dressing room", "Coach, teammates, fans")
     phone("07-life.png", 1.2, "Live the life", "Homes, cars, businesses")
     phone("09-league.png", 1.1, "12 countries,\n288 clubs", "Three divisions each")
     // end card to 25 s
@@ -126,7 +127,7 @@ fun main(args: Array<String>) {
         g.clip = RoundRectangle2D.Double(ix.toDouble(), iy.toDouble(), s.toDouble(), s.toDouble(), 66.0, 66.0)
         g.drawImage(icon, ix, iy, s, s, null); g.clip = null
         g.composite = comp
-        text("Football Career:", W / 2.0, 1030.0, 84f, Color.WHITE, alpha = a, center = true)
+        text(System.getenv("TRAILER_TITLE") ?: "Football Career:", W / 2.0, 1030.0, 84f, Color.WHITE, alpha = a, center = true)
         text("Pitchbound", W / 2.0, 1130.0, 96f, Color.WHITE, alpha = a, center = true)
         text("Full career free. Plays offline.", W / 2.0, 1240.0, 46f, AMBER, body, a, center = true)
         emit()
