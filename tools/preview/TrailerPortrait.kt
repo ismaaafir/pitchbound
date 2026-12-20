@@ -40,17 +40,23 @@ fun main(args: Array<String>) {
     fun caption(big: String, small: String, i: Int) {
         val a = (i / 8.0).coerceAtMost(1.0)
         val lines = big.split("\n")
-        val bandH = 150.0 + lines.size * 96
-        g.color = Color(13, 92, 232, (a * 235).toInt()); g.fill(Polygon(intArrayOf(0, W, W, 0), intArrayOf(0, 0, (bandH - 60).toInt(), bandH.toInt()), 4))
+        val bandH = 230.0 + lines.size * 96
+        g.color = Color(13, 92, 232, (a * 240).toInt()); g.fill(Polygon(intArrayOf(0, W, W, 0), intArrayOf(0, 0, (bandH - 60).toInt(), bandH.toInt()), 4))
         lines.forEachIndexed { k, l -> text(l, W / 2.0, 150.0 + k * 96, 88f, Color.WHITE, alpha = a, center = true) }
-        text(small, W / 2.0, 150.0 + lines.size * 96 - 20, 40f, AMBER, body, a, center = true)
+        text(small, W / 2.0, 150.0 + lines.size * 96 + 6, 44f, AMBER, body, a, center = true)
     }
     val colors = SceneColors.forMatch(0xFF1E4FD8.toInt(), 0xFFC62828.toInt(), 77, heroSkin = 3, heroHair = 0)
     val sceneH = H; val sceneW = W; val sx = 0; val sy = 0
     fun sceneFrame(r: SceneRenderer, t: Double, zoom: Double, replay: Boolean) {
         r.draw(J2D(g, sceneW.toDouble(), sceneH.toDouble()), t, zoom, 0.0, replay)
     }
-    fun moment(id: String, opt: Int, ok: Boolean, input: ShotInput, seed: Long, seconds: Double, startBefore: Double, big: String, small: String, slow: Boolean = false, score: String? = null) {
+    fun finger(x: Double, y: Double, press: Double) {
+        val r = 54.0
+        g.color = Color(255, 255, 255, (90 + 80 * press).toInt()); g.fill(Ellipse2D.Double(x - r, y - r, r * 2, r * 2))
+        g.color = Color(255, 255, 255, 230); g.stroke = BasicStroke(6f); g.draw(Ellipse2D.Double(x - r, y - r, r * 2, r * 2))
+        if (press > 0) { val rr = r * (1.3 + 0.5 * press); g.color = Color(255, 213, 74, (200 * (1 - press * 0.6)).toInt()); g.stroke = BasicStroke(8f); g.draw(Ellipse2D.Double(x - rr, y - rr, rr * 2, rr * 2)) }
+    }
+    fun moment(id: String, opt: Int, ok: Boolean, input: ShotInput, seed: Long, seconds: Double, startBefore: Double, big: String, small: String, slow: Boolean = false, score: String? = null, showFinger: Boolean = false) {
         val kind = MomentScene.kindOf(id)
         val assist = id == "two_v_one" && opt == 1 || id == "through_ball"
         val scene = MomentScene(id, kind, opt, assist, id == "last_ditch", ok, input, seed)
@@ -63,6 +69,13 @@ fun main(args: Array<String>) {
             val t = from + (to - from) * u
             bg()
             sceneFrame(r, t, 1.0 + 0.14 * easeInOut(seg(t, scene.tStrike - 0.05, scene.tArrive)), slow)
+            if (showFinger && t < scene.tStrike) {
+                val u0 = seg(t, from, scene.tStrike)
+                val cam = Camera.forBallDistance(scene.ballStart.y, W.toDouble() / H, ballX = scene.ballStart.x)
+                val (tx, ty, _) = cam.project(V3(input.targetX * GOAL_HALF, 0.0, input.targetY * GOAL_H))
+                val k = easeInOut((u0 / 0.55).coerceAtMost(1.0))
+                finger(W * 0.5 + (tx * W - W * 0.5) * k, H * 0.8 + (ty * H - H * 0.8) * k, ((u0 - 0.55) / 0.45).coerceIn(0.0, 1.0))
+            }
             caption(big, small, i)
             score?.let { text(it, W / 2.0, H - 120.0, 44f, Color(255, 255, 255, 220), body, center = true) }
             emit()
@@ -84,21 +97,21 @@ fun main(args: Array<String>) {
         }
     }
     // 0–3 s: the goal first
-    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.8, 0.25, "Your shot.\nYour goal.", "You take every shot")
+    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 3.0, 0.45, "Your shot.\nYour goal.", "Drag to aim, hold for power", showFinger = true)
     // 3–6 s: the control
-    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.9, 0.2, "Drag to aim.\nHold for power.", "Curl free kicks")
+    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 3.0, 0.4, "Bend it\ninto the corner", "Flick to curl", showFinger = true)
     // 6–13 s: more moment types
-    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.8, 0.25, "12 match\nmoments", "Headers")
+    moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 2.0, 0.4, "12 match\nmoments", "Headers")
     moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.8, 0.3, "12 match\nmoments", "Assists count")
     moment("last_ditch", 0, true, ShotInput.NONE, 41L, 1.7, 0.3, "12 match\nmoments", "Last-ditch tackles")
     moment("volley", 0, true, ShotInput(-0.7, 0.3, 0.6, 0.0), 51L, 1.7, 0.25, "12 match\nmoments", "Volleys")
     // 13–16 s: slow-motion replay
     moment("long_shot", 0, true, ShotInput(0.8, 0.85, 0.75, 0.0), 61L, 3.0, 0.12, "Every goal\nin slow motion", "Share it as a clip", slow = true)
     // 16–22 s: the career
-    phone("04-offer.png", 1.5, "Sign your\nnext contract", "Wage, length, role, bonus")
-    phone("05-national.png", 1.5, "Play for\nyour country", "Groups, knockouts, penalties")
-    phone("06-trophies.png", 1.5, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
-    phone("07-life.png", 1.5, "Live the life", "Homes, cars, businesses")
+    phone("04-offer.png", 1.2, "Sign your\nnext contract", "Wage, length, role, bonus")
+    phone("05-national.png", 1.2, "Play for\nyour country", "Groups, knockouts, penalties")
+    phone("06-trophies.png", 1.2, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
+    phone("07-life.png", 1.2, "Live the life", "Homes, cars, businesses")
     // end card to 25 s
     val left = 25 * FPS - frames
     for (i in 0 until left) {
