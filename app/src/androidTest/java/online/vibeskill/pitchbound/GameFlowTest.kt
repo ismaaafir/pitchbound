@@ -152,7 +152,7 @@ class GameFlowTest {
         rule.waitUntil(15_000) { !vm().ui.value.loading }
         if (vm().ui.value.game != null) fail("Expected a fresh install, found an existing career. Clear app data first.")
         passAgeGate()
-        if (shotSet != null) shot("10-welcome")
+        if (shotSet != null) { rule.waitUntil(10_000) { exists("name") }; Thread.sleep(800); rule.waitForIdle(); shot("10-welcome") }
 
         // 1.0.0 quick start: name (pre-filled, replaced here), position, one tap -> straight to matchday
         rule.onNodeWithTag("name").performScrollTo().performTextReplacement("Sam Okafor")

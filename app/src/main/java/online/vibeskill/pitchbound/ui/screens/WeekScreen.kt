@@ -80,6 +80,8 @@ internal fun RewardButton(label: String, ready: Boolean, tag: String, onClick: (
 @Composable
 fun WeekScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks, contentPadding: PaddingValues, listState: LazyListState) {
     // The drill is a dialog: kept outside the list so it opens wherever the tapped row was scrolled to.
+    // after the goal film the result appears: always from the top (score first)
+    if (s.phase == Phase.POST_MATCH) LaunchedEffect(cb.replay == null) { listState.scrollToItem(0) }
     if (s.phase == Phase.TRAINING) cb.drilling?.let { a -> TimingDrill(a.label) { hits -> cb.drillDone(); cb.act(Action.Train(TrainingChoice(TrainingKind.TRAIN, a, hits))) } }
     LazyColumn(
         Modifier.fillMaxSize(),
