@@ -115,7 +115,7 @@ def main():
         goal = best_goal_frame(g, 'goal') if goal_ms == 'auto' else g(f'goal-{goal_ms}.png')
         goalb = best_goal_frame(g, 'goalb') if goal_ms == 'auto' else g(f'goalb-{goal_ms}.png')
         order = [goal or (moments[2] if len(moments) > 2 else None), moments[0] if moments else None, goalb or (moments[1] if len(moments) > 1 else None)]
-        order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), g('07-league.png'), g('08-week.png')]
+        order += [g('04-offer.png'), g('05-national.png'), g('06-trophies.png'), (g('07-life.png') or g('07-league.png')), g('08-week.png')]
         os.makedirs(os.path.join(out_root, loc), exist_ok=True)
         missing = []
         for i, raw in enumerate(order):

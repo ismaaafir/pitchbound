@@ -90,19 +90,10 @@ fun UpgradesScreen(engine: CareerEngine, s: GameState, act: (Action) -> Unit, cp
             ) { act(Action.SignSponsor(d.id)) }
         }
         item { SectionLabel(Tr.t("Life off the pitch · homes, cars, businesses"), Modifier.padding(top = 6.dp)) }
-        items(online.vibeskill.pitchbound.core.engine.Extras.LIFE) { l ->
-            val owned = l.id in s.owned
-            ChoiceRow(
-                title = l.glyph + "  " + l.name + if (owned) "  ✓" else "",
-                detail = listOfNotNull(
-                    if (l.weeklyMorale > 0) Tr.f("+{0} morale a week", l.weeklyMorale) else null,
-                    if (l.weeklyIncome > 0) Tr.f("+{0} coins a week", l.weeklyIncome) else null,
-                    if (l.rep > 0) Tr.f("+{0} reputation", l.rep) else null,
-                ).joinToString(" · "),
-                badge = if (owned) Tr.t("YOURS") else "${l.price}",
-                enabled = canShop && !owned && p.coins >= l.price,
-                tag = "life_${l.id}",
-            ) { act(Action.BuyLife(l.id)) }
+        item(key = "life_gallery") {
+            Box(Modifier.testTag("life_gallery")) {
+                LifeGallery(online.vibeskill.pitchbound.core.engine.Extras.LIFE, s.owned, p.coins, canShop) { id -> act(Action.BuyLife(id)) }
+            }
         }
         item { SectionLabel(Tr.t("Staff · one-time hire"), Modifier.padding(top = 6.dp)) }
         items(Facility.entries) { f ->

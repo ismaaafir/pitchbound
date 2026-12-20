@@ -359,9 +359,9 @@ Semua klub, liga, piala, penghargaan, dan pemain adalah fiktif. Seluruh karier g
 ```
 Carrière Football: Pitchbound
 ```
-**Short description** (80/80)
+**Short description** (82/80)
 ```
-Jeu de carrière de football : entraîne-toi, tire au bon moment, deviens légende.
+Carrière de foot : entraîne-toi, frappe au bon moment, deviens légende. Hors ligne
 ```
 **What's new 1.0.0** (199/500)
 ```
@@ -459,9 +459,9 @@ Tutte le squadre, i campionati, le coppe, i premi e i giocatori sono inventati. 
 ```
 Fußball Karriere: Pitchbound
 ```
-**Short description** (80/80)
+**Short description** (79/80)
 ```
-Fußball-Karrierespiel: trainiere, nimm den entscheidenden Schuss, werde Legende.
+Fußballkarriere: trainiere, triff im Moment, der zählt, werde Legende. Offline.
 ```
 **What's new 1.0.0** (213/500)
 ```

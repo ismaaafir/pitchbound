@@ -321,7 +321,16 @@ class GameFlowTest {
         // bring the shelves up to the top of the screen (a slow drag, no fling)
         runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.45f, durationMillis = 1200) } }
         rule.waitForIdle(); shot("06-trophies")
-        click("tab_LEAGUE"); shot("07-league")
+        click("tab_LEAGUE"); shot("09-league")
+        // life off the pitch: spend what the career earned on what it can afford, then show the gallery
+        click("tab_UPGRADES")
+        for (id in listOf("hatch", "flat", "cafe", "house", "sports", "gym", "villa", "school")) {
+            scrollTo("life_gallery")
+            runCatching { rule.onNodeWithTag("life_$id").assertIsEnabled().performClick(); rule.waitForIdle() }
+        }
+        scrollTo("life_gallery")
+        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.5f, durationMillis = 1200) } }
+        rule.waitForIdle(); shot("07-life")
         click("tab_WEEK"); shot("08-week")
     }
 

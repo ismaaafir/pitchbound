@@ -98,7 +98,7 @@ fun main(args: Array<String>) {
     phone("04-offer.png", 1.5, "Sign your\nnext contract", "Wage, length, role, bonus")
     phone("05-national.png", 1.5, "Play for\nyour country", "Groups, knockouts, penalties")
     phone("06-trophies.png", 1.5, "Fill the\ntrophy cabinet", "Leagues, cups, awards")
-    phone("07-league.png", 1.5, "12 countries,\n288 clubs", "Three divisions each")
+    phone("07-life.png", 1.5, "Live the life", "Homes, cars, businesses")
     // end card to 25 s
     val left = 25 * FPS - frames
     for (i in 0 until left) {
