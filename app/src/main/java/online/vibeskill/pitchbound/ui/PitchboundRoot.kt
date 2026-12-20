@@ -172,7 +172,7 @@ private fun Game(
             Tab.CAREER -> Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) { key(rev) { CareerScreen(vm.engine, s, cp, if (privacyRequired) ({ ads.showPrivacyOptions(activity) }) else null, careerList,
                     removeAds = iapPrice?.takeIf { iap.enabled && !iapOwned }?.let { price -> price to { iap.buy(activity) } }, adsRemoved = iapOwned,
-                    slots = online.vibeskill.pitchbound.ui.screens.SlotsUi(vm.currentSlot, remember(rev) { vm.slotInfos() }, vm::switchSlot)) } }
+                    slots = SlotsUi(vm.currentSlot, remember(rev) { vm.slotInfos() }, vm::switchSlot)) } }
                 Box(Modifier.padding(bottom = cp.calculateBottomPadding())) { BannerSlot(ads, online) }
             }
             Tab.LEAGUE -> Column(Modifier.fillMaxSize()) {
