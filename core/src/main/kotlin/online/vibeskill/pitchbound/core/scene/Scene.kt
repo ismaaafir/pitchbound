@@ -313,7 +313,7 @@ class MomentScene(
                         val to = shooterStart.copy(x = shooterStart.x + (if (p0.x > 0) 1.1 else -1.1), y = ballStart.y + 0.6)
                         Actor(id, team, lerp(p, to, u), if (u < 1) Anim.RUN else Anim.CELEBRATE, if (u < 1) (t * 6) % 1.0 else seg(t, tArrive + 0.45, 1.0), dir = PI)
                     }
-                    team == Team.THEM && (celebrate || verdict == Verdict.THEY_SCORE) && t > tArrive -> Actor(id, team, p, Anim.IDLE, 0.0, dir = PI, lean = if (celebrate) 0.25 else 0.0)
+                    team == Team.THEM && (celebrate || verdict == Verdict.THEY_SCORE) && t > tArrive -> Actor(id, team, p, Anim.IDLE, 0.0, dir = PI, lean = if (celebrate) 0.08 else 0.0, style = if (celebrate && t > tArrive + 0.08) 1 else 0)
                     else -> Actor(id, team, p, Anim.RUN, (t * 4.2 + p0.x * 0.1) % 1.0, dir = if (team == Team.THEM) PI else 0.0)
                 }
             }
@@ -503,7 +503,7 @@ object Poses {
         val ph = a.phase
         val m = if (a.mirror) -1.0 else 1.0
         val raw = when (a.anim) {
-            Anim.IDLE -> stand(0.04 * sin(ph * 2 * PI), 0.0)
+            Anim.IDLE -> if (a.style == 1) handsOnHead() else stand(0.04 * sin(ph * 2 * PI), 0.0)
             Anim.RUN -> run(ph)
             Anim.STRIKE -> strike(ph)
             Anim.HEADER -> header(ph)
@@ -516,6 +516,13 @@ object Poses {
         // mirror and lean the whole body about the feet
         fun tr(p: Pair<Double, Double>) = rot(p.first * m, p.second, a.lean * m).let { it.first to it.second }
         return Pose(tr(raw.hip), tr(raw.neck), tr(raw.head), tr(raw.kneeL), tr(raw.footL), tr(raw.kneeR), tr(raw.footR), tr(raw.elbowL), tr(raw.handL), tr(raw.elbowR), tr(raw.handR))
+    }
+
+    /** A beaten defender after a goal: hands on the head, shoulders down. */
+    private fun handsOnHead(): Pose {
+        val hy = 0.93
+        return Pose(0.0 to hy, 0.0 to hy + 0.53, 0.02 to hy + 0.7, -0.1 to hy * 0.5, -0.13 to 0.0, 0.1 to hy * 0.5, 0.13 to 0.0,
+            -0.3 to hy + 0.68, -0.07 to hy + 0.8, 0.3 to hy + 0.68, 0.09 to hy + 0.8)
     }
 
     private fun stand(bob: Double, crouch: Double): Pose {

@@ -207,7 +207,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             val k = f.verdictIn
             if (big) {
                 // white flash at the moment it hits the net
-                val flash = (1 - seg(t, scene.tArrive, scene.tArrive + 0.06))
+                val flash = (1 - seg(t, scene.verdictAt, scene.verdictAt + 0.06))
                 if (flash > 0) c.fillRect(0.0, 0.0, w, h, ((flash * 110).toInt() shl 24) or 0xFFFFFF)
                 confetti(c, t, w, h)
             }
@@ -422,6 +422,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
             else c.line(hd.first - hr * 0.22, hd.second + hr * 0.55, hd.first + hr * 0.22, hd.second + hr * 0.55, hr * 0.08, shade(skin, 0.6))
             if ((hash ushr 12) % 4 == 0) c.fillEllipse(hd.first, hd.second + hr * 0.75, hr * 0.62, hr * 0.32, (hair and 0x00FFFFFF) or 0x99000000.toInt()) // beard
         }
+        if (a.anim == Anim.IDLE && a.style == 1) { arm(pose.elbowL, pose.handL, false, -1.0); arm(pose.elbowR, pose.handR, true, 1.0) } // hands on the head
         if (a.hero && showMarker) { // a small marker over the player so he is easy to find
             val my = hd.second - hr * 3.2
             c.fillPoly(doubleArrayOf(hd.first - hr * 0.7, hd.first + hr * 0.7, hd.first), doubleArrayOf(my, my, my + hr * 0.9), 3, 0xFFF2D43B.toInt())
@@ -429,7 +430,7 @@ class SceneRenderer(private val scene: MomentScene, private val colors: SceneCol
     }
 
     private fun confetti(c: Canvas2D, t: Double, w: Double, h: Double) {
-        val u = seg(t, scene.tArrive, 1.0)
+        val u = seg(t, scene.verdictAt, 1.0)
         if (u <= 0) return
         val rnd = java.util.Random(crowdSeed.toLong() * 31)
         val cols = intArrayOf(colors.ours, colors.oursTrim, 0xFFFFD54A.toInt(), 0xFFFFFFFF.toInt(), shade(colors.ours, 0.7))

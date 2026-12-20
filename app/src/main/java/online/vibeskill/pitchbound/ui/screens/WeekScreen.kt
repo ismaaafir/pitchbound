@@ -398,6 +398,14 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
             }
             Spacer(Modifier.height(12.dp))
             Text(Tr.f("Reputation {0} → {1}", signed(se.reputationChange), s.player.reputation), color = Pb.Amber, style = MaterialTheme.typography.titleMedium)
+            run { // the chase that never ends: the all-time list of legends
+                val rank = online.vibeskill.pitchbound.core.engine.Extras.legendRank(s)
+                val me = online.vibeskill.pitchbound.core.engine.Extras.myScore(s)
+                val next = online.vibeskill.pitchbound.core.engine.Extras.LEGENDS.filter { it.score > me }.minByOrNull { it.score }
+                Text(if (next == null) Tr.t("All-time list: number 1. Nobody has done more.")
+                     else Tr.f("All-time list: #{0} · {1} more points to pass {2}", rank, next.score - me, next.name),
+                    color = Pb.Chalk, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+            }
             r.honours.forEach { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) { online.vibeskill.pitchbound.ui.MiniTrophy("cup"); Spacer(Modifier.width(8.dp)); Text(it, style = MaterialTheme.typography.titleMedium) } }
             if (s.player.clubId in se.promoted) Text(Tr.f("{0} are promoted!", engine.rules.clubName(s.player.clubId)), color = Pb.Win, style = MaterialTheme.typography.titleMedium)
             if (s.player.clubId in se.relegated) Text(Tr.f("{0} are relegated.", engine.rules.clubName(s.player.clubId)), color = Pb.Loss, style = MaterialTheme.typography.titleMedium)

@@ -84,9 +84,9 @@ fun main(args: Array<String>) {
         }
     }
     // 0–3 s: the goal first
-    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 3.0, 0.2, "Curl it in", "Free kick")
+    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.8, 0.25, "Your shot.\nYour goal.", "You take every shot")
     // 3–6 s: the control
-    moment("one_on_one", 1, true, ShotInput(0.72, 0.15, 0.62, 0.1), 11L, 2.7, 0.3, "Drag to aim.\nHold for power.", "You take every shot")
+    moment("free_kick", 0, true, ShotInput(0.7, 0.8, 0.66, 0.65), 7L, 2.9, 0.2, "Drag to aim.\nHold for power.", "Curl free kicks")
     // 6–13 s: more moment types
     moment("corner_header", 0, true, ShotInput(-0.6, 0.5, 0.6, 0.0), 21L, 1.8, 0.25, "12 match\nmoments", "Headers")
     moment("two_v_one", 1, true, ShotInput(0.0, 0.3, 0.5, 0.0), 31L, 1.8, 0.3, "12 match\nmoments", "Assists count")
