@@ -714,6 +714,7 @@
  "{0} · {1} · {2}/wk ({3}) · +{4} to sign": "{0} · {1} · {2}/sem. ({3}) · +{4} à la signature",
  "{0}% to {1} · {2} · −{3} fitness": "{0} % vers {1} · {2} · −{3} forme",
  "{0}-goal season {1}": "Saison à {0} buts {1}",
+ "{0}/wk": "{0}/sem.",
  "{0}/wk ({1})": "{0}/sem. ({1})",
  "{0}/wk after talks": "{0}/sem. après discussion",
  "{0}: on your feet": "{0} : aux pieds",

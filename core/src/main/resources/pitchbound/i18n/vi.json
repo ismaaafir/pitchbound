@@ -714,6 +714,7 @@
  "{0} · {1} · {2}/wk ({3}) · +{4} to sign": "{0} · {1} · {2}/tuần ({3}) · +{4} khi ký",
  "{0}% to {1} · {2} · −{3} fitness": "{0}% đến {1} · {2} · −{3} thể lực",
  "{0}-goal season {1}": "Mùa giải {0} bàn {1}",
+ "{0}/wk": "{0}/tuần",
  "{0}/wk ({1})": "{0}/tuần ({1})",
  "{0}/wk after talks": "{0}/tuần sau đàm phán",
  "{0}: on your feet": "{0}: đã mang",

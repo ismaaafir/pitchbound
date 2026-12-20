@@ -714,6 +714,7 @@
  "{0} · {1} · {2}/wk ({3}) · +{4} to sign": "{0} · {1} · {2}/hafta ({3}) · imza için +{4}",
  "{0}% to {1} · {2} · −{3} fitness": "{1} için %{0} · {2} · −{3} kondisyon",
  "{0}-goal season {1}": "{1} sezonunda {0} gol",
+ "{0}/wk": "{0}/hafta",
  "{0}/wk ({1})": "{0}/hafta ({1})",
  "{0}/wk after talks": "görüşmeden sonra {0}/hafta",
  "{0}: on your feet": "{0}: ayağında",

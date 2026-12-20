@@ -418,7 +418,7 @@ private fun LazyListScope.seasonEnd(engine: CareerEngine, s: GameState, cb: Week
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val terms = buildString {
                 append(engine.rules.leagueName(engine.rules.countryOf(o.clubId), s.clubTier.getValue(o.clubId)))
-                append(" · ").append(o.role.label).append(" · ").append(Tr.f("{0}/wk ({1})", o.wage, signed(o.wage - s.player.wage)))
+                append(" · ").append(o.role.label).append(" · ").append(if (o.wage == s.player.wage) Tr.f("{0}/wk", o.wage) else Tr.f("{0}/wk ({1})", o.wage, signed(o.wage - s.player.wage)))
                 if (!o.stay) append(" · ").append(Tr.f("{0} seasons", o.years))
                 if (o.goalBonus > 0 && !o.stay) append(" · ").append(Tr.f("{0} a goal", o.goalBonus))
                 if (o.signingBonus > 0) append(" · ").append(Tr.f("+{0} to sign", o.signingBonus))
