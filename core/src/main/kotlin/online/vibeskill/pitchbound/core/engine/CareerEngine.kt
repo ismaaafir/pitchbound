@@ -412,6 +412,10 @@ class CareerEngine(val data: GameData) {
         var options = sc.options.map { o ->
             KeyMomentOption(o.id, o.label, o.attrs, oddsFrom(o.attrs.map { Career.matchAttr(s, it) }.average(), p.fitness, o.bias + boost + (if (debut) DEBUT_BOOST else 0.0) + difficultyBias(s) + bondBias(s, o.assist), keeper), o.assist)
         }
+        // a signature technique joins as a fourth option once its skill is high enough
+        Signatures.of(sc.id)?.takeIf { p[it.attr] >= it.threshold }?.let { g ->
+            options = options + KeyMomentOption(Signatures.ID, g.label, listOf(g.attr), oddsFrom(Career.matchAttr(s, g.attr).toDouble(), p.fitness, g.bias + difficultyBias(s) + bondBias(s, g.assist), keeper), g.assist)
+        }
         if (first || debut) {
             val lift = ((if (first) FIRST_MOMENT_FLOOR else DEBUT_FLOOR) - options.maxOf { it.odds }).coerceAtLeast(0.0)
             val best = options.maxBy { it.odds }.id   // only the best option is lifted: the choice still matters
@@ -427,13 +431,14 @@ class CareerEngine(val data: GameData) {
     fun explainOdds(s: GameState, km: KeyMoment, optionId: String): List<Pair<String, Int>> {
         val o = km.options.firstOrNull { it.id == optionId } ?: return emptyList()
         val sc = data.keyMoments.byId[km.scenarioId] ?: return emptyList()
-        val so = sc.options.firstOrNull { it.id == optionId } ?: return emptyList()
+        val sig = if (optionId == Signatures.ID) Signatures.of(sc.id) else null
+        val bias = sig?.bias ?: sc.options.firstOrNull { it.id == optionId }?.bias ?: return emptyList()
         val opp = s.lastReport?.opponentId ?: return emptyList()
         val cfg = data.keyMoments
         val keeper = comps.strengthOf(s, opp)
         val avg = o.attrs.map { Career.matchAttr(s, it) }.average()
         val skill = ((cfg.base + (avg - keeper) * cfg.slope) * 100).roundToInt()
-        val tech = (so.bias * 100).roundToInt()
+        val tech = (bias * 100).roundToInt()
         val fit = if (s.player.fitness < t.lowFitnessPenalty) -((t.lowFitnessPenalty - s.player.fitness) / 2.0).roundToInt() else 0
         val diff = (difficultyBias(s) * 100).roundToInt()
         val bond = (bondBias(s, o.assist) * 100).roundToInt()

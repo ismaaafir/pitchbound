@@ -123,13 +123,22 @@ fun MomentScreen(engine: CareerEngine, s: GameState, cb: WeekCallbacks) {
                     Text(Tr.t("Then your aim adds or takes away up to 40."), color = Pb.Amber, fontSize = 12.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                    km.options.forEachIndexed { idx, o ->
+                    km.options.forEachIndexed { idx, o -> if (o.id != online.vibeskill.pitchbound.core.engine.Signatures.ID)
                         OptionCard(o.label, o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }, o.odds, "km_${o.id}", Modifier.weight(1f).fillMaxHeight(),
                             bonus = if (sc.defensive) null else engine.riskBonus(o.odds).let { (rt, rp) -> if (rp > 0) Tr.f("Goal: +{0} rating, +{1} rep", "%.1f".format(rt), rp) else null }) {
                             picked = idx
                         }
                     }
                 }
+                // the signature technique: a fourth, full-width card once unlocked; otherwise what unlocks it
+                val sigIdx = km.options.indexOfFirst { it.id == online.vibeskill.pitchbound.core.engine.Signatures.ID }
+                val sigDef = online.vibeskill.pitchbound.core.engine.Signatures.of(sc.id)
+                if (sigIdx >= 0) {
+                    val o = km.options[sigIdx]
+                    OptionCard("★ " + o.label, Tr.f("Signature · {0}", o.attrs.joinToString(" + ") { "${it.label} ${s.player[it]}" }), o.odds, "km_${o.id}", Modifier.fillMaxWidth(),
+                        bonus = if (sc.defensive) null else engine.riskBonus(o.odds).let { (rt, rp) -> if (rp > 0) Tr.f("Goal: +{0} rating, +{1} rep", "%.1f".format(rt), rp) else null }) { picked = sigIdx }
+                } else if (sigDef != null) Text(Tr.f("🔒 {0} unlocks at {1} {2} (you {3})", sigDef.label, sigDef.attr.label, sigDef.threshold, s.player[sigDef.attr]),
+                    color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("sig_locked"))
             } else {
                 val o = km.options[i]
                 // small text links: the gesture on the pitch is the main control
