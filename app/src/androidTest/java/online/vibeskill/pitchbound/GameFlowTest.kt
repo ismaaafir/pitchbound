@@ -329,7 +329,7 @@ class GameFlowTest {
             runCatching { rule.onNodeWithTag("life_$id").assertIsEnabled().performClick(); rule.waitForIdle() }
         }
         scrollTo("life_gallery")
-        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.5f, durationMillis = 1200) } }
+        runCatching { rule.onAllNodes(hasScrollToNodeAction())[0].performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.7f, durationMillis = 1200) } }
         rule.waitForIdle(); shot("07-life")
         click("tab_WEEK"); shot("08-week")
     }

@@ -1153,7 +1153,7 @@ class CareerEngine(val data: GameData) {
         /** First key moment of a career, by position (1.0.0 onboarding). */
         val FIRST_MOMENT = mapOf(Position.STRIKER to "one_on_one", Position.WINGER to "edge_of_box", Position.MIDFIELDER to "free_kick", Position.DEFENDER to "corner_header")
         const val FIRST_MOMENT_BOOST = 0.10
-        const val FIRST_MOMENT_FLOOR = 0.72
+        const val FIRST_MOMENT_FLOOR = 0.85
         const val DEBUT_BOOST = 0.08
         const val AIM_WEIGHT = 0.30
     }
